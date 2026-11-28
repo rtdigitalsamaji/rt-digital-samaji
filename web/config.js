@@ -6,7 +6,7 @@ window.RT_CONFIG = {
   API_URL: "/api",
 
   // Isi dengan "usernameGitHubAnda/namaRepoAnda", contoh: "budi123/rt-digital"
-  GITHUB_REPO: "GANTI_USERNAME/GANTI_NAMA_REPO",
+  GITHUB_REPO: "rtdigitalsamaji/rt-digital-samaji",
 
   APP_NAME: "RT Digital"
 };
