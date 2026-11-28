@@ -1,0 +1,8 @@
+node_modules/
+mobile/android/
+mobile/capacitor.config.json
+mobile/www/
+*.jks
+*.keystore
+google-services.json
+.DS_Store

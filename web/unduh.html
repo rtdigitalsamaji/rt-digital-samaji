@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unduh Aplikasi RT Digital (Android)</title>
+<link rel="icon" href="assets/icons/icon-192.png">
+<style>
+  body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f4f6fa;color:#1f2937}
+  .wrap{max-width:520px;margin:0 auto;padding:28px 20px 48px}
+  .card{background:#fff;border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.08);padding:24px;text-align:center}
+  img.logo{width:120px;height:120px;border-radius:24px}
+  h1{font-size:22px;margin:12px 0 4px}
+  .sub{color:#6b7280;font-size:14px;margin-bottom:18px}
+  a.btn{display:block;background:#0d6efd;color:#fff;text-decoration:none;font-weight:700;font-size:17px;padding:14px;border-radius:12px;margin:14px 0 6px}
+  .meta{font-size:12px;color:#6b7280;min-height:16px}
+  ol{text-align:left;font-size:14px;line-height:1.6;padding-left:20px;margin:18px 0 0}
+  .note{background:#fff8e1;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:16px;text-align:left}
+  a.web{display:inline-block;margin-top:16px;font-size:14px;color:#0d6efd}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card">
+  <img class="logo" src="assets/icons/icon-192.png" alt="Logo">
+  <h1>RT Digital</h1>
+  <div class="sub">Aplikasi Android - Graha Samaji</div>
+  <a class="btn" id="dl" href="#">Unduh APK</a>
+  <div class="meta" id="meta"></div>
+  <ol>
+    <li>Ketuk <b>Unduh APK</b>, tunggu unduhan selesai.</li>
+    <li>Buka file <b>RT-Digital.apk</b> dari notifikasi unduhan / aplikasi File.</li>
+    <li>Bila muncul peringatan, ketuk <b>Pengaturan</b> lalu aktifkan <b>Izinkan dari sumber ini</b> untuk browser Anda.</li>
+    <li>Ketuk <b>Instal</b>, lalu buka aplikasi dan login seperti biasa.</li>
+  </ol>
+  <div class="note">APK ini dibagikan langsung (bukan dari Play Store), jadi Android akan menampilkan peringatan standar. Unduh hanya dari halaman resmi ini.</div>
+  <a class="web" href="index.html">Atau buka versi web</a>
+</div></div>
+<script src="config.js"></script>
+<script>
+(function(){
+  var repo=(window.RT_CONFIG&&RT_CONFIG.GITHUB_REPO)||'';
+  var a=document.getElementById('dl'), m=document.getElementById('meta');
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||/GANTI_/.test(repo)){ a.textContent='Tautan belum diatur'; m.textContent='Admin: isi GITHUB_REPO di web/config.js'; return; }
+  a.href='https://github.com/'+repo+'/releases/latest/download/RT-Digital.apk';
+  fetch('https://api.github.com/repos/'+repo+'/releases/latest').then(function(r){return r.json();}).then(function(j){
+    if(j&&j.name){ var d=j.published_at?new Date(j.published_at).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):''; m.textContent='Versi terbaru: '+j.name+(d?' ('+d+')':''); }
+  }).catch(function(){});
+})();
+</script>
+</body>
+</html>
