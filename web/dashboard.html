@@ -378,14 +378,6 @@
 
     <div class="main-content">
       <header class="main-header">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0d6efd">
-<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
-<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-<script src="config.js"></script>
-<script src="assets/gas-bridge.js"></script>
-<script src="assets/native-shim.js"></script>
-
         <div class="d-flex align-items-center gap-3">
           
           <h5 class="fw-bold mb-0 text-dark" id="headerTitle">Dashboard</h5>
@@ -5517,15 +5509,7 @@
       });
       if (!rowsHtml) rowsHtml = '<tr><td colspan="5" style="border:1px solid #000;padding:12px;text-align:center;">Tidak ada kegiatan pada periode ini.</td></tr>';
       var tableHtml = '<table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#f8f9fa;font-weight:bold;"><th style="border:1px solid #000;padding:6px;text-align:center;width:30px;">No</th><th style="border:1px solid #000;padding:6px;text-align:left;">Tanggal</th><th style="border:1px solid #000;padding:6px;text-align:left;">Kegiatan / Keterangan</th><th style="border:1px solid #000;padding:6px;text-align:right;">Nominal</th><th style="border:1px solid #000;padding:6px;text-align:center;">Foto Bukti</th></tr></thead><tbody>' + rowsHtml + '<tr style="background:#f8f9fa;font-weight:bold;"><td colspan="3" style="border:1px solid #000;padding:6px;text-align:right;">TOTAL PENGELUARAN ' + (isPembangunan ? 'PEMBANGUNAN' : 'PEMELIHARAAN') + '</td><td style="border:1px solid #000;padding:6px;text-align:right;">' + fmtNum(total) + '</td><td style="border:1px solid #000;padding:6px;"></td></tr></tbody></table>';
-      var fullHtml = '<!doctype html><html><head>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0d6efd">
-<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
-<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-<script src="config.js"></script>
-<script src="assets/gas-bridge.js"></script>
-<script src="assets/native-shim.js"></script>
-<meta charset="utf-8"><title>' + title + '</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:Arial,sans-serif;font-size:12px;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{page-break-inside:avoid}img{max-width:100%}</style></head><body><div style="padding:20px;">' + headerHtml + '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:15px;text-decoration:underline;">' + title + '</div>' + tableHtml + '</div><script>window.onload=function(){setTimeout(function(){window.focus();window.print()},700)}<\/script></body></html>';
+      var fullHtml = '<!doctype html><html><head><meta charset="utf-8"><title>' + title + '</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:Arial,sans-serif;font-size:12px;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{page-break-inside:avoid}img{max-width:100%}</style></head><body><div style="padding:20px;">' + headerHtml + '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:15px;text-decoration:underline;">' + title + '</div>' + tableHtml + '</div><script>window.onload=function(){setTimeout(function(){window.focus();window.print()},700)}<\/script></body></html>';
       var printWin = null;
       try { printWin = window.open('', '_blank'); } catch (e) {}
       if (!printWin) { Swal.fire('Popup diblokir', 'Izinkan popup untuk mencetak laporan PDF.', 'warning'); return; }
@@ -7062,15 +7046,7 @@
         h3 += (ak.summaryHtml || '') + (ak.cardsHtml || '') + (ak.tableHtml || '<p>Tidak ada data arus kas.</p>');
         h3 += '</div>';
         
-        var fullHtml = '<html><head>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0d6efd">
-<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
-<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-<script src="config.js"></script>
-<script src="assets/gas-bridge.js"></script>
-<script src="assets/native-shim.js"></script>
-<title>Laporan Bulanan</title><style>@media print{@page{size:A4 portrait;margin:10mm} body{-webkit-print-color-adjust:exact;print-color-adjust:exact;} tr{page-break-inside:avoid;}}</style></head><body>' + h1 + h2 + h3 + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
+        var fullHtml = '<html><head><title>Laporan Bulanan</title><style>@media print{@page{size:A4 portrait;margin:10mm} body{-webkit-print-color-adjust:exact;print-color-adjust:exact;} tr{page-break-inside:avoid;}}</style></head><body>' + h1 + h2 + h3 + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
         
         hideFullPageLoading();
         var lm = bootstrap.Modal.getInstance(document.getElementById('laporanBulananModal'));
@@ -7239,15 +7215,7 @@
         headerHtml = '<h2 style="text-align:center;">DAFTAR HADIR</h2>';
       }
 
-      win.document.write('<html><head>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0d6efd">
-<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
-<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-<script src="config.js"></script>
-<script src="assets/gas-bridge.js"></script>
-<script src="assets/native-shim.js"></script>
-<title>Daftar Hadir</title><style>@page{size:A4 portrait;margin:10mm}body{font:12px Arial;padding:24px}h2{text-align:center}p{margin:4px 0}table{width:100%;border-collapse:collapse;margin-top:18px}td,th{border:1px solid #555;padding:7px}th{background:#eee}</style></head><body>'+headerHtml+'<p><b>Kegiatan:</b> '+escapeHTML(agenda&&agenda.value||'')+'</p><p><b>Tanggal:</b> '+escapeHTML(tgl&&tgl.value||'')+'</p><p><b>Tempat:</b> '+escapeHTML(tempat&&tempat.value||'')+'</p>'+html+'<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>');
+      win.document.write('<html><head><title>Daftar Hadir</title><style>@page{size:A4 portrait;margin:10mm}body{font:12px Arial;padding:24px}h2{text-align:center}p{margin:4px 0}table{width:100%;border-collapse:collapse;margin-top:18px}td,th{border:1px solid #555;padding:7px}th{background:#eee}</style></head><body>'+headerHtml+'<p><b>Kegiatan:</b> '+escapeHTML(agenda&&agenda.value||'')+'</p><p><b>Tanggal:</b> '+escapeHTML(tgl&&tgl.value||'')+'</p><p><b>Tempat:</b> '+escapeHTML(tempat&&tempat.value||'')+'</p>'+html+'<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>');
       win.document.close();
     };
 

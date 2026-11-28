@@ -24,8 +24,8 @@ HEAD_INJECT = (
     "<script src=\"assets/native-shim.js\"></script>\n"
 )
 
-def must_sub(pattern, repl, text, label, flags=0, min_count=1):
-    new, n = re.subn(pattern, repl, text, flags=flags)
+def must_sub(pattern, repl, text, label, flags=0, min_count=1, count=0):
+    new, n = re.subn(pattern, repl, text, count=count, flags=flags)
     if n < min_count:
         sys.exit("GAGAL konversi: pola \x27%s\x27 tidak ditemukan (ditemukan %d, butuh >= %d). "
                  "Struktur index/dashboard kemungkinan berubah." % (label, n, min_count))
@@ -35,7 +35,7 @@ def convert(name, is_index):
     t = (SRC / name).read_text(encoding="utf-8")
 
     # 1) Suntik bridge di <head> (urutan: config -> bridge -> native shim)
-    t, _ = must_sub(r"(<head[^>]*>)", lambda m: m.group(1) + "\n" + HEAD_INJECT, t, name + " <head>", flags=re.I)
+    t, _ = must_sub(r"(<head[^>]*>)", lambda m: m.group(1) + "\n" + HEAD_INJECT, t, name + " <head>", flags=re.I, count=1)
 
     # 2) Brand settings yang tadinya di-inject server -> dari cache bridge (window.__RT_BRAND__)
     t, _ = must_sub(r"<\?!=\s*JSON\.stringify\(BrandSettings \|\| \{\}\)[^?]*\?>",
