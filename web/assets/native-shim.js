@@ -78,9 +78,16 @@
     // ---------------------------------------------------------------- window.open
     function makeFakeWindow() {
       var buf = [], timer = null;
-      function schedule() { clearTimeout(timer); timer = setTimeout(function () { var h = buf.join(''); if (h) printHtml(h); }, 300); }
+      function schedule() {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          var h = buf.join(''); if (!h) return;
+          var mode = (global.RT_CONFIG && global.RT_CONFIG.NATIVE_PDF_MODE) || 'download';
+          if (mode === 'download' && global.RTPdf && global.RTPdf.available()) global.RTPdf.render(h); else printHtml(h);
+        }, 300);
+      }
       var doc = {
-        open: function () { return doc; },
+        open: function () { buf.length = 0; return doc; },
         write: function () { for (var i = 0; i < arguments.length; i++) buf.push(String(arguments[i])); },
         writeln: function () { doc.write.apply(null, arguments); buf.push('\n'); },
         close: function () { schedule(); },
@@ -148,6 +155,7 @@
       return NT.saveFile({ base64: b64, filename: name, mime: mime }).then(function (res) { afterSave(res, name, mime); })
         .catch(function (err) { if (global.Swal) Swal.fire('Gagal menyimpan', (err && err.message) || String(err), 'error'); });
     }
+    global.RTNativeSave = function (blob, name) { return blobToBase64(blob).then(function (b64) { return saveB64(b64, name, 'application/pdf'); }); };
     function saveFromHref(href, name) {
       if (/^data:/i.test(href)) { var d = dataUrlToBase64(href); if (d) return saveB64(d.b64, name, d.mime); return; }
       var blob = rtBlobs[href];

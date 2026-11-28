@@ -8,6 +8,7 @@
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <script src="config.js"></script>
 <script src="assets/gas-bridge.js"></script>
+<script src="assets/web-pdf.js"></script>
 <script src="assets/native-shim.js"></script>
 
     <meta charset="UTF-8">
@@ -712,8 +713,7 @@
                     <select class="form-select" id="ceklistIuranStatus" onchange="renderCeklistIuranTable()">
                       <option value="">Semua</option>
                       <option value="Lunas">Lunas</option>
-                      <option value="BelumLunas">Belum Lunas (termasuk menunggu verifikasi)</option>
-                      <option value="Menunggak">Menunggak (belum bayar)</option>
+                      <option value="Menunggak">Menunggak</option>
                     </select>
                   </div>
                 </div>
@@ -4678,35 +4678,22 @@
         var hay = String(w.nama || '').toLowerCase() + ' ' + String(w.blok_rumah || '').toLowerCase() + ' ' + String(w.no_rumah || '').toLowerCase();
         return hay.indexOf(searchQ) >= 0;
       });
-      // Filter status dinilai PER BULAN (per sel), bukan per baris:
-      //  Lunas      = sel sudah lunas
-      //  Menunggak  = sel kosong (belum bayar & belum ada pengajuan) -> hanya bulan yang sudah jatuh tempo
-      //               jika "Semua bulan"; kalau bulan dipilih manual, bulan itu yang dipakai
-      //  BelumLunas = sel belum lunas (kosong + menunggu verifikasi)
-      var cellMatch = function() { return true; };
-      if (filterStatus) {
-        var _now = new Date(), _yNum = Number(year);
-        var _dueCount = _yNum === _now.getFullYear() ? _now.getMonth() + 1 : (_yNum < _now.getFullYear() ? 12 : 0);
-        var _dueKeys = keys.slice(0, _dueCount);
-        if (filterStatus === 'Lunas') {
-          cellMatch = function(w, k) { return !!w[k]; };
-        } else if (filterStatus === 'Menunggak') {
-          cellMatch = function(w, k) { return !w[k] && !w[k + '_pending']; };
-          if (!filterBulan) months = _dueKeys;
-        } else if (filterStatus === 'BelumLunas') {
-          cellMatch = function(w, k) { return !w[k]; };
-          if (!filterBulan) months = _dueKeys;
-        }
-        // Hanya warga yang punya minimal satu bulan yang cocok
-        rows = rows.filter(function(w) { return months.some(function(k) { return cellMatch(w, k); }); });
-        // Hanya kolom bulan yang masih punya data cocok (supaya kolom LUNAS tidak ikut tampil)
-        months = months.filter(function(k) { return rows.some(function(w) { return cellMatch(w, k); }); });
+      // [FIX] Status dinilai hanya pada bulan yang SUDAH jatuh tempo (bulan depan belum dihitung menunggak)
+      var _nowY = new Date().getFullYear();
+      var _dueCount = Number(year) === _nowY ? new Date().getMonth() + 1 : (Number(year) < _nowY ? 12 : 0);
+      var _scope = months.filter(function(k) { return keys.indexOf(k) < _dueCount; });
+      if (filterStatus === 'Lunas') {
+        // Lunas = warga yang sudah membayar (terverifikasi) pada bulan yang dipilih / pada salah satu bulan bila "semua bulan"
+        rows = rows.filter(function(w) { return months.some(function(k) { return !!w[k]; }); });
+      } else if (filterStatus === 'Menunggak') {
+        // Menunggak = ada bulan jatuh tempo yang belum dibayar (menunggu verifikasi tidak dihitung)
+        rows = rows.filter(function(w) { return _scope.some(function(k) { return !w[k] && !w[k + '_pending']; }); });
       }
       if (!rows.length) { c.innerHTML = '<div class="text-center py-5 bg-white rounded-3 shadow-sm"><p class="text-muted">Tidak ada data iuran sesuai filter.</p></div>'; return; }
 
       if (window.innerWidth < 768) {
         var mobileHtml='';
-        rows.forEach(function(w){var monthsHtml='';months.forEach(function(k){if(!cellMatch(w,k))return;var month=names[keys.indexOf(k)],cell='';if(w[k])cell='<button type="button" class="btn btn-success btn-sm fw-bold" style="touch-action:manipulation;position:relative;z-index:2;" onclick="downloadVerifiedReceipt(\''+escapeHTML(w.id_warga)+'\',\''+k+'\',\''+year+'\')"><i class=\"fa-solid fa-circle-check me-1\"></i>LUNAS · Cetak</button>';else if(w[k+'_pending'])cell='<span class="badge bg-warning text-dark">Menunggu Verifikasi</span>';else cell='<button class="btn btn-sm btn-outline-primary" onclick="openPaymentModal(\''+escapeHTML(w.id_warga)+'\',\''+escapeHTML(w.nama)+'\',\''+month+'\',\''+year+'\')">Bayar</button>';monthsHtml+='<div class="d-flex justify-content-between align-items-center border-top py-2"><div><div class="fw-semibold small">'+month+'</div><div class="text-muted" style="font-size:11px">'+(w[k+'_nominal']?formatRupiah(w[k+'_nominal']):'Tagihan iuran')+'</div></div>'+cell+'</div>';});mobileHtml+='<div class="card border-0 shadow-sm mb-3"><div class="card-body"><div class="fw-bold">'+escapeHTML(w.nama)+'</div><div class="text-muted small mb-2">'+escapeHTML(w.blok_rumah||'-')+' / '+escapeHTML(w.no_rumah||'-')+'</div>'+monthsHtml+'</div></div>';});c.innerHTML=mobileHtml;
+        rows.forEach(function(w){var monthsHtml='';months.forEach(function(k){var month=names[keys.indexOf(k)],cell='';if(w[k])cell='<button type="button" class="btn btn-success btn-sm fw-bold" style="touch-action:manipulation;position:relative;z-index:2;" onclick="downloadVerifiedReceipt(\''+escapeHTML(w.id_warga)+'\',\''+k+'\',\''+year+'\')"><i class=\"fa-solid fa-circle-check me-1\"></i>LUNAS · Cetak</button>';else if(w[k+'_pending'])cell='<span class="badge bg-warning text-dark">Menunggu Verifikasi</span>';else cell='<button class="btn btn-sm btn-outline-primary" onclick="openPaymentModal(\''+escapeHTML(w.id_warga)+'\',\''+escapeHTML(w.nama)+'\',\''+month+'\',\''+year+'\')">Bayar</button>';monthsHtml+='<div class="d-flex justify-content-between align-items-center border-top py-2"><div><div class="fw-semibold small">'+month+'</div><div class="text-muted" style="font-size:11px">'+(w[k+'_nominal']?formatRupiah(w[k+'_nominal']):'Tagihan iuran')+'</div></div>'+cell+'</div>';});mobileHtml+='<div class="card border-0 shadow-sm mb-3"><div class="card-body"><div class="fw-bold">'+escapeHTML(w.nama)+'</div><div class="text-muted small mb-2">'+escapeHTML(w.blok_rumah||'-')+' / '+escapeHTML(w.no_rumah||'-')+'</div>'+monthsHtml+'</div></div>';});c.innerHTML=mobileHtml;
       } else {
       var html = '<div class="table-responsive shadow-sm bg-white rounded-3"><table class="table align-middle mb-0 table-hover"><thead><tr><th>Nama Warga</th><th>Blok/No</th>';
       months.forEach(function(k){html+='<th class="text-center">'+names[keys.indexOf(k)]+'</th>';});
@@ -4727,9 +4714,7 @@
         months.forEach(function(k) {
           var month = names[keys.indexOf(k)];
           var cellContent = '';
-          if (!cellMatch(w, k)) {
-            cellContent = '<span class="text-muted">–</span>';
-          } else if (w[k]) {
+          if (w[k]) {
             var idTrx = w[k+'_id_trx_masuk'] || '';
             cellContent = '<button class="btn btn-success btn-sm py-2 px-3 w-100 fw-bold" ' +
               'title="Klik untuk unduh bukti pembayaran" ' +
@@ -4751,7 +4736,6 @@
       var totalJumlah = 0, sudah = 0, belum = 0;
       rows.forEach(function(w) {
         months.forEach(function(k) {
-          if (!cellMatch(w, k)) return;
           if (w[k]) { totalJumlah += Number(w[k + '_nominal'] || 0); sudah++; }
           else if (!w[k + '_pending']) belum++;
         });
@@ -8938,7 +8922,7 @@
     if(!py||!pm||!ps||!pq)return;
     if(year&&py.value!==year.value){py.value=year.value;if(typeof changeProjectTahun==='function')changeProjectTahun();}
     if(month)pm.value=month.value;
-    if(status)ps.value=status.value==='Lunas'?'LUNAS':(status.value==='Menunggak'||status.value==='BelumLunas')?'BELUM LUNAS':'';
+    if(status)ps.value=status.value==='Lunas'?'LUNAS':status.value==='Menunggak'?'BELUM LUNAS':'';
     if(search)pq.value=search.value;
     if(typeof renderProjectRekap==='function')renderProjectRekap();
   }
