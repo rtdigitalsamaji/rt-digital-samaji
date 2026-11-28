@@ -1,0 +1,26 @@
+name: Sinkron web dari gas-source
+
+# Setiap kali index.html / dashboard.html di folder gas-source/ diubah,
+# versi statis di web/ dibuat ulang otomatis (Cloudflare lalu deploy sendiri).
+on:
+  push:
+    branches: [main]
+    paths: ['gas-source/**', 'tools/convert.py']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: python tools/convert.py
+      - uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Sinkron web/ dari gas-source [skip ci]"
+          file_pattern: web/index.html web/dashboard.html
