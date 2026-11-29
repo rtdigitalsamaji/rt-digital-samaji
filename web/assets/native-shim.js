@@ -42,6 +42,19 @@
       });
     }
 
+    // WebView Android tidak selalu meneruskan klik <a target="_blank"> ke window.open.
+    // Tangkap tautan WhatsApp secara eksplisit agar tombol WA kartu iuran bekerja di APK.
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      var href = a.getAttribute('href') || '';
+      if (!/^(https?:\/\/(?:wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)\/|whatsapp:\/\/)/i.test(href)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+      openExternal(href);
+    }, true);
+
     // ---------------------------------------------------------------- cetak -> PDF langsung tersimpan (tanpa dialog/jendela)
     // Default: PDF dibuat di halaman (web-pdf.js) lalu disimpan ke Download/RT Digital.
     // Dialog cetak Android hanya dipakai bila RT_CONFIG.NATIVE_PDF_MODE = 'print'.
@@ -147,15 +160,11 @@
     }
     function afterSave(res, name, mime) {
       var safe = String(name).replace(/[<>&]/g, '');
-      if (!global.Swal) { alert('File tersimpan: ' + safe); return; }
-      // toast tidak memblokir layar; tombol Buka/Bagikan hanya opsional
+      // Penyimpanan selesai otomatis. Jangan membuka PDF atau dialog pratinjau;
+      // cukup beri notifikasi ringan dan biarkan file berada di Download/RT Digital.
+      if (!global.Swal) { toast('success', safe + ' tersimpan di Download/RT Digital'); return; }
       Swal.fire({ toast: true, position: 'bottom', icon: 'success', title: safe + ' tersimpan di Download/RT Digital',
-        showConfirmButton: true, confirmButtonText: 'Buka', showDenyButton: true, denyButtonText: 'Bagikan',
-        timer: 9000, timerProgressBar: true })
-        .then(function (r) {
-          if (r.isConfirmed) NT.openFile({ uri: res.uri, mime: mime }).catch(function (e) { toast('warning', (e && e.message) || 'Tidak ada aplikasi untuk membuka file ini.'); });
-          else if (r.isDenied) NT.shareFile({ uri: res.uri, mime: mime }).catch(function () {});
-        });
+        showConfirmButton: false, timer: 3500, timerProgressBar: true });
     }
     function saveB64(b64, name, mime) {
       return NT.saveFile({ base64: b64, filename: name, mime: mime }).then(function (res) { afterSave(res, name, mime); })

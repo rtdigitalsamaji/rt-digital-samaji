@@ -9,7 +9,7 @@
 <script src="config.js"></script>
 <script src="assets/gas-bridge.js"></script>
 <script src="assets/web-pdf.js"></script>
-<script src="assets/native-shim.js"></script>
+<script src="assets/native-shim.js?v=20261129-wa2"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7475,11 +7475,24 @@
     };
     window.updatePaymentAmountWarning=function(){var n=parseInt(String(document.getElementById('pay_nominal').value||'').replace(/[^0-9]/g,''),10)||0;document.getElementById('payAmountWarning').classList.toggle('d-none',n===Number(_paymentFlow.quote||0));};
 
-    window.downloadVerifiedReceipt = function(idWarga, bulanKey, tahun) {
+    window.downloadVerifiedReceipt = function(idWarga, bulanKey, tahun, _phoneLookupRetried) {
     var keys = ['jan','feb','mar','apr','mei','jun','jul','agt','sep','okt','nov','des'];
     var row = (dbCeklistIuran || []).find(function(w){ return String(w.id_warga) === String(idWarga) && String(w.tahun) === String(tahun); });
     if (!row) { Swal.fire('Tidak ditemukan','Data iuran tidak tersedia.','warning'); return; }
     var wData = (dbWarga || []).find(function(x){ return String(x.id_warga) === String(idWarga); }) || {};
+    // APK/WebView bisa membuka kartu sebelum dbWarga selesai dimuat. Ambil ulang sumber resmi
+    // agar nomor HP terbaru dari sheet Warga tetap tampil pada kartu.
+    var phoneNow = String(wData.no_hp || wData.telp || row.no_hp || '').trim();
+    if (!phoneNow && !_phoneLookupRetried) {
+      gasRun('getWargaData', Auth.getToken()).then(function(res) {
+        if (res && res.success) dbWarga = res.data || [];
+        window.downloadVerifiedReceipt(idWarga, bulanKey, tahun, true);
+      }).catch(function(err) {
+        console.warn('Gagal memuat ulang nomor HP warga untuk kartu:', err);
+        window.downloadVerifiedReceipt(idWarga, bulanKey, tahun, true);
+      });
+      return;
+    }
     var bulanLunas = {};
     var totalKredit = 0;
     var idTrxRef = row[bulanKey + '_id_trx_masuk'] || '-';
@@ -7505,7 +7518,7 @@
       nama_warga: row.nama,
       blok_rumah: row.blok_rumah,
       no_rumah: row.no_rumah,
-      no_hp: wData.no_hp || '-',
+      no_hp: (wData.no_hp || wData.telp || row.no_hp || '-') ,
       tahun_iuran: tahun,
       bulan_highlight: bulanKey,
       bulan_lunas: bulanLunas,
@@ -7681,7 +7694,12 @@
         if (h > ph - margin * 2) { h = ph - margin * 2; w = cv.width * h / cv.height; }
         var x = (pw - w) / 2;
         pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', x, margin, w, h);
-        pdf.save(kartuFileBase() + '.pdf');
+        var pdfBlob = pdf.output('blob');
+        var pdfName = kartuFileBase() + '.pdf';
+        if (window.RTPdf && typeof window.RTPdf.saveBlob === 'function') {
+          return window.RTPdf.saveBlob(pdfBlob, pdfName).then(function(){ hideFullPageLoading(); });
+        }
+        pdf.save(pdfName);
         hideFullPageLoading();
       }).catch(function(e) { hideFullPageLoading(); Swal.fire('Gagal', e.message || String(e), 'error'); });
     };
@@ -8832,8 +8850,12 @@
   .rt-shortcut-btn{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:14px;color:#111827;font-size:1.02rem;font-weight:500;min-height:112px;}
   .rt-shortcut-btn:focus-visible{outline:2px solid #4776f5;outline-offset:2px;}
   .rt-role-card { border:0!important; border-radius:14px!important; overflow:hidden; }
-  .rt-role-card .card-body { padding:18px!important; }
-  .rt-role-card .kas-summary-card { height:260px; min-height:260px; box-sizing:border-box; }
+  .rt-role-card .card-body { padding:12px!important; }
+  .rt-role-card .kas-summary-card { height:auto!important; min-height:0!important; box-sizing:border-box; display:flex; flex-direction:column; gap:8px; padding:16px!important; }
+  .rt-role-card .kas-summary-card .value { overflow-wrap:anywhere; }
+  .rt-security-card .rt-iuran-payrow { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; width:100%; align-items:stretch; }
+  .rt-security-card .rt-iuran-payrow .btn { width:100%; min-width:0!important; height:34px!important; padding:5px 7px!important; font-size:.76rem!important; line-height:1.1!important; white-space:nowrap; }
+  .rt-warga-card .rt-iuran-payrow { width:100%; justify-content:flex-end; flex-wrap:wrap; gap:7px; }
   .rt-iuran-statusline { display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:8px 0 10px; }
   .rt-iuran-statusline .badge { font-size:.78rem;padding:7px 10px; }
   .rt-iuran-payrow { display:flex;justify-content:flex-end;align-items:center;margin-top:auto;padding-top:12px; }
