@@ -21,6 +21,7 @@ HEAD_INJECT = (
     "<link rel=\"apple-touch-icon\" href=\"assets/icons/icon-192.png\">\n"
     "<script src=\"config.js\"></script>\n"
     "<script src=\"assets/gas-bridge.js\"></script>\n"
+    "<script src=\"assets/web-pdf.js\"></script>\n"
     "<script src=\"assets/native-shim.js\"></script>\n"
 )
 
@@ -34,7 +35,7 @@ def must_sub(pattern, repl, text, label, flags=0, min_count=1, count=0):
 def convert(name, is_index):
     t = (SRC / name).read_text(encoding="utf-8")
 
-    # 1) Suntik bridge di <head> (urutan: config -> bridge -> native shim)
+    # 1) Suntik bridge di <head> (urutan: config -> bridge -> web-pdf -> native shim)
     t, _ = must_sub(r"(<head[^>]*>)", lambda m: m.group(1) + "\n" + HEAD_INJECT, t, name + " <head>", flags=re.I, count=1)
 
     # 2) Brand settings yang tadinya di-inject server -> dari cache bridge (window.__RT_BRAND__)

@@ -1,7 +1,7 @@
 /*!
  * native-shim.js - Jembatan fitur native untuk APK Android (Capacitor).
  * Di browser biasa file ini tidak melakukan apa-apa. Di APK ia:
- *  - mengganti window.open / cetak PDF / unduh file dengan fungsi native Android
+ *  - mengganti window.open / cetak PDF / unduh file dengan penyimpanan langsung ke Download/RT Digital
  *  - membuka WhatsApp & tautan eksternal lewat aplikasi bawaan HP
  *  - memberi pilihan Kamera/Galeri saat unggah foto bukti
  *  - menangani tombol Back, splash screen, dan notifikasi push (FCM)
@@ -42,10 +42,12 @@
       });
     }
 
-    // ---------------------------------------------------------------- cetak -> dialog cetak/PDF Android
+    // ---------------------------------------------------------------- cetak -> PDF langsung tersimpan (tanpa dialog/jendela)
+    // Default: PDF dibuat di halaman (web-pdf.js) lalu disimpan ke Download/RT Digital.
+    // Dialog cetak Android hanya dipakai bila RT_CONFIG.NATIVE_PDF_MODE = 'print'.
     var lastPrintAt = 0;
     function titleOf(html) { var m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html || ''); return (m && m[1].replace(/<[^>]+>/g, '').trim()) || 'Dokumen RT Digital'; }
-    function printHtml(html, name) {
+    function nativePrint(html, name) {
       var now = Date.now();
       if (now - lastPrintAt < 3000) return;       // cegah dialog ganda
       lastPrintAt = now;
@@ -54,8 +56,13 @@
         if (global.Swal) Swal.fire('Gagal mencetak', (err && err.message) || String(err), 'error');
       });
     }
+    global.RTNativePrint = function (html) { nativePrint(html); };
+    function outputHtml(html, name) {
+      var mode = (global.RT_CONFIG && global.RT_CONFIG.NATIVE_PDF_MODE) || 'download';
+      if (mode !== 'print' && global.RTPdf) global.RTPdf.render(html); else nativePrint(html, name);
+    }
     function printWindow(w) {
-      try { printHtml('<!DOCTYPE html>' + w.document.documentElement.outerHTML, (w.document.title || '')); }
+      try { outputHtml('<!DOCTYPE html>' + w.document.documentElement.outerHTML, (w.document.title || '')); }
       catch (e) { if (global.Swal) Swal.fire('Gagal mencetak', e.message, 'error'); }
     }
     global.print = function () { printWindow(global); };
@@ -80,11 +87,7 @@
       var buf = [], timer = null;
       function schedule() {
         clearTimeout(timer);
-        timer = setTimeout(function () {
-          var h = buf.join(''); if (!h) return;
-          var mode = (global.RT_CONFIG && global.RT_CONFIG.NATIVE_PDF_MODE) || 'download';
-          if (mode === 'download' && global.RTPdf && global.RTPdf.available()) global.RTPdf.render(h); else printHtml(h);
-        }, 300);
+        timer = setTimeout(function () { var h = buf.join(''); if (h) outputHtml(h); }, 300);
       }
       var doc = {
         open: function () { buf.length = 0; return doc; },
@@ -143,9 +146,12 @@
       return { b64: btoa(unescape(encodeURIComponent(decodeURIComponent(body)))), mime: mime };
     }
     function afterSave(res, name, mime) {
-      if (!global.Swal) { alert('File tersimpan: ' + name); return; }
-      Swal.fire({ icon: 'success', title: 'File tersimpan', html: '<b>' + String(name).replace(/[<>&]/g, '') + '</b><br><small>Folder: Download/RT Digital</small>',
-        showDenyButton: true, showCancelButton: true, confirmButtonText: 'Buka', denyButtonText: 'Bagikan', cancelButtonText: 'Tutup' })
+      var safe = String(name).replace(/[<>&]/g, '');
+      if (!global.Swal) { alert('File tersimpan: ' + safe); return; }
+      // toast tidak memblokir layar; tombol Buka/Bagikan hanya opsional
+      Swal.fire({ toast: true, position: 'bottom', icon: 'success', title: safe + ' tersimpan di Download/RT Digital',
+        showConfirmButton: true, confirmButtonText: 'Buka', showDenyButton: true, denyButtonText: 'Bagikan',
+        timer: 9000, timerProgressBar: true })
         .then(function (r) {
           if (r.isConfirmed) NT.openFile({ uri: res.uri, mime: mime }).catch(function (e) { toast('warning', (e && e.message) || 'Tidak ada aplikasi untuk membuka file ini.'); });
           else if (r.isDenied) NT.shareFile({ uri: res.uri, mime: mime }).catch(function () {});
