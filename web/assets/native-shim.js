@@ -147,15 +147,11 @@
     }
     function afterSave(res, name, mime) {
       var safe = String(name).replace(/[<>&]/g, '');
-      if (!global.Swal) { alert('File tersimpan: ' + safe); return; }
-      // toast tidak memblokir layar; tombol Buka/Bagikan hanya opsional
+      // Penyimpanan selesai otomatis. Jangan membuka PDF atau dialog pratinjau;
+      // cukup beri notifikasi ringan dan biarkan file berada di Download/RT Digital.
+      if (!global.Swal) { toast('success', safe + ' tersimpan di Download/RT Digital'); return; }
       Swal.fire({ toast: true, position: 'bottom', icon: 'success', title: safe + ' tersimpan di Download/RT Digital',
-        showConfirmButton: true, confirmButtonText: 'Buka', showDenyButton: true, denyButtonText: 'Bagikan',
-        timer: 9000, timerProgressBar: true })
-        .then(function (r) {
-          if (r.isConfirmed) NT.openFile({ uri: res.uri, mime: mime }).catch(function (e) { toast('warning', (e && e.message) || 'Tidak ada aplikasi untuk membuka file ini.'); });
-          else if (r.isDenied) NT.shareFile({ uri: res.uri, mime: mime }).catch(function () {});
-        });
+        showConfirmButton: false, timer: 3500, timerProgressBar: true });
     }
     function saveB64(b64, name, mime) {
       return NT.saveFile({ base64: b64, filename: name, mime: mime }).then(function (res) { afterSave(res, name, mime); })
