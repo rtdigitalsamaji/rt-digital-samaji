@@ -52,13 +52,27 @@
   // skrip bawaan dokumen (mis. window.print() otomatis) tidak boleh jalan di iframe tersembunyi
   function stripScripts(html) { return String(html || '').replace(/<script[\s\S]*?<\/script\s*>/gi, ''); }
 
-  function busy(msg) { if (g.Swal && Swal.fire) Swal.fire({ title: msg, allowOutsideClick: false, showConfirmButton: false, didOpen: function () { Swal.showLoading(); } }); }
+  var VERSION = 'v3';
+  function isWebView() { return /;\s*wv\)/i.test(navigator.userAgent || ''); }
+  // penanda diagnosis kecil di dialog: mode apa yang terdeteksi
+  function diag() {
+    var m = isNative() ? 'APK' : (isWebView() ? 'WebView tanpa native' : 'Web');
+    return 'PDF ' + VERSION + ' · ' + m + (isNative() ? (typeof g.RTNativeSave === 'function' ? ' · simpan native OK' : ' · simpan native BELUM siap') : '');
+  }
+  function busy(msg) { if (g.Swal && Swal.fire) Swal.fire({ title: msg, footer: diag(), allowOutsideClick: false, showConfirmButton: false, didOpen: function () { Swal.showLoading(); } }); }
+  // tunggu native-shim siap (maks 3 dtk) agar tidak jatuh ke unduhan biasa di APK
+  function waitNative() {
+    return new Promise(function (res) {
+      var n = 0;
+      (function chk() { if (!isNative() || typeof g.RTNativeSave === 'function' || ++n > 30) res(); else setTimeout(chk, 100); })();
+    });
+  }
   function closeBusy() { try { if (g.Swal && Swal.isVisible && Swal.isVisible()) Swal.close(); } catch (e) {} }
   function toastOk(msg) { if (g.Swal && Swal.fire) Swal.fire({ toast: true, position: 'top', icon: 'success', title: msg, showConfirmButton: false, timer: 3000 }); }
   function fail(msg, html) {
     if (!g.Swal) { alert('Gagal membuat PDF: ' + msg); return; }
     var canPrint = isNative() && typeof g.RTNativePrint === 'function';
-    Swal.fire({ icon: 'error', title: 'Gagal membuat PDF', text: msg, showDenyButton: canPrint,
+    Swal.fire({ icon: 'error', title: 'Gagal membuat PDF', text: msg, footer: diag(), showDenyButton: canPrint,
       confirmButtonText: 'Tutup', denyButtonText: 'Pakai dialog cetak' })
       .then(function (r) { if (r.isDenied && canPrint) g.RTNativePrint(html); });
   }
@@ -85,7 +99,11 @@
     var cleanup = function () { try { if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe); } catch (e) {} };
     busy('Menyiapkan PDF...');
 
-    return ensureLibs().then(function () {
+    return waitNative().then(function () {
+      // APK/WebView: jangan pernah jatuh ke unduhan biasa (memicu pilihan browser & about:blank#blocked)
+      if (isNative() && typeof g.RTNativeSave !== 'function') throw new Error('Penyimpanan native APK belum siap. Tutup aplikasi sepenuhnya lalu buka lagi.');
+      if (!isNative() && isWebView()) throw new Error('Fungsi native APK tidak terdeteksi (Capacitor tidak aktif di halaman ini).');
+    }).then(ensureLibs).then(function () {
       iframe = document.createElement('iframe');
       iframe.setAttribute('aria-hidden', 'true');
       iframe.style.cssText = 'position:fixed;left:-20000px;top:0;border:0;width:' + pageWpx + 'px;height:1000px;';
