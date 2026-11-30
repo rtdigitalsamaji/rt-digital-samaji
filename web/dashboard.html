@@ -4461,7 +4461,22 @@
       var katK = document.getElementById('keluar_kategori');
       if (isP) {
         if (katK) katK.innerHTML = '<option value="">-- Pilih Kategori --</option>' + PROJECT_KATEGORI.map(function(c) { return '<option value="' + escapeHTML(c) + '">' + escapeHTML(c) + '</option>'; }).join('');
-      } else { updateCategoryDropdowns(); }
+      } else {
+        updateCategoryDropdowns();
+        // FIX: bila daftar kategori belum termuat (mis. di APK / koneksi lambat), ambil dari server saat modal dibuka.
+        if (!(dbSettings.kategori_pengeluaran && dbSettings.kategori_pengeluaran.length)) {
+          if (katK) katK.innerHTML = '<option value="">Memuat kategori...</option>';
+          gasRun('getSettingsData', Auth.getToken()).then(function(res) {
+            if (!res || !res.success) throw new Error((res && res.message) || 'Gagal memuat kategori.');
+            dbSettings = res.settings || dbSettings;
+            isSettingsLoaded = true;
+            updateCategoryDropdowns();
+          }).catch(function(e) {
+            if (katK) katK.innerHTML = '<option value="">-- Pilih Kategori --</option>';
+            Swal.fire('Kategori gagal dimuat', (e && e.message ? e.message : 'Periksa koneksi lalu buka ulang form.'), 'warning');
+          });
+        }
+      }
       var qg = document.getElementById('keluar_qty_group'); if (qg) qg.classList.toggle('d-none', !isP);
       var qi = document.getElementById('keluar_qty'); if (qi) qi.value = 1;
       var kt = document.getElementById('kasKeluarModalTitle'); if (kt) kt.innerText = isP ? 'Pencatatan Kas Keluar Project/Sosial' : 'Pencatatan Kas Keluar';
