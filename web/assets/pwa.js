@@ -59,7 +59,10 @@
   function getMessagingRegistration() {
     if (!('serviceWorker' in navigator)) return Promise.reject(new Error('Browser ini belum mendukung service worker.'));
     return loadFirebase().then(function () {
-      return firebase.messaging.isSupported().then(function (supported) {
+      // Compat SDK dapat mengembalikan boolean langsung atau Promise<boolean>.
+      // Promise.resolve menangani kedua bentuk tersebut agar tidak terjadi
+      // error ".then is not a function" pada browser tertentu.
+      return Promise.resolve(firebase.messaging.isSupported()).then(function (supported) {
         if (!supported) throw new Error('Notifikasi web belum didukung browser ini. Coba Chrome atau Edge terbaru.');
         return navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' });
       });
