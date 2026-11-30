@@ -1,0 +1,13 @@
+/* Firebase Cloud Messaging service worker for RT Digital PWA. */
+importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+
+firebase.initializeApp({
+  apiKey: 'AIzaSyD5D6524iVtm3jSLaZR7GdZgeL0boQvx08',
+  authDomain: 'rt-digital-6c3d9.firebaseapp.com',
+  projectId: 'rt-digital-6c3d9',
+  storageBucket: 'rt-digital-6c3d9.firebasestorage.app',
+  messagingSenderId: '1000818330693',
+  appId: '1:1000818330693:web:d47eec966d0c33c90ee72c'
+});
+firebase.messaging();

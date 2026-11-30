@@ -9,6 +9,11 @@
   var API_URL = CFG.API_URL || '/api';
   var TIMEOUT_MS = 150000;
   var READ_ONLY_RE = /^(get|check|preview|ambil|arusKasGet|musholaGet)/;
+  // Cache memori singkat untuk daftar referensi yang sering dibuka ulang saat pindah menu.
+  // Data transaksi/keuangan, verifikasi, sesi, dan status iuran sengaja tidak di-cache.
+  var CACHEABLE_READS = /^(getWargaData|getAsetData|getUmkmData|getAgendaAttendance|getKontakPengurus|getBroadcastTemplates|getMappingKodeData|getProjectCategories|getProjectCategoryOptions|getSecurityJadwal|getSecurityPetugas|getSecurityAbsensi|getWaMacros|getSettingsData|getPengaturanLaporan|getDashboardData|getPublicFinancialAndAssetData|getCeklistIuranData|getPendingPayments|getRekapProject)$/;
+  var READ_CACHE_TTL = 8000;
+  var READ_CACHE = Object.create(null);
   var BRAND_KEY = 'rt_brand_v1';
 
   // ---------- Brand cache (pengganti injeksi template server) ----------
@@ -52,6 +57,16 @@
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       return Promise.reject(new Error('Tidak ada koneksi internet.'));
     }
+    var cacheable = CACHEABLE_READS.test(fn);
+    var cacheKey = cacheable ? fn + '|' + JSON.stringify(args || []) : '';
+    if (cacheable) {
+      var hit = READ_CACHE[cacheKey];
+      if (hit && hit.expires > Date.now()) {
+        try { return Promise.resolve(JSON.parse(hit.value)); }
+        catch (eCacheClone) { delete READ_CACHE[cacheKey]; }
+      }
+      if (hit) delete READ_CACHE[cacheKey];
+    }
     var p = rawCall(fn, args);
     if (READ_ONLY_RE.test(fn)) {           // retry 1x hanya untuk pemanggilan baca (aman, tidak menggandakan data)
       p = p.catch(function (err) {
@@ -61,11 +76,18 @@
     }
     return p.then(function (result) {
       afterCall(fn, args, result);
+      if (cacheable && result && result.success !== false) {
+        try {
+          var cachedJson = JSON.stringify(result);
+          if (cachedJson) READ_CACHE[cacheKey] = { value: cachedJson, expires: Date.now() + READ_CACHE_TTL };
+        } catch (eCacheStore) {}
+      }
       return result;
     });
   }
 
   function afterCall(fn, args, result) {
+    if (!READ_ONLY_RE.test(fn)) READ_CACHE = Object.create(null);
     try {
       if (fn === 'getPublicSettings' && result && typeof result === 'object') {
         localStorage.setItem(BRAND_KEY, JSON.stringify(result));

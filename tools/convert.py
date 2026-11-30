@@ -22,10 +22,9 @@ def asset_ver(rel):
     return hashlib.sha1(f.read_bytes()).hexdigest()[:8]
 
 def head_inject():
-    # Urutan penting: config -> bridge -> native-core -> web-pdf -> native-shim
+    # Urutan penting: config -> bridge -> native-core -> web-pdf -> native-shim -> PWA.
     return (
         "<link rel=\"manifest\" href=\"manifest.webmanifest\">\n"
-        "<meta name=\"theme-color\" content=\"#0d6efd\">\n"
         "<link rel=\"icon\" type=\"image/png\" href=\"assets/icons/icon-192.png\">\n"
         "<link rel=\"apple-touch-icon\" href=\"assets/icons/icon-192.png\">\n"
         "<script src=\"config.js\"></script>\n"
@@ -33,8 +32,10 @@ def head_inject():
         "<script src=\"assets/native-core.js?v=%s\"></script>\n"
         "<script src=\"assets/web-pdf.js?v=%s\"></script>\n"
         "<script src=\"assets/native-shim.js?v=%s\"></script>\n"
+        "<script src=\"assets/pwa.js?v=%s\"></script>\n"
     ) % (asset_ver("assets/gas-bridge.js"), asset_ver("assets/native-core.js"),
-         asset_ver("assets/web-pdf.js"), asset_ver("assets/native-shim.js"))
+         asset_ver("assets/web-pdf.js"), asset_ver("assets/native-shim.js"),
+         asset_ver("assets/pwa.js"))
 
 def must_sub(pattern, repl, text, label, flags=0, min_count=1, count=0):
     new, n = re.subn(pattern, repl, text, count=count, flags=flags)

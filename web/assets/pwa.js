@@ -1,0 +1,158 @@
+/* RT Digital PWA install + Firebase Cloud Messaging web registration. */
+(function () {
+  'use strict';
+  var FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyD5D6524iVtm3jSLaZR7GdZgeL0boQvx08',
+    authDomain: 'rt-digital-6c3d9.firebaseapp.com',
+    projectId: 'rt-digital-6c3d9',
+    storageBucket: 'rt-digital-6c3d9.firebasestorage.app',
+    messagingSenderId: '1000818330693',
+    appId: '1:1000818330693:web:d47eec966d0c33c90ee72c'
+  };
+  var VAPID_PUBLIC_KEY = 'BAdO0u7nFtPgv-GOnt7CzXQfW5Tmdw0LJx3UiYFRfq4SsLKOIEwxLOBINR864KCCbIAxuywWpKDqzjyzTikJu_U';
+  var TOKEN_KEY = 'rt_digital_web_fcm_token';
+  var deferredInstallPrompt = null;
+  var firebaseLoadPromise = null;
+
+  function byId(id) { return document.getElementById(id); }
+  function status(message, isError) {
+    var el = byId('rtPwaStatus');
+    if (el) {
+      el.textContent = message || '';
+      el.classList.toggle('text-danger', !!isError);
+      el.classList.toggle('text-success', !isError);
+    }
+  }
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+  }
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var existing = document.querySelector('script[data-rt-firebase="' + src + '"]');
+      if (existing) {
+        if (existing.dataset.loaded === '1') return resolve();
+        existing.addEventListener('load', resolve, { once: true });
+        existing.addEventListener('error', reject, { once: true });
+        return;
+      }
+      var script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.dataset.rtFirebase = src;
+      script.onload = function () { script.dataset.loaded = '1'; resolve(); };
+      script.onerror = function () { reject(new Error('SDK not dapat dimuat. Periksa koneksi internet.')); };
+      document.head.appendChild(script);
+    });
+  }
+  function loadFirebase() {
+    if (firebaseLoadPromise) return firebaseLoadPromise;
+    firebaseLoadPromise = loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js')
+      .then(function () { return loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js'); })
+      .then(function () {
+        if (!window.firebase) throw new Error('Firebase SDK tidak tersedia.');
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        return firebase;
+      });
+    return firebaseLoadPromise;
+  }
+  function getMessagingRegistration() {
+    if (!('serviceWorker' in navigator)) return Promise.reject(new Error('Browser ini belum mendukung service worker.'));
+    return loadFirebase().then(function () {
+      return firebase.messaging.isSupported().then(function (supported) {
+        if (!supported) throw new Error('Notifikasi web belum didukung browser ini. Coba Chrome atau Edge terbaru.');
+        return navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' });
+      });
+    }).then(function (registration) {
+      return { registration: registration, messaging: firebase.messaging() };
+    });
+  }
+  function getAuthToken() {
+    try { return window.Auth && typeof window.Auth.getToken === 'function' ? window.Auth.getToken() : ''; }
+    catch (e) { return ''; }
+  }
+  function registerTokenWithServer(token) {
+    var authToken = getAuthToken();
+    if (!authToken || typeof window.gasRun !== 'function') return Promise.resolve(false);
+    return window.gasRun('registerPushToken', authToken, token, 'web', 'web-pwa')
+      .then(function (result) {
+        if (!result || !result.success) throw new Error((result && result.message) || 'Token notifikasi gagal didaftarkan.');
+        return true;
+      });
+  }
+  function requestWebPush() {
+    if (!('Notification' in window)) return Promise.reject(new Error('Browser ini belum mendukung notifikasi.'));
+    var permission = Notification.permission === 'default' ? Notification.requestPermission() : Promise.resolve(Notification.permission);
+    return Promise.resolve(permission).then(function (result) {
+      if (result !== 'granted') throw new Error('Izin notifikasi belum diberikan. Aktifkan melalui pengaturan situs di browser.');
+      return getMessagingRegistration();
+    }).then(function (ctx) {
+      return ctx.messaging.getToken({ vapidKey: VAPID_PUBLIC_KEY, serviceWorkerRegistration: ctx.registration });
+    }).then(function (token) {
+      if (!token) throw new Error('Browser tidak memberikan token notifikasi. Coba ulangi.');
+      try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
+      return registerTokenWithServer(token).then(function (registered) {
+        status(registered ? 'Notifikasi berhasil diaktifkan di perangkat ini.' : 'Izin aktif. Token akan didaftarkan setelah Anda login.');
+        var btn = byId('rtPwaNotifyBtn');
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-bell me-2"></i>Notifikasi Aktif';
+        return true;
+      });
+    });
+  }
+  function registerSavedToken() {
+    var token = '';
+    try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+    if (!token || !getAuthToken()) return;
+    registerTokenWithServer(token).catch(function (err) { console.warn('Pendaftaran push web:', err); });
+  }
+
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    var btn = byId('rtPwaInstallBtn');
+    if (btn) btn.classList.remove('d-none');
+  });
+  window.addEventListener('appinstalled', function () {
+    deferredInstallPrompt = null;
+    var btn = byId('rtPwaInstallBtn');
+    if (btn) btn.classList.add('d-none');
+    var card = byId('rtPwaInstallCard');
+    if (card) card.classList.add('d-none');
+    status('RT Digital berhasil dipasang di perangkat.');
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var installBtn = byId('rtPwaInstallBtn');
+    var notifyBtn = byId('rtPwaNotifyBtn');
+    if (installBtn) {
+      if (isStandalone()) {
+        installBtn.classList.add('d-none');
+        var installCard = byId('rtPwaInstallCard');
+        if (installCard) installCard.classList.add('d-none');
+      }
+      installBtn.addEventListener('click', function () {
+        if (!deferredInstallPrompt) {
+          status('Jika tombol instal belum tersedia, buka menu browser lalu pilih Tambahkan ke layar utama / Install aplikasi.', true);
+          return;
+        }
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.then(function (choice) {
+          if (choice && choice.outcome === 'accepted') status('Permintaan instalasi diterima. Ikuti petunjuk browser.');
+          deferredInstallPrompt = null;
+        }).catch(function (err) { status(err.message || 'Instalasi belum dapat dimulai.', true); });
+      });
+    }
+    if (notifyBtn) notifyBtn.addEventListener('click', function () {
+      notifyBtn.disabled = true;
+      status('Menyiapkan notifikasi...');
+      requestWebPush().catch(function (err) { status(err.message || 'Notifikasi gagal diaktifkan.', true); })
+        .finally(function () { notifyBtn.disabled = false; });
+    });
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' })
+        .catch(function (err) { console.warn('Service worker RT Digital:', err); });
+    }
+    // Setelah login/halaman dashboard terbuka, daftarkan token yang sebelumnya disimpan.
+    registerSavedToken();
+  });
+})();

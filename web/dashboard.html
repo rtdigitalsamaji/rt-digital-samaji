@@ -3,14 +3,14 @@
   <html lang="id">
   <head>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0d6efd">
 <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <script src="config.js"></script>
-<script src="assets/gas-bridge.js?v=0327a596"></script>
+<script src="assets/gas-bridge.js?v=a2783da4"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
 <script src="assets/web-pdf.js?v=2cfca6b9"></script>
 <script src="assets/native-shim.js?v=a688be27"></script>
+<script src="assets/pwa.js?v=64457388"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -159,7 +159,7 @@
       .kas-summary-card .kas-sub b { font-weight: 600; }
       /* Spacer tak terlihat: card Kas Masuk & Kas Keluar selalu setinggi card Saldo Terkini (desktop & HP) */
       .kas-summary-card .kas-sub-spacer { display: flex; visibility: hidden; }
-      /* Tabel Arus Kas (Bulanan, Project/Sosial, Musola): kolom lain tetap satu baris, KETERANGAN membungkus ke bawah */
+      /* Tabel Arus Kas Bulanan dan Project/Sosial: kolom tetap rapi, KETERANGAN membungkus ke bawah */
       .kas-table th, .kas-table td { white-space: nowrap; }
       .kas-table th.kas-ket, .kas-table td.kas-ket { white-space: normal; word-break: break-word; overflow-wrap: anywhere; min-width: 200px; max-width: 380px; width: 34%; }
 
@@ -314,9 +314,6 @@
         </a>
         <a class="nav-item-custom" onclick="showPage('arus-kas', this)">
           <i class="fa-solid fa-money-bill-trend-up"></i><span>Arus Kas</span>
-        </a>
-        <a id="navArusKasMusola" class="nav-item-custom" onclick="showPage('arus-kas-musola', this)">
-          <i class="fa-solid fa-mosque"></i><span>Arus Kas Musola</span>
         </a>
         <a id="navRekapIuran" class="nav-item-custom" onclick="showPage('ceklist-iuran', this)">
           <i class="fa-solid fa-square-check"></i><span>Rekap Iuran</span>
@@ -622,65 +619,6 @@
             </div>
           </div>
           <div id="arusKasContainer"></div>
-        </div>
-
-        <!-- ==================== PAGE: ARUS KAS MUSOLA (REBUILT) ==================== -->
-        <div id="page-arus-kas-musola" class="page-view d-none">
-          <div class="row g-3 mb-4">
-            <div class="col-md-4"><div class="kas-summary-card saldo"><span class="label"><i class="fa-solid fa-scale-balanced me-1"></i> Saldo Terkini</span><span class="value" id="musolaSaldo">Rp 0</span><span class="kas-sub"><span>Cash <b id="musolaSaldoTunai">Rp 0</b></span><span>Bank <b id="musolaSaldoBank">Rp 0</b></span></span></div></div>
-            <div class="col-md-4"><div class="kas-summary-card masuk"><span class="label"><i class="fa-solid fa-arrow-down me-1"></i> Kas Masuk</span><span class="value" id="musolaMasuk">Rp 0</span><span class="kas-sub kas-sub-spacer" aria-hidden="true"><span>&nbsp;</span><span>&nbsp;</span></span></div></div>
-            <div class="col-md-4"><div class="kas-summary-card keluar"><span class="label"><i class="fa-solid fa-arrow-up me-1"></i> Kas Keluar</span><span class="value" id="musolaKeluar">Rp 0</span><span class="kas-sub kas-sub-spacer" aria-hidden="true"><span>&nbsp;</span><span>&nbsp;</span></span></div></div>
-          </div>
-          <div class="card border-0 shadow-sm rounded-3 mb-4"><div class="card-body" id="musolaChartBody"></div></div>
-          <div class="card border-0 shadow-sm rounded-3 mb-4">
-            <div class="card-body">
-              <div class="row g-3 align-items-center">
-                <div class="col-12 col-md-4">
-                  <div class="input-group">
-                    <span class="input-group-text bg-white text-muted border-end-0"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <input type="text" class="form-control border-start-0" id="musolaSearch" placeholder="Cari transaksi..." oninput="renderMusolaData()">
-                  </div>
-                </div>
-                <div class="col-6 col-md-2">
-                  <select class="form-select" id="musolaFilterJenis" onchange="renderMusolaData()">
-                    <option value="">Semua Aliran</option>
-                    <option value="PEMASUKAN">Pemasukan</option>
-                    <option value="PENGELUARAN">Pengeluaran</option>
-                  </select>
-                </div>
-                <div class="col-6 col-md-2">
-                  <select class="form-select" id="musolaFilterBulan" onchange="renderMusolaData()">
-                    <option value="">Semua Bulan</option><option value="01">Januari</option><option value="02">Februari</option><option value="03">Maret</option><option value="04">April</option><option value="05">Mei</option><option value="06">Juni</option><option value="07">Juli</option><option value="08">Agustus</option><option value="09">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
-                  </select>
-                </div>
-                <div class="col-6 col-md-2">
-                  <select class="form-select" id="musolaFilterTahun" onchange="renderMusolaData()">
-                    <option value="">Semua Tahun</option>
-                  </select>
-                </div>
-                <div class="col-6 col-md-2">
-                  <select class="form-select" id="musolaFilterKategori" onchange="renderMusolaData()">
-                    <option value="">Semua Kategori</option>
-                  </select>
-                </div>
-              </div>
-              <div class="row g-2 mt-2 align-items-center">
-                <div class="col-12 col-md-auto d-flex gap-2 flex-wrap">
-                  <button class="btn btn-sm btn-outline-success btn-filter-metode active" id="btnMusolaFilterCash" onclick="toggleMusolaMetode('Cash')"><i class="fa-solid fa-money-bill-wave"></i> Cash</button>
-                  <button class="btn btn-sm btn-outline-primary btn-filter-metode active" id="btnMusolaFilterBank" onclick="toggleMusolaMetode('Bank')"><i class="fa-solid fa-university"></i> Bank</button>
-                  <button class="btn btn-sm btn-outline-secondary" onclick="resetMusolaFilters()"><i class="fa-solid fa-rotate-left"></i> Reset Filter</button>
-                </div>
-                <div class="col-12 col-md-auto ms-auto d-flex gap-2 flex-wrap justify-content-md-end">
-                  <button class="btn btn-outline-success btn-sm d-flex align-items-center gap-2 px-3" id="btnMusolaImportCsv" onclick="openArsipImportModal()"><i class="fa-solid fa-file-import"></i> Impor CSV</button>
-                  <button class="btn btn-outline-primary btn-sm d-flex align-items-center gap-2 px-3" onclick="printMusolaPDF()"><i class="fa-solid fa-print"></i> Cetak PDF</button>
-                  <button class="btn btn-outline-primary btn-sm d-flex align-items-center gap-2 px-3" onclick="exportMusolaCSV()"><i class="fa-solid fa-file-export"></i> Ekspor CSV/Excel</button>
-                  <button class="btn btn-success btn-sm d-flex align-items-center gap-2 px-3" id="btnMusolaMasuk" onclick="openMusolaEntryModal('PEMASUKAN')"><i class="fa-solid fa-wallet"></i> Catat Pemasukan</button>
-                  <button class="btn btn-danger btn-sm d-flex align-items-center gap-2 px-3" id="btnMusolaKeluar" onclick="openMusolaEntryModal('PENGELUARAN')"><i class="fa-solid fa-arrow-up-from-bracket"></i> Catat Pengeluaran</button>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="card border-0 shadow-sm rounded-3"><div class="card-body"><div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h6 class="fw-bold mb-0">Riwayat Transaksi Musola</h6><span class="small text-muted" id="musolaRowsCount">0 transaksi</span></div><div class="table-responsive d-none d-md-block"><table class="table table-hover align-middle mb-0 kas-table" style="font-size:0.85rem;"><thead class="table-warning text-secondary small fw-semibold"><tr><th>NO</th><th>TANGGAL</th><th>KATEGORI</th><th class="kas-ket">KETERANGAN</th><th>JENIS TRANSAKSI</th><th class="text-end">NOMINAL</th><th>METODE</th><th class="text-end">SALDO</th><th>BUKTI</th><th id="musolaThAksi" class="d-none">AKSI</th></tr></thead><tbody id="musolaTable"><tr><td colspan="10" class="text-center text-muted py-4"><span class="spinner-border spinner-border-sm me-2"></span>Memuat data...</td></tr></tbody></table></div><div id="musolaPagerWeb"></div><div id="musolaCards" class="d-md-none"><div class="text-center text-muted py-4">Memuat data...</div></div><div id="musolaPagerMobile"></div></div></div>
         </div>
 
         <!-- ==================== PAGE: REKAP IURAN ==================== -->
@@ -1028,24 +966,7 @@
                       </button>
                     </div>
                   </div>
-                  <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0" id="agendaTable">
-                      <thead class="table-light text-secondary small fw-semibold">
-                        <tr>
-                          <th style="width: 5%;">No</th>
-                          <th>Judul Kegiatan</th>
-                          <th>Kategori</th>
-                          <th>Tanggal / Jam</th>
-                          <th>Lokasi</th>
-                          <th>Status</th>
-                          <th class="text-center">Laporan</th>
-                          <th class="text-center">Notulen</th>
-                          <th style="width: 10%;" class="text-center">Aksi</th>
-                        </tr>
-                      </thead>
-                      <tbody id="agendaTableBody" class="small"></tbody>
-                    </table>
-                  </div>
+                  <div id="agendaTableBody"></div>
                 </div>
               </div>
             </div>
@@ -1065,21 +986,7 @@
                       </button>
                     </div>
                   </div>
-                  <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0" id="pengumumanTable">
-                      <thead class="table-light text-secondary small fw-semibold">
-                        <tr>
-                          <th style="width: 5%;">No</th>
-                          <th>Tanggal</th>
-                          <th>Tipe</th>
-                          <th>Judul</th>
-                          <th>Isi Pengumuman</th>
-                          <th style="width: 10%;" class="text-center">Aksi</th>
-                        </tr>
-                      </thead>
-                      <tbody id="pengumumanTableBody" class="small"></tbody>
-                    </table>
-                  </div>
+                  <div id="pengumumanTableBody"></div>
                 </div>
               </div>
             </div>
@@ -1279,7 +1186,7 @@
         <div id="page-settings" class="page-view d-none">
           <div class="card border-0 shadow-sm rounded-3 mb-4">
             <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-              <div><h6 class="fw-bold mb-1"><i class="fa-solid fa-scale-balanced text-primary me-2"></i>Rekonsiliasi Saldo Kas</h6><p class="text-muted small mb-0">Periksa saldo bulanan Kas Bulanan, Kas Project/Sosial, dan Kas Musola dengan transaksi penyesuaian yang tercatat.</p></div>
+              <div><h6 class="fw-bold mb-1"><i class="fa-solid fa-scale-balanced text-primary me-2"></i>Rekonsiliasi Saldo Kas</h6><p class="text-muted small mb-0">Periksa saldo bulanan Kas Bulanan dan Kas Project/Sosial dengan transaksi penyesuaian yang tercatat.</p></div>
               <div class="d-flex gap-2 flex-wrap"><button class="btn btn-outline-secondary" type="button" onclick="openReconHistory()"><i class="fa-solid fa-clock-rotate-left me-2"></i>Riwayat Rekon</button><button class="btn btn-primary" type="button" onclick="openReconModal()"><i class="fa-solid fa-magnifying-glass-chart me-2"></i>Rekonsiliasi Saldo</button></div>
             </div>
           </div>
@@ -1491,12 +1398,7 @@
                     </table>
                   </div>
                 </div>
-              <!-- Kategori Musola -->
-              <div class="card border-0 shadow-sm rounded-3 mb-4 mt-3"><div class="card-header bg-white border-0 pt-4 px-4"><h6 class="fw-bold mb-0"><i class="fa-solid fa-mosque me-2 text-success"></i>Kategori Kas Musola</h6><p class="text-muted small mb-0">Kelola kategori pemasukan dan pengeluaran khusus Musola.</p></div><div class="card-body px-4 pb-4"><div class="d-flex gap-2 mb-3 flex-wrap"><select id="musolaKategoriJenis" class="form-select form-select-sm" style="max-width:170px"><option value="PEMASUKAN">Pemasukan</option><option value="PENGELUARAN">Pengeluaran</option></select><input id="musolaKategoriBaru" class="form-control form-control-sm" style="max-width:260px" placeholder="Nama kategori"><button class="btn btn-sm btn-outline-primary" onclick="addMusolaCategory()"><i class="fa-solid fa-plus me-1"></i>Tambah</button></div><div id="musolaKategoriList" class="d-flex flex-wrap gap-2"></div></div></div>
-              </div>
-            </div>
-          </div>
-          <!-- SECTION BARU: BRANDING, LOGO & IDENTITAS -->
+              <!-- SECTION BARU: BRANDING, LOGO & IDENTITAS -->
           <div class="row g-4 mt-2">
             <div class="col-12">
               <div class="card border-0 shadow-sm rounded-3">
@@ -1577,7 +1479,7 @@
                 <div class="card-body px-4 pb-4">
                   <div class="alert alert-info small"><b>Petunjuk:</b> Untuk buku kas gabungan, CSV wajib memuat JENIS_TRANSAKSI, TANGGAL, KATEGORI, dan METODE_PEMBAYARAN. Isi JENIS_TRANSAKSI dengan MASUK/KELUAR dan METODE_PEMBAYARAN dengan TUNAI/TRANSFER. Nominal masuk dibaca dari KREDIT, sedangkan nominal keluar dari DEBIT. ID transaksi akan dibuat otomatis. REKAP_IURAN tetap diimpor terpisah setelah data Kas Bulanan masuk tersedia.</div>
                   <div class="row g-3 align-items-end">
-                    <div class="col-12 col-md-4"><label class="form-label small fw-semibold">Sheet tujuan</label><select id="arsipImportSheet" class="form-select" onchange="updateArsipImportFormatHelp(false)"><option value="KAS_BULANAN">KAS_BULANAN — Database gabungan Kas Bulanan</option><option value="KAS_PROJECT">KAS_PROJECT — Database gabungan Project/Sosial</option><option value="KAS_MUSOLA">KAS_MUSOLA — Database gabungan Musola</option><option value="REKAP_IURAN">REKAP_IURAN — Rekap checklist pembayaran</option></select></div>
+                    <div class="col-12 col-md-4"><label class="form-label small fw-semibold">Sheet tujuan</label><select id="arsipImportSheet" class="form-select" onchange="updateArsipImportFormatHelp(false)"><option value="KAS_BULANAN">KAS_BULANAN — Database gabungan Kas Bulanan</option><option value="KAS_PROJECT">KAS_PROJECT — Database gabungan Project/Sosial</option><option value="REKAP_IURAN">REKAP_IURAN — Rekap checklist pembayaran</option></select></div>
                     <div class="col-12 col-md-5"><label class="form-label small fw-semibold">File CSV</label><input type="file" id="arsipImportFile" class="form-control" accept=".csv,text/csv"></div>
                     <div class="col-12 col-md-3"><button class="btn btn-success w-100" type="button" onclick="processImportArsipTransaksi()"><i class="fa-solid fa-upload me-1"></i> Impor CSV</button></div>
                   </div>
@@ -2174,7 +2076,7 @@
       <div class="modal-header bg-primary text-white"><h5 class="modal-title fw-bold"><i class="fa-solid fa-receipt me-2"></i>Konfirmasi Tagihan Iuran</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
       <div class="modal-body">
         <div class="mb-2 d-none" id="choiceWargaContainer"><label class="form-label small fw-semibold" for="choiceWargaSelect">Pilih Warga</label><select id="choiceWargaSelect" class="form-select" onchange="changePaymentWarga(this.value)"></select></div><div class="d-flex justify-content-between mb-2"><span class="text-muted">Nama Warga</span><strong id="choiceNama">-</strong></div>
-        <div class="mb-3" id="choiceMonthStatic"><div class="d-flex justify-content-between"><span class="text-muted">Bulan</span><strong id="choiceBulan">-</strong></div></div>
+        <div class="mb-3" id="choiceMonthStatic"><label class="form-label small fw-semibold" for="choiceMonthSelect">Pilih bulan yang akan dibayar</label><select id="choiceMonthSelect" class="form-select" onchange="changePaymentMonth(this.value)"><option value="">Memuat bulan...</option></select><div class="form-text">Pilih salah satu bulan yang masih dapat dibayar.</div><span id="choiceBulan" class="d-none">-</span></div>
         <div class="mb-3 d-none" id="choiceMonthPicker"><label class="form-label small fw-semibold">Pilih bulan yang akan dibayar</label><div id="choiceMonthChecks" class="row g-2"></div></div>
         <div class="mb-3" id="choiceTahunWrap"><label class="form-label small fw-semibold" for="choiceTahun">Tahun Iuran</label><select id="choiceTahun" class="form-select" onchange="changePaymentTahun(this.value)"></select><div class="form-text">Ubah tahun bila pembayaran ini untuk tahun berbeda (mis. iuran Desember 2025 yang dibayar pada Januari 2026).</div></div>
         <div class="rounded-3 bg-light p-3 mb-3"><div class="d-flex align-items-center justify-content-between gap-2"><div><div class="text-muted small">Nominal Tagihan</div><strong class="fs-4 text-primary" id="choiceNominal">Rp0</strong></div><button type="button" class="btn btn-outline-primary btn-sm" onclick="copyPaymentText('choiceNominal')"><i class="fa-regular fa-copy me-1"></i>Salin</button></div></div>
@@ -2592,7 +2494,7 @@
       c.innerHTML = sk;
     };
 
-    // Konversi gambar apa pun ke JPG kualitas 70% (PDF dan non-gambar dilewatkan apa adanya)
+    // Konversi gambar ke JPG kualitas 68% (PDF dan non-gambar dilewatkan apa adanya)
     window.compressImageToJpeg = function(file, quality) {
       return new Promise(function(resolve) {
         if (!file || !/^image\//i.test(file.type || '')) { resolve(file); return; }
@@ -2601,7 +2503,7 @@
         img.onload = function() {
           try {
             var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-            var maxPx = 4000000; // batasi resolusi agar upload foto lebih ringan di HP
+            var maxPx = 2000000; // 2 MP cukup untuk bukti transaksi dan memangkas waktu unggah di HP
             if (w * h > maxPx) { var k = Math.sqrt(maxPx / (w * h)); w = Math.floor(w * k); h = Math.floor(h * k); }
             var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
             var ctx = cv.getContext('2d');
@@ -2609,10 +2511,10 @@
             ctx.drawImage(img, 0, 0, w, h);
             cv.toBlob(function(blob) {
               URL.revokeObjectURL(url);
-              if (!blob) { resolve(file); return; }
+              if (!blob || blob.size >= file.size) { resolve(file); return; }
               var base = String(file.name || 'foto').replace(/\.[^.]+$/, '') || 'foto';
               resolve(new File([blob], base + '.jpg', { type: 'image/jpeg' }));
-            }, 'image/jpeg', quality || 0.7);
+            }, 'image/jpeg', quality || 0.68);
           } catch (e) { URL.revokeObjectURL(url); resolve(file); }
         };
         img.onerror = function() { URL.revokeObjectURL(url); resolve(file); };
@@ -2623,7 +2525,7 @@
     window.uploadFileInput = function(inputEl, type) {
       return new Promise(function(resolve, reject) {
         if (!inputEl || !inputEl.files || inputEl.files.length === 0) { resolve(''); return; }
-        compressImageToJpeg(inputEl.files[0], 0.7).then(function(file) {
+        compressImageToJpeg(inputEl.files[0], 0.68).then(function(file) {
           if (file.size > 10 * 1024 * 1024) { reject(new Error('Ukuran file melebihi 10MB.')); return; }
           var reader = new FileReader();
           reader.onload = function(e) {
@@ -2672,7 +2574,7 @@
       document.querySelectorAll('.sb-theme button').forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-theme') === t); });
       try { localStorage.setItem('rt_sidebar_theme', t); } catch (e) {}
     };
-    var MBB_FINANCE_PAGES = ['arus-kas', 'arus-kas-musola', 'ceklist-iuran', 'rekap-project', 'verifikasi-pembayaran'];
+    var MBB_FINANCE_PAGES = ['arus-kas', 'ceklist-iuran', 'rekap-project', 'verifikasi-pembayaran'];
     function mbbSidebarItem(page) { return document.querySelector('.sidebar-menu .nav-item-custom[onclick*="showPage(\'' + page + '\'"]'); }
     window.mbbGo = function(page) { showPage(page, mbbSidebarItem(page) || undefined); };
     window.syncBottomBar = function(pageName) {
@@ -3108,7 +3010,6 @@
             if (label && label.innerText.toLowerCase().indexOf(nameLower) !== -1) n.classList.add('active');
           });
           if (pageName === 'rekap-project') { var _np2 = document.getElementById('navRekapProject'); if (_np2) _np2.classList.add('active'); }
-          if (pageName === 'arus-kas-musola') { var _nm = document.getElementById('navArusKasMusola'); if (_nm) _nm.classList.add('active'); }
         }
 
         document.querySelectorAll('.page-view').forEach(function(p) { p.classList.add('d-none'); });
@@ -3118,7 +3019,7 @@
 
         var headerTitle = document.getElementById('headerTitle');
         if (headerTitle) {
-          var titleMap = { 'menu-utama': 'Menu Utama', 'dashboard': 'Portal Informasi', 'warga': 'Data Warga', 'arus-kas': 'Arus Kas', 'arus-kas-musola': 'Arus Kas Musola', 'ceklist-iuran': 'Rekap Iuran', 'aset': 'Aset & Inventaris', 'layanan-warga': 'Layanan Warga', 'kegiatan-lingkungan': 'Kegiatan Lingkungan', 'agenda-pengumuman': 'Agenda & Pengumuman', 'umkm': 'Daftar UMKM', 'security': 'Security On Duty', 'users': 'Data User & Audit', 'verifikasi-pembayaran': 'Verifikasi Pembayaran', 'rekap-project': 'Rekap Iuran Project/Sosial', 'settings': 'Pengaturan Data' };
+          var titleMap = { 'menu-utama': 'Menu Utama', 'dashboard': 'Portal Informasi', 'warga': 'Data Warga', 'arus-kas': 'Arus Kas', 'ceklist-iuran': 'Rekap Iuran', 'aset': 'Aset & Inventaris', 'layanan-warga': 'Layanan Warga', 'kegiatan-lingkungan': 'Kegiatan Lingkungan', 'agenda-pengumuman': 'Agenda & Pengumuman', 'umkm': 'Daftar UMKM', 'security': 'Security On Duty', 'users': 'Data User & Audit', 'verifikasi-pembayaran': 'Verifikasi Pembayaran', 'rekap-project': 'Rekap Iuran Project/Sosial', 'settings': 'Pengaturan Data' };
           headerTitle.innerText = titleMap[pageName] || pageName;
         }
 
@@ -3137,8 +3038,7 @@
           (pageName === 'warga' && ['Admin', 'Staff', 'Warga'].indexOf(r) < 0) ||
           (pageName === 'ceklist-iuran' && r === 'Security') ||
           (pageName === 'rekap-project' && r === 'Security') ||
-          (pageName === 'arus-kas' && r === 'Security') ||
-          (pageName === 'arus-kas-musola' && r === 'Security');
+          (pageName === 'arus-kas' && r === 'Security');
         
         if (denied) { Swal.fire('Akses Ditolak', 'Role Anda tidak memiliki akses ke menu ini.', 'warning'); showPage('dashboard'); return; }
 
@@ -3151,7 +3051,6 @@
       if (!Auth.isVerified()) return;
       if (pageName === 'dashboard') { if (!isDashboardLoaded) { showSectionLoading('viewContainer'); fetchDashboardData(false); } else { calculateAndRenderDashboard(); fetchDashboardData(true); } }
       else if (pageName === 'warga') { if (!isWargaLoaded) showSectionLoading('wargaContainer'); else renderWargaTable(); fetchWargaData(); }
-      else if (pageName === 'arus-kas-musola') { if (isMusolaLoaded) { renderMusolaData(); fetchMusolaData(true); } else fetchMusolaData(false); }
       else if (pageName === 'arus-kas') {
         // Data dianggap basi bila ada transaksi baru/dihapus (flag di-reset) -> muat ulang dengan tampilan "Memuat data...".
         if (!isIuranLoaded || !isKasKeluarLoaded) window._arusKasLoaded = { bulanan: false, project: false };
@@ -3166,7 +3065,7 @@
       else if (pageName === 'agenda-pengumuman') { if (isAgendaPengumumanLoaded) renderAgendaPengumuman(); fetchAgendaPengumumanData(); }
       else if (pageName === 'umkm') { if (!isUmkmLoaded) { showSectionLoading('umkmContainer'); fetchUmkmData(); } else renderUmkmGrid(); }
       else if (pageName === 'security') { if (isSecurityLoaded) renderSecurityAll(); else showSecurityTabLoading(); fetchSecurityData(); }
-      else if (pageName === 'settings') { fetchMusolaCategories(); if (!isSettingsLoaded) { showFullPageLoading('Memuat pengaturan...'); fetchSettingsData(function() { hideFullPageLoading(); renderSettings(); fetchMappingKodeData(); fetchKontakPengurus(); fetchBroadcastTemplates_(); }); } else { renderSettings(); renderMappingKodeTable(); fetchMappingKodeData(); fetchKontakPengurus(); fetchBroadcastTemplates_(); } }
+      else if (pageName === 'settings') { if (!isSettingsLoaded) { showFullPageLoading('Memuat pengaturan...'); fetchSettingsData(function() { hideFullPageLoading(); renderSettings(); fetchMappingKodeData(); fetchKontakPengurus(); fetchBroadcastTemplates_(); }); } else { renderSettings(); renderMappingKodeTable(); fetchMappingKodeData(); fetchKontakPengurus(); fetchBroadcastTemplates_(); } }
       else if (pageName === 'verifikasi-pembayaran') { if (isPendingPaymentsLoaded) renderPendingPayments(); loadPendingPayments(isPendingPaymentsLoaded); }
       else if (pageName === 'rekap-project') { if (!isProjectRekapLoaded) { showSectionLoading('projectRekapContainer'); fetchProjectRekap(); } else renderProjectRekap(); }
     }
@@ -3658,281 +3557,8 @@
       var link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'Data_Warga.csv'; link.click();
     };
 
-    // ==================== ARUS KAS MUSOLA — FRONTEND BARU ====================
-    var dbMusola = [], dbMusolaKategori = [], dbMusolaOpening = [], isMusolaLoaded = false;
-    function musolaEscape(value) { return escapeHTML(value == null ? '' : String(value)); }
-    function uploadMusholaProofFile(file, type) {
-      if (!file) return Promise.resolve('');
-      return compressImageToJpeg(file, 0.7).then(function(compressed) {
-        if (compressed.size > 10 * 1024 * 1024) throw new Error('Ukuran file melebihi 10MB.');
-        return new Promise(function(resolve, reject) {
-          var reader = new FileReader();
-          reader.onload = function(e) {
-            gasRun('uploadFileToDrive', Auth.getToken(), e.target.result, compressed.name, compressed.type, type)
-              .then(function(res) { if (res && res.success) resolve(res.url); else reject(new Error((res && res.message) || 'Upload bukti gagal.')); })
-              .catch(reject);
-          };
-          reader.onerror = function() { reject(new Error('Gagal membaca file bukti.')); };
-          reader.readAsDataURL(compressed);
-        });
-      });
-    }
-    window.fetchMusolaCategories = function() {
-      gasRun('musholaGetCategories', Auth.getToken()).then(function(res) {
-        if (!res || !res.success) throw new Error((res && res.message) || 'Gagal membaca kategori Musola.');
-        dbMusolaKategori = (res.data || []).filter(function(x) { return x.status !== 'NONAKTIF'; }).map(function(x) { return {id:x.id,jenis:x.jenis,nama:x.nama}; });
-        var list = document.getElementById('musolaKategoriList');
-        if (list) list.innerHTML = dbMusolaKategori.map(function(x) {
-          return '<span class="badge bg-light text-dark border d-inline-flex align-items-center gap-2 py-2 px-2">'+musolaEscape(x.jenis)+': '+musolaEscape(x.nama)+' <button type="button" class="btn btn-link btn-sm p-0 text-primary" onclick="editMusolaCategory(\''+musolaEscape(x.id)+'\')" title="Edit"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn btn-link btn-sm p-0 text-danger" onclick="deleteMusolaCategory(\''+musolaEscape(x.id)+'\')" title="Nonaktifkan"><i class="fa-solid fa-xmark"></i></button></span>';
-        }).join('') || '<span class="text-muted small">Belum ada kategori aktif.</span>';
-      }).catch(function(err) { console.error('musholaGetCategories:',err); var list=document.getElementById('musolaKategoriList'); if(list)list.innerHTML='<span class="text-danger small">'+musolaEscape(err.message)+'</span>'; });
-    };
-    window.addMusolaCategory = function() {
-      var type=document.getElementById('musolaKategoriJenis'), input=document.getElementById('musolaKategoriBaru');
-      var name=input ? input.value.trim() : '';
-      if (!name) { Swal.fire('Kategori kosong','Masukkan nama kategori terlebih dahulu.','warning'); return; }
-      gasRun('musholaSaveCategory',Auth.getToken(),{jenis:type ? type.value : '',nama:name}).then(function(res) {
-        if (!res || !res.success) throw new Error((res && res.message) || 'Gagal menambah kategori.');
-        if(input)input.value=''; return fetchMusolaCategories();
-      }).catch(function(err) { Swal.fire('Kategori gagal',err.message || String(err),'warning'); });
-    };
-    window.editMusolaCategory = function(id) {
-      var item=dbMusolaKategori.find(function(x){return String(x.id)===String(id);}); if(!item)return;
-      Swal.fire({title:'Edit Kategori Musola',input:'text',inputValue:item.nama,showCancelButton:true,confirmButtonText:'Simpan'}).then(function(r) {
-        if(!r.isConfirmed)return;
-        gasRun('musholaUpdateCategory',Auth.getToken(),id,'edit',r.value).then(function(res) { if(!res || !res.success)throw new Error((res&&res.message)||'Gagal mengubah kategori.'); return fetchMusolaCategories(); }).catch(function(err){Swal.fire('Gagal',err.message||String(err),'warning');});
-      });
-    };
-    window.deleteMusolaCategory = function(id) {
-      Swal.fire({title:'Nonaktifkan kategori?',text:'Riwayat transaksi tetap dipertahankan.',icon:'warning',showCancelButton:true,confirmButtonText:'Nonaktifkan'}).then(function(r) {
-        if(!r.isConfirmed)return;
-        gasRun('musholaUpdateCategory',Auth.getToken(),id,'delete','').then(function(res){if(!res||!res.success)throw new Error((res&&res.message)||'Gagal menonaktifkan kategori.');return fetchMusolaCategories();}).catch(function(err){Swal.fire('Gagal',err.message||String(err),'warning');});
-      });
-    };
-    window.hapusTransaksiKasUI = function(btn) {
-      var buku = btn.getAttribute('data-buku'), id = btn.getAttribute('data-id');
-      if (['Admin', 'Bendahara'].indexOf(Auth.getRole()) < 0) return;
-      Swal.fire({ title: 'Hapus transaksi?', html: 'Transaksi <b>' + escapeHTML(id) + '</b> akan dihapus permanen dan saldo dihitung ulang.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, hapus', cancelButtonText: 'Batal', confirmButtonColor: '#dc3545' }).then(function(r) {
-        if (!r.isConfirmed) return;
-        showFullPageLoading('Menghapus transaksi...');
-        gasRun('hapusTransaksiArusKas', Auth.getToken(), buku, id).then(function(res) {
-          hideFullPageLoading();
-          if (handleSessionExpired(res)) return;
-          if (!res || !res.success) throw new Error((res && res.message) || 'Gagal menghapus transaksi.');
-          isIuranLoaded = isKasKeluarLoaded = isCeklistIuranLoaded = isProjectRekapLoaded = false;
-          Swal.fire('Berhasil', 'Transaksi dihapus dan saldo dihitung ulang.', 'success');
-          if (buku === 'MUSHOLA') fetchMusolaData(true); else fetchArusKasData(true);
-        }).catch(function(err) { hideFullPageLoading(); Swal.fire('Gagal', err.message || String(err), 'error'); });
-      });
-    };
-    window.fetchMusolaData = function(silent) {
-      var body = document.getElementById('musolaTable');
-      if (!silent && body) body.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4"><span class="spinner-border spinner-border-sm me-2"></span>Memuat data...</td></tr>';
-      return gasRun('musholaGetData', Auth.getToken()).then(function(res) {
-        if (handleSessionExpired(res)) return;
-        if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak mengembalikan data.');
-        dbMusola = Array.isArray(res.transaksi) ? res.transaksi : [];
-        dbMusolaKategori = Array.isArray(res.kategori) ? res.kategori : [];
-        dbMusolaOpening = Array.isArray(res.opening) ? res.opening : [];
-        isMusolaLoaded = true;
-        var years = {};
-        dbMusola.forEach(function(x) { var y = String(x.tanggal || '').slice(0,4); if (/^\d{4}$/.test(y)) years[y] = true; });
-        var firstMusolaLoad = !window._musolaFiltersInitialized;
-        var yearSelect = document.getElementById('musolaFilterTahun'), oldYear = yearSelect ? yearSelect.value : '';
-        var currentYear=String(new Date().getFullYear()); years[currentYear]=true;
-        if (yearSelect) { yearSelect.innerHTML = '<option value="">Semua Tahun</option>' + Object.keys(years).sort().reverse().map(function(y) { return '<option value="'+y+'">'+y+'</option>'; }).join(''); yearSelect.value = firstMusolaLoad ? currentYear : oldYear; }
-        var monthSelect=document.getElementById('musolaFilterBulan'); if(monthSelect&&firstMusolaLoad)monthSelect.value=('0'+(new Date().getMonth()+1)).slice(-2);
-        window._musolaFiltersInitialized = true;
-        var catSelect = document.getElementById('musolaFilterKategori'), oldCat = catSelect ? catSelect.value : '';
-        if (catSelect) { var uniqueCats = Array.from(new Set(dbMusolaKategori.map(function(x) { return x.nama; }))).sort(); catSelect.innerHTML = '<option value="">Semua Kategori</option>' + uniqueCats.map(function(c) { return '<option value="'+musolaEscape(c)+'">'+musolaEscape(c)+'</option>'; }).join(''); catSelect.value = oldCat; }
-        var role = Auth.getRole();
-        var btnIn = document.getElementById('btnMusolaMasuk'), btnOut = document.getElementById('btnMusolaKeluar');
-        if (btnIn) btnIn.classList.toggle('d-none', ['Admin','Bendahara','Staff'].indexOf(role) < 0);
-        if (btnOut) btnOut.classList.toggle('d-none', ['Admin','Bendahara'].indexOf(role) < 0);
-        renderMusolaData();
-      }).catch(function(err) {
-        console.error('musholaGetData:', err);
-        if (body && !silent) body.innerHTML = '<tr><td colspan="10" class="text-center text-danger py-4">Gagal memuat data: '+musolaEscape(err.message || err)+'</td></tr>';
-        if (!silent) throw err;
-        return false;
-      });
-    };
-    function renderMusolaComparison(masuk, keluar, periodeLabel) {
-      renderArusKasChart(masuk, keluar, periodeLabel, 'musolaChartBody', 'Arus Kas Musola');
-    }
-
-    window._musolaMetode = { Cash: true, Bank: true };
-    function musolaMetodeOk(metode) {
-      var mm = String(metode || '').trim().toLowerCase(), st = window._musolaMetode;
-      if (mm === 'tunai') return !!st.Cash;
-      if (mm === 'transfer' || mm === 'bank' || mm === 'qris') return !!st.Bank;
-      return true;
-    }
-    window.toggleMusolaMetode = function(metode) {
-      window._musolaMetode[metode] = !window._musolaMetode[metode];
-      var btn = document.getElementById('btnMusolaFilter' + metode);
-      if (btn) btn.classList.toggle('active', window._musolaMetode[metode]);
-      renderMusolaData();
-    };
-    window.renderMusolaData = function() {
-      var search = (document.getElementById('musolaSearch') || {}).value || '';
-      var type = (document.getElementById('musolaFilterJenis') || {}).value || '';
-      var month = (document.getElementById('musolaFilterBulan') || {}).value || '';
-      var year = (document.getElementById('musolaFilterTahun') || {}).value || '';
-      var category = (document.getElementById('musolaFilterKategori') || {}).value || '';
-      var periodRows = dbMusola.filter(function(x) {
-        var date=String(x.tanggal||'').slice(0,10);
-        return (!month || date.slice(5,7)===month) && (!year || date.slice(0,4)===year) && (!category || x.kategori===category) && musolaMetodeOk(x.metode);
-      });
-      var rows = dbMusola.filter(function(x) {
-        var date = String(x.tanggal || '').slice(0,10), hay = [x.kategori,x.keterangan,x.jenis,x.metode,x.dicatatOleh].join(' ').toLowerCase();
-        return (!search || hay.indexOf(search.toLowerCase()) >= 0) && (!type || x.jenis === type) && (!month || date.slice(5,7) === month) && (!year || date.slice(0,4) === year) && (!category || x.kategori === category) && musolaMetodeOk(x.metode);
-      }).sort(function(a,b) { return String(b.tanggal).localeCompare(String(a.tanggal)); });
-      var totalIn = 0, totalOut = 0, countIn = 0, countOut = 0, cashBalance=0, bankBalance=0;
-      periodRows.forEach(function(x) {
-        var amount=Number(x.nominal)||0;
-        var kMus=String(x.kategori||'').toUpperCase();
-        if(kMus.indexOf('MUTASI')>=0&&kMus.indexOf('PINDAH')>=0)return; // mutasi pindah dana bukan pemasukan/pengeluaran riil
-        if(x.jenis==='PEMASUKAN'){totalIn+=amount;countIn++;}else{totalOut+=amount;countOut++;}
-      });
-      var saldoCutoffMusola = (month && year)
-        ? new Date(Number(year), Number(month), 0, 23, 59, 59, 999)
-        : new Date();
-      var latestMusolaCash=null, latestMusolaBank=null;
-      dbMusola.forEach(function(x, idx) {
-        var dt=new Date(x.tanggal||'');
-        if(isNaN(dt.getTime())||dt>saldoCutoffMusola)return;
-        var method=String(x.metode||'').toUpperCase(), item={date:dt.getTime(),index:idx,saldo:Number(x.saldo)||0};
-        if(method==='TUNAI'){if(!latestMusolaCash||item.date>latestMusolaCash.date||(item.date===latestMusolaCash.date&&idx>latestMusolaCash.index))latestMusolaCash=item;}
-        else if(method==='TRANSFER'||method==='BANK'){if(!latestMusolaBank||item.date>latestMusolaBank.date||(item.date===latestMusolaBank.date&&idx>latestMusolaBank.index))latestMusolaBank=item;}
-      });
-      // Saldo Terkini = saldo berjalan terakhir di buku kas (urutan baris sheet), sama dengan card di halaman depan.
-      var cutM=(month&&year)?(year+'-'+month+'-'+('0'+new Date(Number(year),Number(month),0).getDate()).slice(-2)):null;
-      var bestMT=null,bestMB=null;
-      dbMusola.forEach(function(x){
-        if(x.seq===undefined||x.seq===null)return;
-        var ds=String(x.tanggal||'').slice(0,10); if(!ds||(cutM&&ds>cutM))return;
-        if(x.book==='TUNAI'){if(!bestMT||x.seq>bestMT.seq)bestMT=x;}else{if(!bestMB||x.seq>bestMB.seq)bestMB=x;}
-      });
-      if(bestMT||bestMB){
-        cashBalance=bestMT?(Number(bestMT.saldo)||0):0;
-        bankBalance=bestMB?(Number(bestMB.saldo)||0):0;
-      }else{
-        cashBalance=latestMusolaCash?latestMusolaCash.saldo:0;
-        bankBalance=latestMusolaBank?latestMusolaBank.saldo:0;
-      }
-      var fmt = function(n) { return formatRupiah(Number(n)||0); }, fmtNum=function(n){return (Number(n)||0).toLocaleString('id-ID');}, set = function(id,v) { var e=document.getElementById(id); if(e)e.innerText=v; };
-      var currentBalance=cashBalance+bankBalance;
-      set('musolaSaldo', fmt(currentBalance)); set('musolaSaldoTunai',fmt(cashBalance)); set('musolaSaldoBank',fmt(bankBalance));
-      set('musolaMasuk', fmt(totalIn)); set('musolaKeluar', fmt(totalOut));
-      set('musolaRowsCount', rows.length+' transaksi'); set('musolaNet', fmt(totalIn-totalOut));
-      renderMusolaComparison(totalIn,totalOut,(month?['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][Number(month)-1]+' ':'')+(year||'Semua Tahun'));
-      var canDelMusola = ['Admin', 'Bendahara'].indexOf(Auth.getRole()) >= 0;
-      var thAksi = document.getElementById('musolaThAksi'); if (thAksi) thAksi.classList.toggle('d-none', !canDelMusola);
-      if (!search && !type && !category) {
-        dbMusolaOpening.forEach(function(o) {
-          var d = String(o.tanggal || '').slice(0, 10);
-          if ((!month || d.slice(5, 7) === month) && (!year || d.slice(0, 4) === year) && musolaMetodeOk(o.metode)) rows.push({ id: o.id, tanggal: d, kategori: 'Saldo Awal', keterangan: 'Saldo awal bulan', jenis: 'SALDO AWAL', metode: o.metode, nominal: 0, saldo: o.saldo, bukti: '', book: (String(o.metode || '').toUpperCase() === 'TUNAI' ? 'TUNAI' : 'BANK') });
-        });
-        rows.sort(function(a, b) { return String(b.tanggal).localeCompare(String(a.tanggal)); });
-      }
-      // Urutan: tanggal terbaru dulu, lalu urutan baris sheet terbaru dulu.
-      rows.sort(function(a, b) { var c = String(b.tanggal || '').localeCompare(String(a.tanggal || '')); return c || (window.kasRowSeq(b) - window.kasRowSeq(a)); });
-      // Kolom saldo: Gabungan (Cash + Bank), Cash, Bank - dari saldo berjalan sheet (tanpa mengubah data asli).
-      var mBookIdx = window.kasBuildBookIndex(dbMusola, function(r) { return r.tanggal; });
-      var hasMBook = mBookIdx.TUNAI.length || mBookIdx.BANK.length;
-      rows.forEach(function(x) {
-        if (!hasMBook) { x.sGab = Number(x.saldo) || 0; x.sCash = null; x.sBank = null; return; }
-        var isOpen = x.jenis === 'SALDO AWAL';
-        var b = window.kasBalanceAsOf(mBookIdx, String(x.tanggal || '').slice(0, 10), isOpen);
-        if (!isOpen && x.seq !== undefined && x.seq !== null && x.saldo !== undefined && x.saldo !== null && x.saldo !== '' && isFinite(Number(x.saldo))) {
-          if (x.book === 'TUNAI') b.cash = Number(x.saldo); else b.bank = Number(x.saldo);
-        }
-        x.sCash = b.cash; x.sBank = b.bank; x.sGab = b.cash + b.bank;
-      });
-      var body = document.getElementById('musolaTable');
-      var mPg = window.kasPagerGet('musola', [search, type, month, year, category, rows.length].join('|'), rows.length);
-      if (body) body.innerHTML = rows.length ? rows.slice(mPg.start, mPg.end).map(function(x, i) {
-        var proofUrl = safeBuktiUrl(x.bukti);
-        var proof = proofUrl ? '<a href="'+musolaEscape(proofUrl)+'" target="_blank" rel="noopener">Lihat bukti</a>' : '<span class="text-muted">—</span>';
-        var masuk = x.jenis === 'PEMASUKAN' ? Number(x.nominal) || 0 : 0;
-        var keluar = x.jenis === 'PENGELUARAN' ? Number(x.nominal) || 0 : 0;
-        var badge = x.jenis === 'PEMASUKAN' ? 'success' : (x.jenis === 'SALDO AWAL' ? 'warning' : 'danger');
-        return '<tr><td class="text-muted">'+(mPg.start+i+1)+'</td><td>'+musolaEscape(x.tanggal || '-')+'</td><td>'+musolaEscape(x.kategori || '-')+'</td><td class="kas-ket">'+musolaEscape(x.keterangan || '-')+'</td><td><span class="badge bg-'+badge+'-subtle text-'+badge+'">'+(x.jenis==='PEMASUKAN' ? 'Pemasukan' : (x.jenis==='SALDO AWAL' ? 'Saldo Awal' : 'Pengeluaran'))+'</span></td><td class="text-end '+(masuk ? 'text-success' : 'text-danger')+'">'+(masuk ? fmtNum(masuk) : (keluar ? fmtNum(keluar) : ''))+'</td><td>'+musolaEscape(x.metode || '-')+'</td><td class="text-end fw-semibold">'+fmtNum(x.sGab)+'</td><td>'+proof+'</td>'+(canDelMusola ? '<td>'+(x.jenis==='SALDO AWAL' ? '' : '<button class="btn btn-sm btn-outline-danger py-0 px-2" title="Hapus transaksi" data-buku="MUSHOLA" data-id="'+musolaEscape(x.id)+'" onclick="hapusTransaksiKasUI(this)"><i class="fa-solid fa-trash"></i></button>')+'</td>' : '')+'</tr>';
-      }).join('') : '<tr><td colspan="10" class="text-center text-muted py-4">Tidak ada transaksi sesuai filter.</td></tr>';
-      var mCards = document.getElementById('musolaCards');
-      if (mCards) {
-        mCards.innerHTML = rows.length ? rows.slice(0, mPg.mobile).map(function(x) {
-          var isOpenM = x.jenis === 'SALDO AWAL';
-          var isIn = x.jenis === 'PEMASUKAN';
-          var pUrl = safeBuktiUrl(x.bukti);
-          return window.kasCardShell({
-            kat: musolaEscape(x.kategori || '-'),
-            ket: musolaEscape(x.keterangan || '-'),
-            nominal: isOpenM ? '' : ((isIn ? '+' : '-') + fmtNum(Number(x.nominal) || 0)),
-            nomCls: isIn ? 'text-success' : 'text-danger',
-            meta: musolaEscape(x.tanggal || '-') + ' &middot; ' + musolaEscape(x.metode || '-'),
-            saldo: fmtNum(x.sGab),
-            bukti: pUrl ? '<a href="' + musolaEscape(pUrl) + '" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary py-0 px-2">Lihat bukti</a>' : '',
-            del: (canDelMusola && !isOpenM) ? '<button class="btn btn-sm btn-outline-danger py-0 px-2" title="Hapus transaksi" data-buku="MUSHOLA" data-id="' + musolaEscape(x.id) + '" onclick="hapusTransaksiKasUI(this)"><i class="fa-solid fa-trash"></i></button>' : ''
-          });
-        }).join('') : '<div class="text-center text-muted py-4">Tidak ada transaksi sesuai filter.</div>';
-      }
-      var mPgHtml = window.kasPagerHtml('musola', mPg);
-      var mpw = document.getElementById('musolaPagerWeb'); if (mpw) mpw.innerHTML = rows.length ? mPgHtml.web : '';
-      var mpm = document.getElementById('musolaPagerMobile'); if (mpm) mpm.innerHTML = rows.length ? mPgHtml.mobile : '';
-    };
-    window.resetMusolaFilters = function() {
-      ['musolaSearch','musolaFilterJenis','musolaFilterBulan','musolaFilterTahun','musolaFilterKategori'].forEach(function(id) { var e=document.getElementById(id); if(e)e.value=''; });
-      var mb=document.getElementById('musolaFilterBulan'), my=document.getElementById('musolaFilterTahun'), now=new Date(); if(mb)mb.value=('0'+(now.getMonth()+1)).slice(-2); if(my)my.value=String(now.getFullYear());
-      window._musolaMetode = { Cash: true, Bank: true };
-      ['Cash','Bank'].forEach(function(k){ var b=document.getElementById('btnMusolaFilter'+k); if(b)b.classList.add('active'); });
-      renderMusolaData();
-    };
-    window.printMusolaPDF = function() {
-      var month=document.getElementById('musolaFilterBulan') ? document.getElementById('musolaFilterBulan').value : '';
-      var year=document.getElementById('musolaFilterTahun') ? document.getElementById('musolaFilterTahun').value : '';
-      showFullPageLoading('Menyiapkan PDF Kas Musola...');
-      gasRun('getArusKasPdfHtml',Auth.getToken(),{bulan:month,tahun:year,sumber:'musola'}).then(function(res) {
-        hideFullPageLoading();
-        if(!res || !res.success) throw new Error((res && res.message) || 'Gagal menyiapkan PDF.');
-        var win=window.open('','_blank'); if(!win) throw new Error('Pop-up diblokir. Izinkan pop-up untuk mencetak PDF.');
-        win.document.write(res.html); win.document.close();
-      }).catch(function(err) { hideFullPageLoading(); Swal.fire('Gagal',err.message || String(err),'error'); });
-    };
-    window.exportMusolaCSV = function() {
-      var header = ['Tanggal','Jenis','Kategori','Metode','Dicatat Oleh','Keterangan','Nominal','Bukti'];
-      var data = dbMusola.map(function(x) { return [x.tanggal,x.jenis,x.kategori,x.metode,x.dicatatOleh,x.keterangan,x.nominal,x.bukti]; });
-      var csv = [header].concat(data).map(function(row) { return row.map(function(v) { return '"'+String(v == null ? '' : v).replace(/"/g,'""')+'"'; }).join(','); }).join('\r\n');
-      var blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'}), url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href=url; a.download='Arus-Kas-Musola.csv'; a.click(); URL.revokeObjectURL(url);
-    };
-    window.openMusolaEntryModal = function(jenis) {
-      jenis = String(jenis || '').toUpperCase();
-      var role = Auth.getRole();
-      if (jenis === 'PEMASUKAN' && ['Admin','Bendahara','Staff'].indexOf(role) < 0) return;
-      if (jenis === 'PENGELUARAN' && ['Admin','Bendahara'].indexOf(role) < 0) return;
-      var cats = dbMusolaKategori.filter(function(c) { return c.jenis === jenis; });
-      if (!cats.length) { Swal.fire('Kategori belum tersedia','Tambahkan kategori '+(jenis === 'PEMASUKAN' ? 'pemasukan' : 'pengeluaran')+' pada sheet KATEGORI_MUSOLA terlebih dahulu.','warning'); return; }
-      var options = cats.map(function(c) { return '<option value="'+musolaEscape(c.nama)+'">'+musolaEscape(c.nama)+'</option>'; }).join('');
-      Swal.fire({title:jenis === 'PEMASUKAN' ? 'Catat Pemasukan Musola' : 'Catat Pengeluaran Musola', width:560, html:'<div class="text-start"><label class="form-label">Tanggal transaksi</label><input id="musholaDate" type="date" class="form-control mb-3" value="'+new Date().toISOString().slice(0,10)+'"><label class="form-label">Kategori</label><select id="musholaCategory" class="form-select mb-3"><option value="">Pilih kategori</option>'+options+'</select><label class="form-label">Metode pembayaran</label><select id="musholaMethod" class="form-select mb-3"><option value="">Pilih metode</option><option value="TUNAI">Tunai</option><option value="TRANSFER">Transfer</option></select><label class="form-label">Nominal (Rp)</label><input id="musholaAmount" type="text" inputmode="numeric" class="form-control mb-3" placeholder="Contoh: 100.000" oninput="formatInputRupiah(this)"><label class="form-label">Keterangan</label><textarea id="musholaNote" class="form-control mb-3" rows="2" placeholder="Keterangan transaksi (opsional)"></textarea><label class="form-label">Bukti transaksi (opsional)</label><input id="musholaProof" type="file" accept="image/*,application/pdf" class="form-control"><div class="form-text">Bukti dapat berupa foto atau PDF.</div></div>',showCancelButton:true,confirmButtonText:'Simpan Transaksi',cancelButtonText:'Batal',focusConfirm:false,preConfirm:function() {
-        var date=document.getElementById('musholaDate').value, category=document.getElementById('musholaCategory').value, method=document.getElementById('musholaMethod').value, amount=document.getElementById('musholaAmount').value.replace(/[^0-9]/g,''), note=document.getElementById('musholaNote').value, file=document.getElementById('musholaProof').files[0];
-        if (!date || !category || !method || !amount || Number(amount) <= 0) { Swal.showValidationMessage('Lengkapi tanggal, kategori, metode, dan nominal transaksi.'); return false; }
-        return {tanggal:date,kategori:category,metode:method,nominal:amount,keterangan:note,file:file || null};
-      }}).then(function(result) {
-        if (!result.isConfirmed) return;
-        var form = result.value;
-        var upload = form.file ? uploadMusholaProofFile(form.file, jenis === 'PEMASUKAN' ? 'Pemasukan Musola' : 'Pengeluaran Musola') : Promise.resolve('');
-        Swal.fire({title:'Menyimpan transaksi...',allowOutsideClick:false,didOpen:function(){Swal.showLoading();}});
-        upload.then(function(url) { return gasRun('musholaSaveTransaction', Auth.getToken(), {jenis:jenis,tanggal:form.tanggal,kategori:form.kategori,metode:form.metode,nominal:form.nominal,keterangan:form.keterangan,bukti:url}); }).then(function(res) {
-          if (!res || !res.success) throw new Error((res && res.message) || 'Transaksi gagal disimpan.');
-          return fetchMusolaData();
-        }).then(function() { Swal.fire('Berhasil','Transaksi berhasil disimpan.','success'); }).catch(function(err) { Swal.fire('Gagal',err.message || String(err),'error'); });
-      });
-    };
-
     // ==================== ARUS KAS ====================
-    // Status pemuatan per jenis (bulanan / project), meniru pola Kas Musola:
+    // Status pemuatan per jenis (bulanan / project):
     // tabel langsung tampil dengan "Memuat data...", lalu diisi dari SATU panggilan ringan.
     window._arusKasLoaded = { bulanan: false, project: false };
     window.safeBuktiUrl = function(v) {
@@ -3954,13 +3580,13 @@
     };
     window.kasPagerRerender = function(key) {
       if (key === 'arus' && window.renderArusKasTable) window.renderArusKasTable();
-      else if (key === 'musola' && window.renderMusolaData) window.renderMusolaData();
+      
     };
     window.kasPagerGo = function(key, page) {
       var st = window.kasPagerState[key]; if (!st) return;
       st.page = Math.max(1, page);
       window.kasPagerRerender(key);
-      var el = document.getElementById(key === 'arus' ? 'arusKasContainer' : 'musolaTable');
+      var el = document.getElementById('arusKasContainer');
       if (el && el.scrollIntoView) { var t = el.closest ? (el.closest('.table-responsive') || el) : el; t.scrollIntoView({ block: 'start' }); }
     };
     window.kasPagerMore = function(key) {
@@ -4461,7 +4087,22 @@
       var katK = document.getElementById('keluar_kategori');
       if (isP) {
         if (katK) katK.innerHTML = '<option value="">-- Pilih Kategori --</option>' + PROJECT_KATEGORI.map(function(c) { return '<option value="' + escapeHTML(c) + '">' + escapeHTML(c) + '</option>'; }).join('');
-      } else { updateCategoryDropdowns(); }
+      } else {
+        updateCategoryDropdowns();
+        // FIX: bila daftar kategori belum termuat (mis. di APK / koneksi lambat), ambil dari server saat modal dibuka.
+        if (!(dbSettings.kategori_pengeluaran && dbSettings.kategori_pengeluaran.length)) {
+          if (katK) katK.innerHTML = '<option value="">Memuat kategori...</option>';
+          gasRun('getSettingsData', Auth.getToken()).then(function(res) {
+            if (!res || !res.success) throw new Error((res && res.message) || 'Gagal memuat kategori.');
+            dbSettings = res.settings || dbSettings;
+            isSettingsLoaded = true;
+            updateCategoryDropdowns();
+          }).catch(function(e) {
+            if (katK) katK.innerHTML = '<option value="">-- Pilih Kategori --</option>';
+            Swal.fire('Kategori gagal dimuat', (e && e.message ? e.message : 'Periksa koneksi lalu buka ulang form.'), 'warning');
+          });
+        }
+      }
       var qg = document.getElementById('keluar_qty_group'); if (qg) qg.classList.toggle('d-none', !isP);
       var qi = document.getElementById('keluar_qty'); if (qi) qi.value = 1;
       var kt = document.getElementById('kasKeluarModalTitle'); if (kt) kt.innerText = isP ? 'Pencatatan Kas Keluar Project/Sosial' : 'Pencatatan Kas Keluar';
@@ -5212,18 +4853,19 @@
       var fk = document.getElementById('filterKategoriAset')?.value || '';
       var fko = document.getElementById('filterKondisiAset')?.value || '';
       var filtered = dbAset.filter(function(a) { return (!q || String(a.nama_barang).toLowerCase().includes(q)) && (!fk || a.kategori === fk) && (!fko || a.kondisi_fisik === fko); });
-      if (filtered.length === 0) { container.innerHTML = '<div class="text-center py-5 bg-white rounded-3 shadow-sm"><p class="text-muted">Tidak ada data aset.</p></div>'; return; }
-      var html = '<div class="table-responsive shadow-sm bg-white rounded-3"><table class="table align-middle mb-0"><thead><tr><th>No</th><th>Nama Barang</th><th>Total</th><th>Tersedia</th><th>Kondisi</th><th>Lokasi</th><th class="text-center">Aksi</th></tr></thead><tbody>';
-      filtered.forEach(function(a, i) {
+      if (!filtered.length) { container.innerHTML = '<div class="text-center py-5 bg-white rounded-3 shadow-sm"><p class="text-muted mb-0">Tidak ada data aset.</p></div>'; return; }
+      var html = '<div class="row g-3 rt-article-grid">';
+      filtered.forEach(function(a) {
         var cond = a.kondisi_fisik === 'Baik' ? 'bg-success-subtle text-success' : (a.kondisi_fisik === 'Rusak Ringan' ? 'bg-warning-subtle text-warning' : 'bg-danger-subtle text-danger');
-        var actions = Auth.getRole() === 'Warga' ? '<span class="text-muted small">Hanya lihat</span>' : '<button class="btn btn-sm btn-light border text-primary me-1" onclick="openAsetModal(\'' + a.id_aset + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteAset(\'' + a.id_aset + '\')"><i class="fa-solid fa-trash"></i></button>';
-        html += '<tr><td class="text-muted">' + (i + 1) + '</td><td class="fw-bold">' + escapeHTML(a.nama_barang) + ' <span class="badge bg-light text-muted border">' + escapeHTML(a.kategori) + '</span></td><td>' + a.jumlah_total + ' Unit</td><td>' + a.jumlah_tersedia + ' Unit</td><td><span class="badge ' + cond + '">' + escapeHTML(a.kondisi_fisik) + '</span></td><td class="small text-muted">' + escapeHTML(a.keterangan_lokasi) + '</td><td class="text-center">' + actions + '</td></tr>';
+        var actions = Auth.getRole() === 'Warga' ? '<span class="text-muted small">Hanya lihat</span>' : '<button class="btn btn-sm btn-light border text-primary" onclick="openAsetModal(\'' + escapeHTML(a.id_aset) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteAset(\'' + escapeHTML(a.id_aset) + '\')"><i class="fa-solid fa-trash"></i></button>';
+        var fotoUrl = a.foto ? getDirectDriveImageUrl(a.foto) : '';
+        var foto = fotoUrl ? '<img class="rt-article-image" src="' + escapeHTML(fotoUrl) + '" data-full="' + escapeHTML(fotoUrl) + '" onclick="openImagePopup(this.getAttribute(\'data-full\'))" alt="Foto aset">' : '<div class="rt-article-placeholder"><i class="fa-solid fa-boxes-stacked"></i></div>';
+        html += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100"><div class="rt-article-media">' + foto + '</div><div class="d-flex justify-content-between align-items-start gap-2 mb-2"><span class="badge bg-light text-dark border">' + escapeHTML(a.kategori || 'Aset') + '</span><span class="badge ' + cond + '">' + escapeHTML(a.kondisi_fisik || '-') + '</span></div><h6 class="fw-bold mb-2">' + escapeHTML(a.nama_barang) + '</h6><div class="rt-article-meta"><span>Total: <b>' + (Number(a.jumlah_total)||0) + '</b> unit</span><span>Tersedia: <b>' + (Number(a.jumlah_tersedia)||0) + '</b> unit</span></div><div class="small text-muted mt-2"><i class="fa-solid fa-location-dot me-1"></i>' + escapeHTML(a.keterangan_lokasi || 'Lokasi belum dicatat') + '</div><div class="rt-article-actions mt-3">' + actions + '</div></article></div>';
       });
-      html += '</tbody></table></div>';
-      container.innerHTML = html;
+      container.innerHTML = html + '</div>';
     };
 
-    window.openAsetModal = function(id) {
+        window.openAsetModal = function(id) {
       if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat menambah aset.','warning'); return; }
       new bootstrap.Modal(document.getElementById('asetModal')).show();
       document.getElementById('asetForm').reset();
@@ -5454,20 +5096,18 @@
     window.renderPemeliharaanTable = function() {
       var c = document.getElementById('pemeliharaanContainer'); if (!c) return;
       if (!dbPemeliharaan.length) { c.innerHTML = '<div class="text-muted small py-3 text-center">Belum ada kegiatan pemeliharaan pada periode ini.</div>'; return; }
-      var h = '<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>No</th><th>Kategori</th><th>Keterangan</th><th>Bukti Pembayaran</th><th>Bukti Kegiatan</th></tr></thead><tbody>';
-      dbPemeliharaan.forEach(function(x, i) {
-        var bp = x.bukti_pembayaran ? '<a href="'+escapeHTML(x.bukti_pembayaran)+'" target="_blank" class="badge bg-primary-subtle text-primary text-decoration-none"><i class="fa-solid fa-receipt"></i> Link</a>' : '-';
-        var bk = x.bukti_kegiatan ? '<img src="'+escapeHTML(getDirectDriveImageUrl(x.bukti_kegiatan))+'" data-full="'+escapeHTML(getDirectDriveImageUrl(x.bukti_kegiatan))+'" style="max-height:220px;max-width:300px;width:100%;object-fit:cover;border-radius:8px;cursor:zoom-in;" onclick="openImagePopup(this.getAttribute(\'data-full\'))">' : '-';
-        // FIX Pemeliharaan: tombol upload hanya muncul kalau bukti kegiatan masih kosong (Admin/Bendahara/Staff)
-        if (!x.bukti_kegiatan && ['Admin', 'Bendahara', 'Staff'].indexOf(Auth.getRole()) >= 0) {
-          bk = '<button type="button" class="btn btn-sm btn-outline-primary" onclick="pickBuktiKegiatan(\''+escapeHTML(x.id_tiket)+'\')"><i class="fa-solid fa-upload me-1"></i>Upload</button>';
-        }
-        h += '<tr><td class="text-muted">'+(i+1)+'</td><td><span class="badge bg-light text-dark border">'+escapeHTML(x.kategori)+'</span></td><td class="small">'+escapeHTML(x.keterangan)+'</td><td>'+bp+'</td><td>'+bk+'</td></tr>';
+      var h = '<div class="row g-3 rt-article-grid">';
+      dbPemeliharaan.forEach(function(x) {
+        var proof = x.bukti_pembayaran ? '<a href="' + escapeHTML(x.bukti_pembayaran) + '" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-receipt me-1"></i>Bukti transaksi</a>' : '';
+        var fotoUrl = x.bukti_kegiatan ? getDirectDriveImageUrl(x.bukti_kegiatan) : '';
+        var foto = fotoUrl ? '<img class="rt-article-image" src="' + escapeHTML(fotoUrl) + '" data-full="' + escapeHTML(fotoUrl) + '" onclick="openImagePopup(this.getAttribute(\'data-full\'))" alt="Bukti kegiatan">' : '';
+        var upload = !x.bukti_kegiatan && ['Admin','Bendahara','Staff'].indexOf(Auth.getRole()) >= 0 ? '<button type="button" class="btn btn-sm btn-outline-primary" onclick="pickBuktiKegiatan(\'' + escapeHTML(x.id_tiket) + '\')"><i class="fa-solid fa-upload me-1"></i>Upload bukti kegiatan</button>' : '';
+        h += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">' + (foto ? '<div class="rt-article-media">' + foto + '</div>' : '') + '<div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-light text-dark border">' + escapeHTML(x.kategori || 'Pemeliharaan') + '</span><span class="small text-muted">' + escapeHTML(x.tanggal || '-') + '</span></div><h6 class="fw-bold mb-2">' + escapeHTML(x.keterangan || 'Kegiatan pemeliharaan lingkungan') + '</h6><div class="small text-muted mb-3">Nominal: <b>' + formatRupiah(x.debit || 0) + '</b></div><div class="rt-article-actions">' + proof + upload + '</div></article></div>';
       });
-      c.innerHTML = h + '</tbody></table></div>';
+      c.innerHTML = h + '</div>';
     };
 
-    // Cetak PDF kegiatan lingkungan: format header dan tabel mengikuti Halaman 2 Laporan Bulanan.
+        // Cetak PDF kegiatan lingkungan: format header dan tabel mengikuti Halaman 2 Laporan Bulanan.
     window.printKegiatanLingkunganPDF = function(jenis) {
       var isPembangunan = jenis === 'pembangunan';
       var data = isPembangunan ? (dbPembangunan || []) : (dbPemeliharaan || []);
@@ -5525,20 +5165,18 @@
     window.renderPembangunanTable = function() {
       var c = document.getElementById('pembangunanContainer'); if (!c) return;
       if (!dbPembangunan.length) { c.innerHTML = '<div class="text-muted small py-3 text-center">Belum ada kegiatan pembangunan pada periode ini.</div>'; return; }
-      var h = '<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>No</th><th>Kategori</th><th>Keterangan</th><th>Bukti Pembayaran</th><th>Bukti Kegiatan</th></tr></thead><tbody>';
-      dbPembangunan.forEach(function(x, i) {
-        var bp = x.bukti_pembayaran ? '<a href="'+escapeHTML(x.bukti_pembayaran)+'" target="_blank" class="badge bg-primary-subtle text-primary text-decoration-none"><i class="fa-solid fa-receipt"></i> Link</a>' : '-';
-        var bk = x.bukti_kegiatan ? '<img src="'+escapeHTML(getDirectDriveImageUrl(x.bukti_kegiatan))+'" data-full="'+escapeHTML(getDirectDriveImageUrl(x.bukti_kegiatan))+'" style="max-height:220px;max-width:300px;width:100%;object-fit:cover;border-radius:8px;cursor:zoom-in;" onclick="openImagePopup(this.getAttribute(\'data-full\'))">' : '-';
-        // Pembangunan: tombol upload hanya muncul kalau bukti kegiatan masih kosong (Admin/Bendahara/Staff)
-        if (!x.bukti_kegiatan && ['Admin', 'Bendahara', 'Staff'].indexOf(Auth.getRole()) >= 0) {
-          bk = '<button type="button" class="btn btn-sm btn-outline-primary" onclick="pickBuktiKegiatan(\''+escapeHTML(x.id_tiket)+'\')"><i class="fa-solid fa-upload me-1"></i>Upload</button>';
-        }
-        h += '<tr><td class="text-muted">'+(i+1)+'</td><td><span class="badge bg-light text-dark border">'+escapeHTML(x.kategori)+'</span></td><td class="small">'+escapeHTML(x.keterangan)+'</td><td>'+bp+'</td><td>'+bk+'</td></tr>';
+      var h = '<div class="row g-3 rt-article-grid">';
+      dbPembangunan.forEach(function(x) {
+        var proof = x.bukti_pembayaran ? '<a href="' + escapeHTML(x.bukti_pembayaran) + '" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-receipt me-1"></i>Bukti transaksi</a>' : '';
+        var fotoUrl = x.bukti_kegiatan ? getDirectDriveImageUrl(x.bukti_kegiatan) : '';
+        var foto = fotoUrl ? '<img class="rt-article-image" src="' + escapeHTML(fotoUrl) + '" data-full="' + escapeHTML(fotoUrl) + '" onclick="openImagePopup(this.getAttribute(\'data-full\'))" alt="Bukti pembangunan">' : '';
+        var upload = !x.bukti_kegiatan && ['Admin','Bendahara','Staff'].indexOf(Auth.getRole()) >= 0 ? '<button type="button" class="btn btn-sm btn-outline-primary" onclick="pickBuktiKegiatan(\'' + escapeHTML(x.id_tiket) + '\')"><i class="fa-solid fa-upload me-1"></i>Upload bukti kegiatan</button>' : '';
+        h += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">' + (foto ? '<div class="rt-article-media">' + foto + '</div>' : '') + '<div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-light text-dark border">' + escapeHTML(x.kategori || 'Pembangunan') + '</span><span class="small text-muted">' + escapeHTML(x.tanggal || '-') + '</span></div><h6 class="fw-bold mb-2">' + escapeHTML(x.keterangan || 'Kegiatan pembangunan lingkungan') + '</h6><div class="small text-muted mb-3">Nominal: <b>' + formatRupiah(x.debit || 0) + '</b></div><div class="rt-article-actions">' + proof + upload + '</div></article></div>';
       });
-      c.innerHTML = h + '</tbody></table></div>';
+      c.innerHTML = h + '</div>';
     };
 
-    // FIX Pemeliharaan: pilih berkas -> upload -> update kolom BUKTI_KEGIATAN di Kas Keluar (tanpa form lain)
+        // FIX Pemeliharaan: pilih berkas -> upload -> update kolom BUKTI_KEGIATAN di Kas Keluar (tanpa form lain)
     window.pickBuktiKegiatan = function(idTiket) {
       var inp = document.getElementById('pemeliharaanBuktiInput');
       if (!inp) {
@@ -5689,52 +5327,43 @@
     window.renderLayananWargaTables = function() {
       var sc = document.getElementById('table-surat-container');
       var adc = document.getElementById('table-aduan-container');
-
-      // --- TABEL SURAT ---
       if (sc) {
         var filterStatus = document.getElementById('filterStatusSurat')?.value || '';
-        var filteredSurat = dbPermohonanSurat.filter(function(s) {
-          return !filterStatus || s.status === filterStatus;
-        });
-        if (filteredSurat.length === 0) {
-          sc.innerHTML = '<div class="text-center py-4 bg-white rounded-3"><p class="text-muted">Tidak ada permohonan surat dengan status ini.</p></div>';
+        var filteredSurat = dbPermohonanSurat.filter(function(s) { return !filterStatus || s.status === filterStatus; });
+        if (!filteredSurat.length) {
+          sc.innerHTML = '<div class="text-center py-4 bg-white rounded-3"><p class="text-muted mb-0">Tidak ada permohonan surat dengan status ini.</p></div>';
         } else {
-          var h = '<div class="table-responsive shadow-sm bg-white rounded-3"><table class="table table-hover align-middle mb-0"><thead><tr><th>No</th><th>Tgl</th><th>No. Tiket</th><th>Jenis</th><th>Nama</th><th>No. WA</th><th>Blok/Rumah</th><th>Detail</th><th>No. Surat</th><th>Status</th><th>Keterangan</th><th>Estimasi</th><th>Aksi</th></tr></thead><tbody>';
-          filteredSurat.forEach(function(s, i) {
+          var h = '<div class="row g-3 rt-article-grid">';
+          filteredSurat.forEach(function(s) {
             var sb = s.status === 'Pending' ? 'bg-warning-subtle text-warning' : (s.status === 'Diproses' ? 'bg-primary-subtle text-primary' : (s.status === 'Selesai' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'));
-            var wa = s.no_wa ? '<a href="https://wa.me/' + formatWaLinkNumber(s.no_wa) + '" target="_blank" class="badge bg-success-subtle text-success text-decoration-none"><i class="fa-brands fa-whatsapp"></i> ' + formatPhoneDisplay(s.no_wa) + '</a>' : '-';
-            var act = Auth.getRole()==='Warga' ? '<span class="small text-muted">Milik keluarga</span>' : '<button class="btn btn-sm btn-light border text-primary me-1" onclick="openSuratActionModal(\'' + s.id_tiket + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteSurat(\'' + s.id_tiket + '\')"><i class="fa-solid fa-trash"></i></button>';
-            h += '<tr><td class="text-muted">' + (i+1) + '</td><td class="small">' + safeDate(s.tanggal) + '</td><td><b>' + escapeHTML(s.id_tiket) + '</b></td><td><span class="badge bg-light text-dark border">' + escapeHTML(s.jenis_layanan) + '</span></td><td>' + escapeHTML(s.nama_pemohon) + '</td><td>' + wa + '</td><td class="small">' + escapeHTML(s.nik_no_rumah) + '</td><td class="small text-muted">' + escapeHTML(s.detail_permintaan) + '</td><td>' + escapeHTML(s.no_surat || '-') + '</td><td><span class="badge ' + sb + '">' + escapeHTML(s.status) + '</span></td><td class="small">' + escapeHTML(s.keterangan || '-') + '</td><td class="small">' + (s.estimasi ? safeDate(s.estimasi) : '-') + '</td><td>' + act + '</td></tr>';
+            var wa = s.no_wa ? '<a href="https://wa.me/' + formatWaLinkNumber(s.no_wa) + '" target="_blank" rel="noopener" class="badge bg-success-subtle text-success text-decoration-none"><i class="fa-brands fa-whatsapp me-1"></i>' + formatPhoneDisplay(s.no_wa) + '</a>' : '';
+            var act = Auth.getRole()==='Warga' ? '<span class="small text-muted">Milik keluarga</span>' : '<button class="btn btn-sm btn-light border text-primary" onclick="openSuratActionModal(\'' + escapeHTML(s.id_tiket) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteSurat(\'' + escapeHTML(s.id_tiket) + '\')"><i class="fa-solid fa-trash"></i></button>';
+            h += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100"><div class="d-flex justify-content-between align-items-start gap-2 mb-2"><span class="badge bg-light text-dark border">' + escapeHTML(s.jenis_layanan) + '</span><span class="badge ' + sb + '">' + escapeHTML(s.status) + '</span></div><div class="small text-muted mb-1">' + safeDate(s.tanggal) + ' · ' + escapeHTML(s.id_tiket) + '</div><h6 class="fw-bold mb-2">' + escapeHTML(s.nama_pemohon) + '</h6><p class="small text-secondary mb-3">' + escapeHTML(s.detail_permintaan || 'Tidak ada detail tambahan.') + '</p><div class="rt-article-meta"><span><i class="fa-solid fa-house me-1"></i>' + escapeHTML(s.nik_no_rumah || '-') + '</span>' + (wa ? '<span>' + wa + '</span>' : '') + '</div><div class="rt-article-meta mt-2"><span>No. Surat: <b>' + escapeHTML(s.no_surat || '-') + '</b></span><span>Estimasi: ' + (s.estimasi ? safeDate(s.estimasi) : '-') + '</span></div><div class="small text-muted mt-2">Keterangan: ' + escapeHTML(s.keterangan || '-') + '</div><div class="rt-article-actions mt-3">' + act + '</div></article></div>';
           });
-          h += '</tbody></table></div>';
-          sc.innerHTML = h;
+          sc.innerHTML = h + '</div>';
         }
       }
-
-      // --- TABEL ADUAN ---
       if (adc) {
         var filterStatusAd = document.getElementById('filterStatusPengaduan')?.value || '';
-        var filteredAduan = dbPengaduanSaran.filter(function(a) {
-          return !filterStatusAd || a.status === filterStatusAd;
-        });
-        if (filteredAduan.length === 0) {
-          adc.innerHTML = '<div class="text-center py-4 bg-white rounded-3"><p class="text-muted">Tidak ada aduan dengan status ini.</p></div>';
+        var filteredAduan = dbPengaduanSaran.filter(function(a) { return !filterStatusAd || a.status === filterStatusAd; });
+        if (!filteredAduan.length) {
+          adc.innerHTML = '<div class="text-center py-4 bg-white rounded-3"><p class="text-muted mb-0">Tidak ada aduan dengan status ini.</p></div>';
         } else {
-          var h3 = '<div class="table-responsive shadow-sm bg-white rounded-3"><table class="table table-hover align-middle mb-0"><thead><tr><th>No</th><th>Tgl</th><th>No. Tiket</th><th>Jenis</th><th>Nama</th><th>No. WA</th><th>Lokasi</th><th>Detail</th><th>Bukti</th><th>Status</th><th>Keterangan</th><th>Estimasi</th><th>Aksi</th></tr></thead><tbody>';
-          filteredAduan.forEach(function(a, i) {
+          var h3 = '<div class="row g-3 rt-article-grid">';
+          filteredAduan.forEach(function(a) {
             var sb = a.status === 'Pending' ? 'bg-warning-subtle text-warning' : (a.status === 'Diproses' ? 'bg-primary-subtle text-primary' : (a.status === 'Selesai' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'));
-            var wa = a.no_wa ? '<a href="https://wa.me/' + formatWaLinkNumber(a.no_wa) + '" target="_blank" class="badge bg-success-subtle text-success text-decoration-none"><i class="fa-brands fa-whatsapp"></i> ' + formatPhoneDisplay(a.no_wa) + '</a>' : '-';
-            var foto = a.bukti_foto ? '<a href="' + escapeHTML(a.bukti_foto) + '" target="_blank" class="badge bg-info-subtle text-info text-decoration-none"><i class="fa-solid fa-image"></i></a>' : '-';
-            var act = Auth.getRole()==='Warga' ? '<span class="small text-muted">Milik keluarga</span>' : '<button class="btn btn-sm btn-light border text-primary me-1" onclick="openPengaduanLayananActionModal(\'' + a.id_tiket + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengaduanLayanan(\'' + a.id_tiket + '\')"><i class="fa-solid fa-trash"></i></button>';
-            h3 += '<tr><td class="text-muted">' + (i+1) + '</td><td class="small">' + safeDate(a.tanggal) + '</td><td><b>' + escapeHTML(a.id_tiket) + '</b></td><td><span class="badge bg-light text-dark border">' + escapeHTML(a.jenis_layanan) + '</span></td><td>' + escapeHTML(a.nama_pengadu) + '</td><td>' + wa + '</td><td>' + escapeHTML(a.lokasi_kejadian) + '</td><td class="small text-muted">' + escapeHTML(a.detail_pengaduan) + '</td><td>' + foto + '</td><td><span class="badge ' + sb + '">' + escapeHTML(a.status) + '</span></td><td class="small">' + escapeHTML(a.keterangan || '-') + '</td><td class="small">' + (a.estimasi ? safeDate(a.estimasi) : '-') + '</td><td>' + act + '</td></tr>';
+            var wa = a.no_wa ? '<a href="https://wa.me/' + formatWaLinkNumber(a.no_wa) + '" target="_blank" rel="noopener" class="badge bg-success-subtle text-success text-decoration-none"><i class="fa-brands fa-whatsapp me-1"></i>' + formatPhoneDisplay(a.no_wa) + '</a>' : '';
+            var fotoUrl = a.bukti_foto ? getDirectDriveImageUrl(a.bukti_foto) : '';
+            var foto = fotoUrl ? '<img class="rt-article-image" src="' + escapeHTML(fotoUrl) + '" data-full="' + escapeHTML(fotoUrl) + '" onclick="openImagePopup(this.getAttribute(\'data-full\'))" alt="Bukti pengaduan">' : '';
+            var act = Auth.getRole()==='Warga' ? '<span class="small text-muted">Milik keluarga</span>' : '<button class="btn btn-sm btn-light border text-primary" onclick="openPengaduanLayananActionModal(\'' + escapeHTML(a.id_tiket) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengaduanLayanan(\'' + escapeHTML(a.id_tiket) + '\')"><i class="fa-solid fa-trash"></i></button>';
+            h3 += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">' + (foto ? '<div class="rt-article-media">' + foto + '</div>' : '') + '<div class="d-flex justify-content-between align-items-start gap-2 mb-2"><span class="badge bg-light text-dark border">' + escapeHTML(a.jenis_layanan) + '</span><span class="badge ' + sb + '">' + escapeHTML(a.status) + '</span></div><div class="small text-muted mb-1">' + safeDate(a.tanggal) + ' · ' + escapeHTML(a.id_tiket) + '</div><h6 class="fw-bold mb-2">' + escapeHTML(a.nama_pengadu) + '</h6><p class="small text-secondary mb-3">' + escapeHTML(a.detail_pengaduan || 'Tidak ada detail tambahan.') + '</p><div class="rt-article-meta"><span><i class="fa-solid fa-location-dot me-1"></i>' + escapeHTML(a.lokasi_kejadian || '-') + '</span>' + (wa ? '<span>' + wa + '</span>' : '') + '</div><div class="small text-muted mt-2">Estimasi: ' + (a.estimasi ? safeDate(a.estimasi) : '-') + ' · ' + escapeHTML(a.keterangan || '-') + '</div><div class="rt-article-actions mt-3">' + act + '</div></article></div>';
           });
-          h3 += '</tbody></table></div>';
-          adc.innerHTML = h3;
+          adc.innerHTML = h3 + '</div>';
         }
       }
     };
 
-    // ==================== AGENDA & PENGUMUMAN ====================
+        // ==================== AGENDA & PENGUMUMAN ====================
     window.fetchAgendaPengumumanData = function() {
       var requestedPage = 'agenda-pengumuman';
       gasRun('getDashboardData', Auth.getToken(), { light: true }).then(function(res) {
@@ -5746,16 +5375,16 @@
       }).catch(function(err) {
         if (isAgendaPengumumanLoaded) { console.warn('Background refresh Agenda & Pengumuman gagal:', err); return; }
         var e = '<div class="text-center py-5 text-danger">Gagal: ' + escapeHTML(err.message) + '</div>';
-        var a = document.getElementById('agendaTableBody'); if (a) a.innerHTML = '<tr><td colspan="9" class="text-danger text-center">' + e + '</td></tr>';
-        var p = document.getElementById('pengumumanTableBody'); if (p) p.innerHTML = '<tr><td colspan="6" class="text-danger text-center">' + e + '</td></tr>';
+        var a = document.getElementById('agendaTableBody'); if (a) a.innerHTML = e;
+        var p = document.getElementById('pengumumanTableBody'); if (p) p.innerHTML = e;
       });
     };
 
     window.refreshAgendaPengumumanData = function() {
       var a = document.getElementById('agendaTableBody');
       var p = document.getElementById('pengumumanTableBody');
-      if (a) a.innerHTML = '<tr><td colspan="9" class="text-center py-3"><span class="spinner-border spinner-border-sm me-2"></span>Memuat...</td></tr>';
-      if (p) p.innerHTML = '<tr><td colspan="6" class="text-center py-3"><span class="spinner-border spinner-border-sm me-2"></span>Memuat...</td></tr>';
+      if (a) a.innerHTML = '<div class="text-center py-3"><span class="spinner-border spinner-border-sm me-2"></span>Memuat...</div>';
+      if (p) p.innerHTML = '<div class="text-center py-3"><span class="spinner-border spinner-border-sm me-2"></span>Memuat...</div>';
       isAgendaPengumumanLoaded = false;
       fetchAgendaPengumumanData();
     };
@@ -5765,44 +5394,29 @@
     window.renderAgendaPengumuman = renderAgendaPengumuman;
 
     function renderAgendaTable() {
-      var tb = document.getElementById('agendaTableBody'); 
+      var tb = document.getElementById('agendaTableBody');
       if (!tb) return;
       var filterStatus = document.getElementById('filterStatusAgenda')?.value || '';
       var rows = dbAgenda.filter(function(x) { return !filterStatus || x.status === filterStatus; });
-      if (rows.length === 0) { 
-        tb.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">Belum ada agenda dengan status ini.</td></tr>'; 
-        return; 
-      }
-      var h = '';
-      rows.forEach(function(item, i) {
+      if (!rows.length) { tb.innerHTML = '<div class="text-center text-muted py-4">Belum ada agenda dengan status ini.</div>'; return; }
+      var h = '<div class="row g-3 rt-article-grid">';
+      rows.forEach(function(item) {
         var catBadge = item.kategori === 'GORO' ? 'bg-success-subtle text-success' : (item.kategori === 'RAPAT' ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary');
         var statusBadge = item.status === 'AKAN DATANG' ? 'bg-success-subtle text-success' : (item.status === 'TERJADWAL' ? 'bg-primary-subtle text-primary' : (item.status === 'SELESAI' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'));
-        var lap = item.url_laporan ? '<a href="' + item.url_laporan + '" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:75%;">Laporan</a>' : '-';
-        var notul = item.url_notulen ? '<a href="' + item.url_notulen + '" target="_blank" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:75%;">Notulen</a>' : '-';
-        
-        // FIX: Tombol Siap Hadir / Badge (semua role) + Aksi Pengurus
+        var lap = item.url_laporan ? '<a href="' + escapeHTML(item.url_laporan) + '" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Laporan</a>' : '';
+        var notul = item.url_notulen ? '<a href="' + escapeHTML(item.url_notulen) + '" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success">Notulen</a>' : '';
         var act = '';
         var isSudah = (dbKehadiranUser || []).some(function(k) { return String(k.id_agenda) === String(item.id_agenda); });
         if (Auth.getRole() === 'Warga' || Auth.getRole() === 'Security') {
-          // Warga/Security: hanya tombol Siap Hadir
-          if (isSudah) {
-            act = '<span class="badge bg-success-subtle text-success"><i class="fa-solid fa-check me-1"></i>Siap Hadir</span>';
-          } else {
-            act = '<button class="btn btn-sm btn-outline-primary fw-bold" onclick="confirmAgendaAttendance(\'' + item.id_agenda + '\')"><i class="fa-solid fa-hand-peace me-1"></i> Siap Hadir</button>';
-          }
+          act = isSudah ? '<span class="badge bg-success-subtle text-success"><i class="fa-solid fa-check me-1"></i>Siap Hadir</span>' : '<button class="btn btn-sm btn-outline-primary fw-bold" onclick="confirmAgendaAttendance(\'' + escapeHTML(item.id_agenda) + '\')"><i class="fa-solid fa-hand-peace me-1"></i>Siap Hadir</button>';
         } else {
-          // Pengurus/Admin: tombol aksi + tombol lihat daftar hadir
-          act = 
-            '<button class="btn btn-sm btn-light border text-info me-1" onclick="openAgendaKehadiran(\'' + item.id_agenda + '\')" title="Lihat Daftar Hadir"><i class="fa-solid fa-users"></i></button>' +
-            '<button class="btn btn-sm btn-light border text-success me-1" onclick="openPrintDaftarHadirModal(\'' + item.id_agenda + '\')" title="Cetak Daftar Hadir"><i class="fa-solid fa-print"></i></button>' +
-            '<button class="btn btn-sm btn-light border text-primary me-1" onclick="openAgendaModal(\'' + item.id_agenda + '\')" title="Edit"><i class="fa-solid fa-pen"></i></button>' +
-            '<button class="btn btn-sm btn-light border text-danger" onclick="deleteAgenda(\'' + item.id_agenda + '\')" title="Hapus"><i class="fa-solid fa-trash"></i></button>';
+          act = '<button class="btn btn-sm btn-light border text-info" onclick="openAgendaKehadiran(\'' + escapeHTML(item.id_agenda) + '\')" title="Daftar hadir"><i class="fa-solid fa-users"></i></button><button class="btn btn-sm btn-light border text-success" onclick="openPrintDaftarHadirModal(\'' + escapeHTML(item.id_agenda) + '\')" title="Cetak"><i class="fa-solid fa-print"></i></button><button class="btn btn-sm btn-light border text-primary" onclick="openAgendaModal(\'' + escapeHTML(item.id_agenda) + '\')" title="Edit"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteAgenda(\'' + escapeHTML(item.id_agenda) + '\')" title="Hapus"><i class="fa-solid fa-trash"></i></button>';
         }
-        h += '<tr><td class="text-center">' + (i+1) + '</td><td class="fw-bold">' + escapeHTML(item.judul_kegiatan) + '</td><td><span class="badge ' + catBadge + '">' + escapeHTML(item.kategori) + '</span></td><td>' + escapeHTML(item.tanggal_jam) + '</td><td>' + escapeHTML(item.lokasi) + '</td><td><span class="badge ' + statusBadge + '">' + escapeHTML(item.status) + '</span></td><td class="text-center">' + lap + '</td><td class="text-center">' + notul + '</td><td class="text-center">' + act + '</td></tr>';
+        h += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100"><div class="d-flex justify-content-between align-items-start gap-2 mb-2"><span class="badge ' + catBadge + '">' + escapeHTML(item.kategori) + '</span><span class="badge ' + statusBadge + '">' + escapeHTML(item.status) + '</span></div><div class="small text-muted mb-1"><i class="fa-regular fa-calendar me-1"></i>' + escapeHTML(item.tanggal_jam || '-') + '</div><h6 class="fw-bold mb-2">' + escapeHTML(item.judul_kegiatan) + '</h6><div class="small text-secondary mb-3"><i class="fa-solid fa-location-dot me-1"></i>' + escapeHTML(item.lokasi || '-') + '</div><div class="rt-article-actions">' + lap + notul + act + '</div></article></div>';
       });
-      tb.innerHTML = h;
+      tb.innerHTML = h + '</div>';
     }
-    /**
+        /**
      * [BARU] Konfirmasi kehadiran agenda (semua role).
      */
     window.confirmAgendaAttendance = function(idAgenda) {
@@ -5866,17 +5480,19 @@
       var tb = document.getElementById('pengumumanTableBody'); if (!tb) return;
       var filterTipe = document.getElementById('filterTipePengumuman')?.value || '';
       var rows = dbPengumuman.filter(function(x) { return !filterTipe || x.tipe === filterTipe; });
-      if (rows.length === 0) { tb.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Belum ada pengumuman tipe ini.</td></tr>'; return; }
-      var h = '';
-      rows.forEach(function(item, i) {
-        var tb2 = item.tipe === 'PENTING' ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary';
-        var act = Auth.getRole() === 'Warga' ? '<span class="text-muted small">-</span>' : '<button class="btn btn-sm btn-light border text-primary me-1" onclick="openPengumumanModal(\'' + item.id_pengumuman + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengumuman(\'' + item.id_pengumuman + '\')"><i class="fa-solid fa-trash"></i></button>';
-        h += '<tr><td class="text-center">' + (i+1) + '</td><td>' + safeDate(item.tanggal) + '</td><td><span class="badge ' + tb2 + '">' + escapeHTML(item.tipe) + '</span></td><td class="fw-bold">' + escapeHTML(item.judul) + '</td><td class="small text-muted">' + escapeHTML(item.isi_pengumuman.substring(0, 80)) + '...</td><td class="text-center">' + act + '</td></tr>';
+      if (!rows.length) { tb.innerHTML = '<div class="text-center text-muted py-4">Belum ada pengumuman tipe ini.</div>'; return; }
+      var h = '<div class="row g-3 rt-article-grid">';
+      rows.forEach(function(item) {
+        var typeBadge = item.tipe === 'PENTING' ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary';
+        var act = Auth.getRole() === 'Warga' ? '<span class="text-muted small">Informasi warga</span>' : '<button class="btn btn-sm btn-light border text-primary" onclick="openPengumumanModal(\'' + escapeHTML(item.id_pengumuman) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengumuman(\'' + escapeHTML(item.id_pengumuman) + '\')"><i class="fa-solid fa-trash"></i></button>';
+        var body = String(item.isi_pengumuman || '');
+        var snippet = body.length > 180 ? body.substring(0,180) + '…' : body;
+        h += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100"><div class="d-flex justify-content-between align-items-center mb-2"><span class="badge ' + typeBadge + '">' + escapeHTML(item.tipe || 'UMUM') + '</span><span class="small text-muted">' + safeDate(item.tanggal) + '</span></div><h6 class="fw-bold mb-2">' + escapeHTML(item.judul) + '</h6><p class="small text-secondary mb-3 rt-article-body">' + escapeHTML(snippet) + '</p><div class="rt-article-actions">' + act + '</div></article></div>';
       });
-      tb.innerHTML = h;
+      tb.innerHTML = h + '</div>';
     }
 
-    window.openAgendaModal = function(id) {
+        window.openAgendaModal = function(id) {
       if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat membuat agenda.','warning'); return; }
       var form = document.getElementById('agendaForm'); form.reset();
       document.getElementById('agenda_id').value = '';
@@ -6969,13 +6585,16 @@
         var fmtNum = function(num) { return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
         // Angka minus pada Ringkasan Keuangan ditampilkan merah.
         var fmtRed = function(num) { var t = fmtNum(num); return Number(num) < 0 ? '<span style="color:#dc3545;-webkit-print-color-adjust:exact;print-color-adjust:exact;">' + t + '</span>' : t; };
-        var totalPemasukan = res.totalPemasukan || 0;
-        var totalPengeluaran = res.totalPengeluaran || 0;
-        var sisaSaldo = res.sisaSaldo || 0;
+        var totalPemasukan = Number(res.totalPemasukan) || 0;
+        var totalPengeluaran = Number(res.totalPengeluaran) || 0;
+        var sisaSaldo = Number(res.sisaSaldo) || (totalPemasukan - totalPengeluaran);
         var totalFix = 0;
         Object.keys(biayaFix).forEach(function(k) { totalFix += Number(biayaFix[k] || 0); });
         var danaDitahan = totalFix;
-        var saldoAkhirGabungan = saldoAwal + sisaSaldo;
+        var saldoCashAkhir = Number(res.saldo_cash) || 0;
+        var saldoBankAkhir = Number(res.saldo_bank) || 0;
+        var saldoAkhirGabungan = Number(res.saldo_akhir);
+        if (!Number.isFinite(saldoAkhirGabungan)) saldoAkhirGabungan = saldoCashAkhir + saldoBankAkhir;
         var sisaDanaReal = saldoAkhirGabungan - danaDitahan;
         
         // === HALAMAN 1: Ringkasan (format Excel) ===
@@ -6994,15 +6613,16 @@
         }
         h1 += '<tr style="background:#f8f9fa;font-weight:bold;"><td style="border:1px solid #000;padding:6px;text-align:right;">Total Pemasukan</td><td style="border:1px solid #000;padding:6px;text-align:right;">' + fmtRed(totalPemasukan) + '</td><td style="border:1px solid #000;padding:6px;text-align:right;">Total Pengeluaran</td><td style="border:1px solid #000;padding:6px;text-align:right;">' + fmtRed(totalPengeluaran) + '</td></tr>';
         h1 += '<tr style="background:#fff3cd;font-weight:bold;"><td colspan="4" style="border:1px solid #000;padding:6px;text-align:center;">Hasil Akhir</td></tr>';
-        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;">Dana Kas Masuk</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;">' + fmtRed(totalPemasukan) + '</td></tr>';
-        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;">Dana Kas Keluar</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;">' + fmtRed(totalPengeluaran) + '</td></tr>';
-        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;font-weight:bold;">Sisa Saldo ' + bulan + '</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;font-weight:bold;">' + fmtRed(sisaSaldo) + '</td></tr>';
+        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;">Saldo awal</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;">' + fmtRed(saldoAwal) + '</td></tr>';
+        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;">Kas masuk</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;">' + fmtRed(totalPemasukan) + '</td></tr>';
+        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;">Kas keluar</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;">' + fmtRed(totalPengeluaran) + '</td></tr>';
+        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;font-weight:bold;">Saldo akhir</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;font-weight:bold;">' + fmtRed(saldoAkhirGabungan) + '</td></tr>';
         h1 += '<tr style="background:#fff3cd;font-weight:bold;"><td colspan="4" style="border:1px solid #000;padding:6px;text-align:center;">Sisa Dana Kas Tersedia</td></tr>';
-        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;">Saldo Kas Awal</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;">' + fmtRed(saldoAwal) + '</td></tr>';
-        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;">Sisa Saldo ' + bulan + '</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;">' + fmtRed(sisaSaldo) + '</td></tr>';
-        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;font-weight:bold;">Total Saldo Cash & Bank</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;font-weight:bold;">' + fmtRed(saldoAkhirGabungan) + '</td></tr>';
-        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;">Dana Ditahan Untuk Operasional 1 bulan</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;">' + fmtRed(danaDitahan) + '</td></tr>';
-        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;font-weight:bold;">Sisa Dana Real</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;font-weight:bold;">' + fmtRed(sisaDanaReal) + '</td></tr>';
+        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;">Saldo cash</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;">' + fmtRed(saldoCashAkhir) + '</td></tr>';
+        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;">Saldo bank</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;">' + fmtRed(saldoBankAkhir) + '</td></tr>';
+        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;font-weight:bold;">Total saldo cash dan bank</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;font-weight:bold;">' + fmtRed(saldoAkhirGabungan) + '</td></tr>';
+        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;">Dana ditahan untuk operasional 1 bulan</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;">' + fmtRed(danaDitahan) + '</td></tr>';
+        h1 += '<tr><td colspan="2" style="border:1px solid #000;padding:4px;font-weight:bold;">Sisa dana real</td><td colspan="2" style="border:1px solid #000;padding:4px;text-align:right;font-weight:bold;">' + fmtRed(sisaDanaReal) + '</td></tr>';
         h1 += '<tr style="background:#fff3cd;font-weight:bold;"><td colspan="4" style="border:1px solid #000;padding:6px;text-align:center;">Biaya Operasional Fix Perbulan (Forecast)</td></tr>';
         Object.keys(biayaFix).forEach(function(k) {
           var val = Number(biayaFix[k] || 0);
@@ -7460,7 +7080,24 @@
         if(!res||!res.success)throw new Error(res&&res.message||'Gagal mengambil tarif iuran.');
         _paymentFlow.quoteData=res;
         if(_paymentFlow.multi){var html='';_paymentMonthKeys.forEach(function(k,i){var m=res.months[k]||{},disabled=!m.available;html+='<div class="col-6 col-md-4"><label class="border rounded-3 p-2 d-flex gap-2 align-items-center small '+(disabled?'text-muted bg-light':'')+'"><input type="checkbox" class="form-check-input payment-month-check" value="'+_paymentMonthNames[i]+'" data-key="'+k+'" data-rate="'+(m.tarif||0)+'" '+(disabled?'disabled':'')+' onchange="recalculatePaymentQuote()"><span>'+_paymentMonthNames[i]+'<small class="d-block">'+(disabled?m.status:formatRupiah(m.tarif||0))+'</small></span></label></div>';});document.getElementById('choiceMonthChecks').innerHTML=html;}
-        else {var k=_paymentMonthKeys[_paymentMonthNames.indexOf(_paymentFlow.months[0])];var m=res.months[k]||{};if(!m.available)throw new Error('Bulan ini tidak dapat dibayar: '+m.status);_paymentFlow.quote=Number(m.tarif)||0;}
+        else {
+          var monthSelect=document.getElementById('choiceMonthSelect');
+          var preferred=_paymentFlow.months[0]||'';
+          var options=_paymentMonthNames.map(function(label,i){
+            var mk=_paymentMonthKeys[i],item=res.months[mk]||{},disabled=!item.available;
+            return '<option value="'+label+'" '+(disabled?'disabled':'')+'>'+label+(disabled?' — '+(item.status||'Tidak tersedia'):' — '+formatRupiah(item.tarif||0))+'</option>';
+          }).join('');
+          if(monthSelect)monthSelect.innerHTML='<option value="">Pilih bulan</option>'+options;
+          var preferredIndex=_paymentMonthNames.indexOf(preferred);
+          var selected=(preferredIndex>=0&&res.months[_paymentMonthKeys[preferredIndex]]&&res.months[_paymentMonthKeys[preferredIndex]].available)?preferred:
+            (_paymentMonthNames.find(function(label,i){return res.months[_paymentMonthKeys[i]]&&res.months[_paymentMonthKeys[i]].available;})||'');
+          if(monthSelect)monthSelect.value=selected;
+          if(!selected)throw new Error('Tidak ada bulan yang dapat dibayar untuk tahun '+_paymentFlow.tahun+'.');
+          _paymentFlow.months=[selected];
+          var selectedKey=_paymentMonthKeys[_paymentMonthNames.indexOf(selected)];
+          _paymentFlow.quote=Number((res.months[selectedKey]||{}).tarif)||0;
+          var monthLabel=document.getElementById('choiceBulan');if(monthLabel)monthLabel.textContent=selected;
+        }
         _paymentFlow.loading=false;var tsl=document.getElementById('choiceTahun');if(tsl)tsl.disabled=false;
         recalculatePaymentQuote();
       }).catch(function(e){
@@ -7469,6 +7106,17 @@
         var cm=bootstrap.Modal.getInstance(document.getElementById('paymentChoiceModal'));if(cm)cm.hide();Swal.fire('Gagal',e.message,'error');
       });
     }
+    window.changePaymentMonth=function(label){
+      label=String(label||'').trim();
+      var index=_paymentMonthNames.indexOf(label);
+      if(index<0||!_paymentFlow.quoteData)return;
+      var key=_paymentMonthKeys[index],month=_paymentFlow.quoteData.months[key]||{};
+      if(!month.available)return;
+      _paymentFlow.months=[label];
+      _paymentFlow.quote=Number(month.tarif)||0;
+      var monthLabel=document.getElementById('choiceBulan');if(monthLabel)monthLabel.textContent=label;
+      recalculatePaymentQuote();
+    };
     window.changePaymentTahun=function(v){
       var y=String(v||'').trim(),prev=String(_paymentFlow.tahun||'');
       if(!/^\d{4}$/.test(y)||Number(y)<2000||Number(y)>2100){fillPaymentTahunOptions_();return;}
@@ -7916,7 +7564,6 @@
         show('navVerifikasiPembayaran', ['Admin', 'Bendahara'].indexOf(r) >= 0);
         show('navRekapIuran', r !== 'Security');
         show('navRekapProject', false);
-        show('navArusKasMusola', r !== 'Security');
         show('navUmkm', r !== 'Security');
         show('navSecurity', ['Admin', 'Staff', 'Security'].indexOf(r) >= 0);
 
@@ -7953,13 +7600,10 @@
         // Data Warga: sembunyikan Impor CSV untuk Warga
         show('btnImportWargaCSV', true);
         show('btnArsipImportCsv', true);
-        show('btnMusolaImportCsv', true);
 
         // Staff boleh membantu mencatat pemasukan; pengeluaran tetap Admin/Bendahara.
         show('btnCatatPemasukan', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
         show('btnCatatPengeluaran', ['Admin','Bendahara'].indexOf(r) >= 0);
-        show('btnMusolaMasuk', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
-        show('btnMusolaKeluar', ['Admin','Bendahara'].indexOf(r) >= 0);
 
         // Verifikasi pembayaran: sembunyikan untuk non-Admin/Bendahara (double protection)
         show('navVerifikasiPembayaran', ['Admin', 'Bendahara'].indexOf(r) >= 0);
@@ -8767,7 +8411,7 @@
       if(!el||!box)return; var guides={
         KAS_BULANAN:'<b>Kas Bulanan — wajib:</b> JENIS_TRANSAKSI (MASUK/KELUAR), TANGGAL, KATEGORI, METODE_PEMBAYARAN (TUNAI/TRANSFER), dan KREDIT untuk MASUK atau DEBIT untuk KELUAR. Opsional: USERNAME, ID_WARGA, NAMA_WARGA, STATUS_TINGGAL, BLOK_RUMAH, NO_RUMAH, BULAN_IURAN, TAHUN_IURAN, KETERANGAN, CODE, BUKTI_PEMBAYARAN, STATUS_PEMBAYARAN.',
         KAS_PROJECT:'<b>Kas Project/Sosial — wajib:</b> JENIS_TRANSAKSI, TANGGAL, KATEGORI, METODE_PEMBAYARAN, dan KREDIT/DEBIT sesuai jenis. Opsional: USERNAME, ID_WARGA, NAMA_WARGA, STATUS_TINGGAL, BLOK_RUMAH, NO_RUMAH, TAHUN, BULAN, KETERANGAN, QTY, CODE, BUKTI, STATUS_PEMBAYARAN, VERIFIKASI_ADMIN. DONASI tidak dimasukkan ke REKAP_IURAN_PROJECT.',
-        KAS_MUSOLA:'<b>Kas Musola — wajib:</b> JENIS_TRANSAKSI (MASUK/KELUAR), TANGGAL, KATEGORI, METODE_PEMBAYARAN (TUNAI/TRANSFER), dan KREDIT/DEBIT sesuai jenis. Opsional: USERNAME, KETERANGAN, BUKTI_PEMBAYARAN.',
+        
         REKAP_IURAN:'<b>REKAP_IURAN — wajib:</b> ID_WARGA,TAHUN. Kolom bulan JAN,FEB,MAR,APR,MEI,JUN,JUL,AGT,SEP,OKT,NOV,DES berisi status LUNAS/MENUNGGU/BELUM LUNAS. Kolom *_ID_TRX_MASUK akan ditautkan otomatis ke transaksi Kas Bulanan yang sudah diimpor.'
       }; box.innerHTML=guides[el.value]||'Pilih buku kas untuk melihat format CSV.';
     };
@@ -8845,7 +8489,7 @@
           <div class="row g-3 mb-3"><div class="col-6 col-md-3"><label class="form-label small fw-semibold">Bulan</label><select id="reconMonth" class="form-select"><option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option><option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option><option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option></select></div><div class="col-6 col-md-3"><label class="form-label small fw-semibold">Tahun</label><select id="reconYear" class="form-select"></select></div></div>
           <div class="mb-3"><label class="form-label small fw-semibold">Jenis Transaksi</label><div class="d-flex flex-wrap gap-3"><label class="form-check"><input class="form-check-input" type="radio" name="reconMethod" value="SEMUA" checked><span class="form-check-label">Seluruhnya</span></label><label class="form-check"><input class="form-check-input" type="radio" name="reconMethod" value="TUNAI"><span class="form-check-label">Tunai</span></label><label class="form-check"><input class="form-check-input" type="radio" name="reconMethod" value="TRANSFER"><span class="form-check-label">Transfer</span></label></div></div>
           <div class="mb-2"><div class="d-flex justify-content-between align-items-center"><label class="form-label small fw-semibold mb-2">Pilih Buku Kas</label><label class="form-check small"><input class="form-check-input" type="checkbox" id="reconAllBooks" checked onchange="toggleReconAllBooks(this)"><span class="form-check-label fw-semibold">Semua Kas</span></label></div>
-            <div class="row g-2"><div class="col-md-4"><label class="border rounded p-3 w-100 h-100"><input class="form-check-input me-2 recon-book-check" type="checkbox" value="KAS_BULANAN" checked> <b>Kas Bulanan</b><div class="small text-muted ms-4">Kas Masuk + Kas Keluar</div></label></div><div class="col-md-4"><label class="border rounded p-3 w-100 h-100"><input class="form-check-input me-2 recon-book-check" type="checkbox" value="KAS_PROJECT" checked> <b>Kas Project/Sosial</b><div class="small text-muted ms-4">Kas Masuk Project + Kas Keluar Project</div></label></div><div class="col-md-4"><label class="border rounded p-3 w-100 h-100"><input class="form-check-input me-2 recon-book-check" type="checkbox" value="KAS_MUSOLA" checked> <b>Kas Musola</b><div class="small text-muted ms-4">Kas Masuk Musola + Kas Keluar Musola</div></label></div></div>
+            <div class="row g-2"><div class="col-md-4"><label class="border rounded p-3 w-100 h-100"><input class="form-check-input me-2 recon-book-check" type="checkbox" value="KAS_BULANAN" checked> <b>Kas Bulanan</b><div class="small text-muted ms-4">Kas Masuk + Kas Keluar</div></label></div><div class="col-md-4"><label class="border rounded p-3 w-100 h-100"><input class="form-check-input me-2 recon-book-check" type="checkbox" value="KAS_PROJECT" checked> <b>Kas Project/Sosial</b><div class="small text-muted ms-4">Kas Masuk Project + Kas Keluar Project</div></label></div><div class="col-md-4"></div></div>
             <div class="form-text">Setiap buku saldo terdiri dari pasangan sheet pemasukan dan pengeluaran agar saldo aktual dihitung dengan benar.</div>
           </div>
         </div>
@@ -8891,8 +8535,31 @@
     #page-ceklist-iuran .table-responsive { -webkit-overflow-scrolling:touch; }
     #page-ceklist-iuran button[onclick*="downloadVerifiedReceipt"] { touch-action:manipulation; pointer-events:auto; position:relative; z-index:2; }
   }
-  .rt-shortcut-btn{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:14px;color:#111827;font-size:1.02rem;font-weight:500;min-height:112px;}
+
+  .rt-article-grid>[class*=col-]{display:flex;}
+  .rt-article-card{width:100%;background:#fff;border:1px solid #e8edf4;border-radius:16px;padding:16px;box-shadow:0 4px 14px rgba(15,23,42,.045);display:flex;flex-direction:column;overflow:hidden;}
+  .rt-article-card h6{line-height:1.4;overflow-wrap:anywhere;}
+  .rt-article-card p{line-height:1.55;white-space:normal;overflow-wrap:anywhere;}
+  .rt-article-media{margin:-16px -16px 14px;max-height:190px;overflow:hidden;background:#f3f6fa;}
+  .rt-article-image{display:block;width:100%;height:185px;object-fit:cover;cursor:zoom-in;}
+  .rt-article-placeholder{height:150px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:2.2rem;background:linear-gradient(135deg,#f8fafc,#eef2f7);}
+  .rt-article-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.78rem;color:#64748b;}
+  .rt-article-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:auto;padding-top:12px;border-top:1px solid #f1f3f6;}
+  .rt-article-body{white-space:pre-wrap;}
+  .rt-menu-brand-header{display:flex;align-items:center;gap:14px;padding:20px 18px;border-radius:18px;background:linear-gradient(135deg,#0d6efd 0%,#0a58ca 100%);color:#fff;box-shadow:0 8px 22px rgba(13,110,253,.18);margin-bottom:4px;}
+  .rt-menu-brand-logo,.rt-menu-brand-fallback{width:54px;height:54px;flex:0 0 54px;border-radius:16px;object-fit:contain;background:#fff;padding:5px;border:1px solid rgba(255,255,255,.75);}
+  .rt-menu-brand-fallback{display:flex;align-items:center;justify-content:center;color:#0d6efd;font-size:25px;}
+  .rt-menu-brand-title{font-size:1.35rem;line-height:1.2;font-weight:800;letter-spacing:.1px;}
+  .rt-menu-greeting{font-size:1rem;font-weight:700;margin-top:5px;}
+  .rt-menu-tagline{font-size:.78rem;color:rgba(255,255,255,.82);margin-top:2px;}
+  .rt-shortcut-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:0!important;}
+  .rt-shortcut-grid>[class*=col-]{width:auto;max-width:none;padding:0!important;}
+  .rt-shortcut-btn{background:#fff!important;border:1px solid #e5eaf2!important;box-shadow:0 3px 12px rgba(15,23,42,.055)!important;border-radius:16px;color:#1f2937;font-size:.78rem;font-weight:700;min-height:108px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:12px 5px!important;line-height:1.2;}
+  .rt-shortcut-btn i{width:43px;height:43px;border:1px solid currentColor;border-radius:14px;display:flex!important;align-items:center;justify-content:center;margin:0!important;background:rgba(15,23,42,.025);font-size:1.12rem;}
+  .rt-shortcut-btn span{display:block;max-width:100%;text-align:center;overflow-wrap:anywhere;}
   .rt-shortcut-btn:focus-visible{outline:2px solid #4776f5;outline-offset:2px;}
+  .rt-shortcut-btn:active{transform:scale(.97);}
+  @media(max-width:380px){.rt-shortcut-grid{gap:7px}.rt-shortcut-btn{min-height:96px;font-size:.7rem}.rt-shortcut-btn i{width:38px;height:38px}}
   .rt-role-card { border:0!important; border-radius:14px!important; overflow:hidden; }
   .rt-role-card .card-body { padding:12px!important; }
   .rt-role-card .kas-summary-card { height:auto!important; min-height:0!important; box-sizing:border-box; display:flex; flex-direction:column; gap:8px; padding:16px!important; }
@@ -9015,12 +8682,20 @@
   function renderGreetingAndShortcuts(){
     var page=byId('page-menu-utama');if(!page)return;
     var head=page.querySelector(':scope > .mb-4');
-    if(head){head.innerHTML='<div class="text-muted fw-semibold mb-1">Sistem Informasi dan Keuangan RT Digital</div><h4 class="fw-bold mb-1">Selamat '+greeting()+', '+esc(userName())+'</h4><div class="text-muted fw-semibold mb-1">Semoga hari ini lebih baik!</div>';}
+    if(head){
+      var brand=window._brand||window.__RT_BRAND__||{};
+      var logoUrl=brand.logo_url||brand.LOGO_URL||brand.menu_logo_url||brand.MENU_LOGO_URL||'';
+      try{if(logoUrl&&typeof getDirectDriveImageUrl==='function')logoUrl=getDirectDriveImageUrl(logoUrl);}catch(e){}
+      var logo=logoUrl
+        ? '<img src="'+esc(logoUrl)+'" alt="Logo RT Digital" class="rt-menu-brand-logo" onerror="this.style.display=\'none\'">'
+        : '<span class="rt-menu-brand-fallback"><i class="fa-solid fa-house-chimney"></i></span>';
+      head.innerHTML='<div class="rt-menu-brand-header">'+logo+'<div class="rt-menu-brand-copy"><div class="rt-menu-brand-title">RT Digital Samaji</div><div class="rt-menu-greeting">Selamat '+greeting()+', '+esc(userName())+'</div><div class="rt-menu-tagline">Sistem informasi dan pelayanan warga dalam satu aplikasi</div></div></div>';
+    }
     var grid=byId('menuUtamaShortcuts');if(!grid)return;
     grid.classList.add('rt-shortcut-grid');grid.innerHTML='';
     var colors=['#2563eb','#059669','#0ea5e9','#f59e0b','#8b5cf6','#ec4899','#14b8a6','#64748b','#d97706','#4f46e5','#0891b2','#65a30d'];
     var portal=document.createElement('div');portal.className='col-6 col-md-4';
-    portal.innerHTML='<button type="button" class="rt-shortcut-btn w-100 p-3 h-100" onclick="(function(){var s=document.getElementById(\'appSidebar\');if(s&&window.innerWidth<=991.98){if(typeof toggleMobileSidebar===\'function\')toggleMobileSidebar();}else if(s){s.classList.toggle(\'active\');}})()"><i class="fa-solid fa-layer-group fa-lg d-block mb-2" style="color:#64748b"></i>Semua Menu</button>';
+    portal.innerHTML='<button type="button" class="rt-shortcut-btn w-100 p-3 h-100" onclick="(function(){var s=document.getElementById(\'appSidebar\');if(s&&window.innerWidth<=991.98){if(typeof toggleMobileSidebar===\'function\')toggleMobileSidebar();}else if(s){s.classList.toggle(\'active\');}})()"><i class="fa-solid fa-layer-group fa-lg d-block mb-2" style="color:#64748b"></i><span>Semua Menu</span></button>';
     grid.appendChild(portal);
     var navs=Array.prototype.slice.call(document.querySelectorAll('#appSidebar .sidebar-menu .nav-item-custom'));
     var idx=0;
@@ -9031,7 +8706,7 @@
       if(label==='Beranda'||label==='Menu Utama')return;
       var item=document.createElement('div');item.className='col-6 col-md-4';
       var btn=document.createElement('button');btn.type='button';btn.className='rt-shortcut-btn w-100 p-3 h-100';
-      btn.innerHTML='<i class="'+esc(icon)+' fa-lg d-block mb-2" style="color:'+colors[idx++%colors.length]+'"></i>'+esc(label);
+      btn.innerHTML='<i class="'+esc(icon)+' fa-lg d-block mb-2" style="color:'+colors[idx++%colors.length]+'"></i><span>'+esc(label)+'</span>';
       btn.addEventListener('click',function(){if(typeof showPage==='function')showPage(match[1],a);});item.appendChild(btn);grid.appendChild(item);
     });
   }

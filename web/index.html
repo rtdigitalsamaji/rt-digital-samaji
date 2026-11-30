@@ -4,17 +4,18 @@
 <script>try{var _p=new URLSearchParams(location.search).get('page');if(_p&&_p.toLowerCase()==='dashboard'){location.replace('dashboard.html');}}catch(e){}</script>
 
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0d6efd">
 <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <script src="config.js"></script>
-<script src="assets/gas-bridge.js?v=0327a596"></script>
+<script src="assets/gas-bridge.js?v=a2783da4"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
 <script src="assets/web-pdf.js?v=2cfca6b9"></script>
 <script src="assets/native-shim.js?v=a688be27"></script>
+<script src="assets/pwa.js?v=64457388"></script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d6efd">
   <title>Sistem Informasi & Keuangan RT Digital</title>
   
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -81,6 +82,11 @@
     #heroLogoContainer { display: flex; justify-content: center; }
     #heroLogoImg { width: 210px !important; height: 210px !important; }
     @media (max-width: 575.98px) { #heroLogoImg { width: 150px !important; height: 150px !important; } }
+
+    /* PWA install + notifikasi */
+    .rt-pwa-card { border: 1px solid #e7edf5; border-radius: 1.1rem; background: #fff; box-shadow: 0 8px 24px rgba(15,23,42,.06); }
+    .rt-pwa-action { min-height: 46px; border-radius: .8rem; font-weight: 700; }
+    #rtPwaStatus { min-height: 1.25rem; }
 
     /* Card Rounded */
     .card-rounded {
@@ -193,6 +199,34 @@
      <h1 class="fw-bold mb-2" id="lblHeroTitle">Bersama Warga,<br><span>Membangun Lingkungan</span><br>yang Nyaman dan Harmonis</h1>
      <p class="lead mb-0 text-white-50 fs-6" id="lblHeroSubtitle">Platform digital untuk memudahkan komunikasi, informasi, dan pelayanan di lingkungan rukun tetangga dan rukun warga.</p>
    </div>
+
+    <div class="row g-3 mb-4" id="rtPwaPortalCard">
+      <div class="col-12 col-md-6">
+        <div class="rt-pwa-card p-3 p-md-4 h-100" id="rtPwaInstallCard">
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <div class="rounded-4 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width:48px;height:48px;">
+              <i class="fa-solid fa-download fs-4"></i>
+            </div>
+            <div class="fw-bold fs-5">Pasang Portal Samaji</div>
+          </div>
+          <div class="small text-secondary mb-3">Akses lebih mudah melalui layar utama HP tanpa perlu mengunduh APK.</div>
+          <button type="button" id="rtPwaInstallBtn" class="btn btn-primary rt-pwa-action w-100">INSTALL SEKARANG</button>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="rt-pwa-card p-3 p-md-4 h-100">
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <div class="rounded-4 bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center flex-shrink-0" style="width:48px;height:48px;">
+              <i class="fa-regular fa-bell fs-4"></i>
+            </div>
+            <div class="fw-bold fs-5">Aktifkan Notifikasi</div>
+          </div>
+          <div class="small text-secondary mb-3">Dapatkan informasi iuran, pengumuman, dan pemberitahuan penting secara langsung.</div>
+          <button type="button" id="rtPwaNotifyBtn" class="btn btn-outline-primary rt-pwa-action w-100">AKTIFKAN NOTIFIKASI</button>
+        </div>
+      </div>
+      <div class="col-12"><div class="small text-secondary" id="rtPwaStatus" aria-live="polite"></div></div>
+    </div>
 
     <!-- ROW 1: Card Login / Widget Sesi Aktif & Card Data Penduduk -->
     <div class="row g-4 mb-4" id="sectionDemografi">
