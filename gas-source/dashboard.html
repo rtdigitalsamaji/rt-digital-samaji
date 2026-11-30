@@ -2166,6 +2166,7 @@
         <div class="mb-2 d-none" id="choiceWargaContainer"><label class="form-label small fw-semibold" for="choiceWargaSelect">Pilih Warga</label><select id="choiceWargaSelect" class="form-select" onchange="changePaymentWarga(this.value)"></select></div><div class="d-flex justify-content-between mb-2"><span class="text-muted">Nama Warga</span><strong id="choiceNama">-</strong></div>
         <div class="mb-3" id="choiceMonthStatic"><div class="d-flex justify-content-between"><span class="text-muted">Bulan</span><strong id="choiceBulan">-</strong></div></div>
         <div class="mb-3 d-none" id="choiceMonthPicker"><label class="form-label small fw-semibold">Pilih bulan yang akan dibayar</label><div id="choiceMonthChecks" class="row g-2"></div></div>
+        <div class="mb-3" id="choiceTahunWrap"><label class="form-label small fw-semibold" for="choiceTahun">Tahun Iuran</label><select id="choiceTahun" class="form-select" onchange="changePaymentTahun(this.value)"></select><div class="form-text">Ubah tahun bila pembayaran ini untuk tahun berbeda (mis. iuran Desember 2025 yang dibayar pada Januari 2026).</div></div>
         <div class="rounded-3 bg-light p-3 mb-3"><div class="d-flex align-items-center justify-content-between gap-2"><div><div class="text-muted small">Nominal Tagihan</div><strong class="fs-4 text-primary" id="choiceNominal">Rp0</strong></div><button type="button" class="btn btn-outline-primary btn-sm" onclick="copyPaymentText('choiceNominal')"><i class="fa-regular fa-copy me-1"></i>Salin</button></div></div>
         <div class="rounded-3 border p-3 mb-3"><div class="small text-muted mb-1">Transfer ke rekening bendahara</div><div class="d-flex justify-content-between"><span class="text-muted small">Bank</span><strong id="choiceBank">-</strong></div><div class="d-flex align-items-center justify-content-between gap-2"><span class="text-muted small">No. Rekening</span><div class="d-flex align-items-center gap-2"><strong id="choiceRekening" class="font-monospace">-</strong><button type="button" class="btn btn-outline-secondary btn-sm" onclick="copyPaymentText('choiceRekening')"><i class="fa-regular fa-copy"></i></button></div></div><div class="d-flex justify-content-between"><span class="text-muted small">Atas Nama</span><strong id="choiceAtasNama">-</strong></div></div>
         <label class="form-label small fw-semibold" for="choiceMetode">Metode Pembayaran</label><select id="choiceMetode" class="form-select"><option value="Transfer">Transfer</option><option value="Tunai">Cash</option></select>
@@ -7698,19 +7699,42 @@
       document.getElementById('choiceBulan').textContent=_paymentFlow.months.join(', ');
       document.getElementById('choiceMonthChecks').innerHTML='Memeriksa status pembayaran...';
       document.getElementById('choiceNominal').textContent='Memuat...';
+      fillPaymentTahunOptions_();
       var choiceModal=bootstrap.Modal.getOrCreateInstance(document.getElementById('paymentChoiceModal'));
       choiceModal.show();
+      loadPaymentQuote_(null);
+    }
+    // Dropdown tahun iuran (default = tahun tagihan; bisa diganti untuk pembayaran lintas tahun)
+    function fillPaymentTahunOptions_(){var sel=document.getElementById('choiceTahun');if(!sel)return;var cur=new Date().getFullYear(),sy=Number(_paymentFlow.tahun)||cur,from=Math.min(cur-5,sy),to=Math.max(cur+2,sy),h='';for(var y=to;y>=from;y--)h+='<option value="'+y+'">'+y+'</option>';sel.innerHTML=h;sel.value=String(sy);}
+    function loadPaymentQuote_(prevYear){
+      _paymentFlow.loading=true;var tsel=document.getElementById('choiceTahun');if(tsel)tsel.disabled=true;
       gasRun('getIuranPaymentQuote',Auth.getToken(),_paymentFlow.idWarga,_paymentFlow.tahun).then(function(res){
         if(!res||!res.success)throw new Error(res&&res.message||'Gagal mengambil tarif iuran.');
         _paymentFlow.quoteData=res;
         if(_paymentFlow.multi){var html='';_paymentMonthKeys.forEach(function(k,i){var m=res.months[k]||{},disabled=!m.available;html+='<div class="col-6 col-md-4"><label class="border rounded-3 p-2 d-flex gap-2 align-items-center small '+(disabled?'text-muted bg-light':'')+'"><input type="checkbox" class="form-check-input payment-month-check" value="'+_paymentMonthNames[i]+'" data-key="'+k+'" data-rate="'+(m.tarif||0)+'" '+(disabled?'disabled':'')+' onchange="recalculatePaymentQuote()"><span>'+_paymentMonthNames[i]+'<small class="d-block">'+(disabled?m.status:formatRupiah(m.tarif||0))+'</small></span></label></div>';});document.getElementById('choiceMonthChecks').innerHTML=html;}
         else {var k=_paymentMonthKeys[_paymentMonthNames.indexOf(_paymentFlow.months[0])];var m=res.months[k]||{};if(!m.available)throw new Error('Bulan ini tidak dapat dibayar: '+m.status);_paymentFlow.quote=Number(m.tarif)||0;}
+        _paymentFlow.loading=false;var tsl=document.getElementById('choiceTahun');if(tsl)tsl.disabled=false;
         recalculatePaymentQuote();
-      }).catch(function(e){var cm=bootstrap.Modal.getInstance(document.getElementById('paymentChoiceModal'));if(cm)cm.hide();Swal.fire('Gagal',e.message,'error');});
+      }).catch(function(e){
+        _paymentFlow.loading=false;var ts2=document.getElementById('choiceTahun');if(ts2)ts2.disabled=false;
+        if(prevYear){Swal.fire('Tahun tidak dapat dipilih',e.message,'warning');_paymentFlow.tahun=prevYear;fillPaymentTahunOptions_();loadPaymentQuote_(null);return;}
+        var cm=bootstrap.Modal.getInstance(document.getElementById('paymentChoiceModal'));if(cm)cm.hide();Swal.fire('Gagal',e.message,'error');
+      });
     }
+    window.changePaymentTahun=function(v){
+      var y=String(v||'').trim(),prev=String(_paymentFlow.tahun||'');
+      if(!/^\d{4}$/.test(y)||Number(y)<2000||Number(y)>2100){fillPaymentTahunOptions_();return;}
+      if(y===prev)return;
+      _paymentFlow.tahun=y;_paymentFlow.quote=0;
+      if(_paymentFlow.multi){_paymentFlow.months=[];document.getElementById('choiceBulan').textContent='Belum memilih bulan';}
+      document.getElementById('choiceMonthChecks').innerHTML='Memeriksa status pembayaran...';
+      document.getElementById('choiceNominal').textContent='Memuat...';
+      loadPaymentQuote_(prev);
+    };
     window.changePaymentWarga=function(id){var w=(dbWarga||[]).find(function(x){return String(x.id_warga)===String(id);});if(!w)return;_paymentFlow.idWarga=String(id);_paymentFlow.nama=w.nama||'-';_paymentFlow.months=[];showPaymentChoice_();};
     window.recalculatePaymentQuote=function(){var total=0,months=[];if(_paymentFlow.multi){document.querySelectorAll('.payment-month-check:checked').forEach(function(cb){total+=Number(cb.dataset.rate)||0;months.push(cb.value);});_paymentFlow.months=months;}else total=_paymentFlow.quote;_paymentFlow.quote=total;document.getElementById('choiceNominal').textContent=formatRupiah(total);if(_paymentFlow.multi)document.getElementById('choiceBulan').textContent=months.length?months.join(', '):'Belum memilih bulan';};
     window.continuePaymentFlow=function(){
+      if(_paymentFlow.loading){return;}
       if(!_paymentFlow.months.length){Swal.fire('Pilih bulan','Pilih minimal satu bulan yang belum lunas.','warning');return;}
       var firstModalEl=document.getElementById('paymentChoiceModal'),firstModal=bootstrap.Modal.getInstance(firstModalEl);
       document.getElementById('pay_id_warga').value=_paymentFlow.idWarga;
@@ -7817,7 +7841,10 @@
     keys.forEach(function(k) {
       var rowData = bulanLunas[k];
       if (!rowData) return;
-      var idTrx = rowData.id_trx || data.id_trx;
+      // FIX: hanya bulan yang punya ID transaksi sendiri yang ikut dibagi rata.
+      // Bulan dengan nominal 0 tanpa transaksi (mis. warga pengurus yang dibebaskan iuran)
+      // tidak boleh "meminjam" ID transaksi bulan lain, sehingga angkanya tetap Rp 0.
+      var idTrx = rowData.id_trx;
       if (!idTrx) return;
       if (!bulanPerTrx[idTrx]) bulanPerTrx[idTrx] = [];
       bulanPerTrx[idTrx].push(k);
