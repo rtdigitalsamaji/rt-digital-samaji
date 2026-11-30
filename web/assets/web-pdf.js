@@ -64,7 +64,7 @@
   function waitNative() {
     return new Promise(function (res) {
       var n = 0;
-      (function chk() { if (!isNative() || typeof g.RTNativeSave === 'function' || ++n > 30) res(); else setTimeout(chk, 100); })();
+      (function chk() { if (!isNative() || typeof g.RTNativeSave === 'function' || ++n > 120) res(); else setTimeout(chk, 100); })();
     });
   }
   function closeBusy() { try { if (g.Swal && Swal.isVisible && Swal.isVisible()) Swal.close(); } catch (e) {} }
@@ -164,7 +164,7 @@
     }
 
     return waitNative().then(function () {
-      if (isNative() && typeof g.RTNativeSave !== 'function') throw new Error('Penyimpanan native APK belum siap. Tutup aplikasi sepenuhnya lalu buka lagi.');
+      if (isNative() && typeof g.RTNativeSave !== 'function') throw new Error('Jembatan penyimpanan Android belum terhubung. Pastikan APK memakai plugin NativeTools PATCH 3 atau lebih baru, lalu tutup paksa dan buka ulang aplikasi.');
       if (!isNative() && isWebView()) throw new Error('Fungsi native APK tidak terdeteksi (Capacitor tidak aktif di halaman ini).');
     }).then(ensureLibs).then(function () {
       iframe = document.createElement('iframe');
@@ -216,7 +216,7 @@
   function saveBlob(blob, name) {
     return waitNative().then(function () {
       if (isNative()) {
-        if (typeof g.RTNativeSave !== 'function') throw new Error('Penyimpanan native APK belum siap. Buka ulang aplikasi lalu coba lagi.');
+        if (typeof g.RTNativeSave !== 'function') throw new Error('Jembatan penyimpanan Android belum terhubung. Pastikan APK memakai plugin NativeTools PATCH 3 atau lebih baru, lalu buka ulang aplikasi.');
         return g.RTNativeSave(blob, name || 'dokumen-rt.pdf');
       }
       var url = URL.createObjectURL(blob), a = document.createElement('a');

@@ -168,9 +168,21 @@
     }
     function saveB64(b64, name, mime) {
       return NT.saveFile({ base64: b64, filename: name, mime: mime }).then(function (res) { afterSave(res, name, mime); })
-        .catch(function (err) { if (global.Swal) Swal.fire('Gagal menyimpan', (err && err.message) || String(err), 'error'); });
+        .catch(function (err) { if (global.Swal) Swal.fire('Gagal menyimpan', (err && err.message) || String(err), 'error'); throw err; });
     }
-    global.RTNativeSave = function (blob, name) { return blobToBase64(blob).then(function (b64) { return saveB64(b64, name, 'application/pdf'); }); };
+    global.RTNativeSave = function (blob, name) { return blobToBase64(blob).then(function (b64) { return saveB64(b64, name, (blob && blob.type) || guessMime(name)); }); };
+    // Bagikan Blob melalui Android Sharesheet; simpan dahulu agar mendapat content:// URI yang aman.
+    global.RTNativeShare = function (blob, name, mime) {
+      return blobToBase64(blob).then(function (b64) {
+        return NT.saveFile({ base64: b64, filename: name || 'dokumen-rt', mime: mime || (blob && blob.type) || guessMime(name) });
+      }).then(function (res) {
+        if (!res || !res.uri) throw new Error('File berhasil dibuat tetapi alamat berbagi tidak tersedia.');
+        return NT.shareFile({ uri: res.uri, mime: mime || (blob && blob.type) || guessMime(name) });
+      }).catch(function (err) {
+        if (global.Swal) Swal.fire('Gagal membagikan', (err && err.message) || String(err), 'error');
+        throw err;
+      });
+    };
     function saveFromHref(href, name) {
       if (/^data:/i.test(href)) { var d = dataUrlToBase64(href); if (d) return saveB64(d.b64, name, d.mime); return; }
       var blob = rtBlobs[href];
