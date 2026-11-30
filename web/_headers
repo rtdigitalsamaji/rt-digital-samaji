@@ -7,4 +7,4 @@
   Cache-Control: no-cache
 
 /assets/*.js
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: no-cache

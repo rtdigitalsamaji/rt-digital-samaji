@@ -7,9 +7,10 @@
 <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <script src="config.js"></script>
-<script src="assets/gas-bridge.js"></script>
-<script src="assets/web-pdf.js"></script>
-<script src="assets/native-shim.js"></script>
+<script src="assets/gas-bridge.js?v=9b137075"></script>
+<script src="assets/native-core.js?v=8b0bbf83"></script>
+<script src="assets/web-pdf.js?v=2cfca6b9"></script>
+<script src="assets/native-shim.js?v=a688be27"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -2321,263 +2322,6 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-  <script id="rtDigitalPdfRenderer">
-/*!
- * web-pdf.js - Cetak PDF tanpa pop-up: HTML laporan -> file PDF yang langsung terunduh.
- *
- * Semua menu cetak di aplikasi memakai pola  window.open('', '_blank') + document.write(html).
- * File ini mengganti pola itu dengan pembuatan PDF di halaman sendiri (html2canvas + jsPDF):
- *   - Web  : file PDF langsung diunduh (pdf.save). Pop-up tidak pernah dibuka.
- *   - APK  : file PDF langsung disimpan ke Download/RT Digital lewat RTNativeSave (native-shim.js).
- *            Tidak ada dialog cetak, tidak ada jendela pratinjau.
- *
- * Pustaka html2canvas & jsPDF dimuat otomatis bila belum ada di halaman (mis. index.html).
- * Dialog cetak Android hanya dipakai bila RT_CONFIG.NATIVE_PDF_MODE = 'print' (opsional),
- * atau sebagai pilihan cadangan bila pembuatan PDF gagal.
- */
-(function (g) {
-  'use strict';
-  var origOpen = g.open ? g.open.bind(g) : null;
-  var lastHtml = '', lastAt = 0;
-
-  var LIBS = {
-    html2canvas: 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
-    jspdf: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
-  };
-
-  function isNative() { try { return !!(g.Capacitor && g.Capacitor.isNativePlatform && g.Capacitor.isNativePlatform()); } catch (e) { return false; } }
-  function libsReady() { return !!(g.html2canvas && g.jspdf && g.jspdf.jsPDF); }
-
-  function loadScript(src) {
-    return new Promise(function (res, rej) {
-      var s = document.createElement('script');
-      s.src = src; s.async = true;
-      s.onload = function () { res(); };
-      s.onerror = function () { rej(new Error('Gagal memuat pustaka PDF. Periksa koneksi internet lalu coba lagi.')); };
-      document.head.appendChild(s);
-    });
-  }
-  function ensureLibs() {
-    if (libsReady()) return Promise.resolve();
-    var jobs = [];
-    if (!g.html2canvas) jobs.push(loadScript(LIBS.html2canvas));
-    if (!(g.jspdf && g.jspdf.jsPDF)) jobs.push(loadScript(LIBS.jspdf));
-    return Promise.all(jobs).then(function () {
-      if (!libsReady()) throw new Error('Pustaka PDF belum termuat. Periksa koneksi internet lalu coba lagi.');
-    });
-  }
-
-  function titleOf(html) { var m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html || ''); return (m && m[1].replace(/<[^>]+>/g, '').trim()) || 'Dokumen'; }
-  function fileName(html) {
-    var t = titleOf(html).replace(/[^\w\-\s.]+/g, '').trim().replace(/\s+/g, '_') || 'Dokumen';
-    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return t + '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.pdf';
-  }
-  // skrip bawaan dokumen (mis. window.print() otomatis) tidak boleh jalan di iframe tersembunyi
-  function stripScripts(html) { return String(html || '').replace(/<script[\s\S]*?<\/script\s*>/gi, ''); }
-
-  var VERSION = 'v3';
-  function isWebView() { return /;\s*wv\)/i.test(navigator.userAgent || ''); }
-  // penanda diagnosis kecil di dialog: mode apa yang terdeteksi
-  function diag() {
-    var m = isNative() ? 'APK' : (isWebView() ? 'WebView tanpa native' : 'Web');
-    return 'PDF ' + VERSION + ' · ' + m + (isNative() ? (typeof g.RTNativeSave === 'function' ? ' · simpan native OK' : ' · simpan native BELUM siap') : '');
-  }
-  function busy(msg) { if (g.Swal && Swal.fire) Swal.fire({ title: msg, footer: diag(), allowOutsideClick: false, showConfirmButton: false, didOpen: function () { Swal.showLoading(); } }); }
-  // tunggu native-shim siap (maks 3 dtk) agar tidak jatuh ke unduhan biasa di APK
-  function waitNative() {
-    return new Promise(function (res) {
-      var n = 0;
-      (function chk() { if (!isNative() || typeof g.RTNativeSave === 'function' || ++n > 30) res(); else setTimeout(chk, 100); })();
-    });
-  }
-  function closeBusy() { try { if (g.Swal && Swal.isVisible && Swal.isVisible()) Swal.close(); } catch (e) {} }
-  function toastOk(msg) { if (g.Swal && Swal.fire) Swal.fire({ toast: true, position: 'top', icon: 'success', title: msg, showConfirmButton: false, timer: 3000 }); }
-  function fail(msg, html) {
-    if (!g.Swal) { alert('Gagal membuat PDF: ' + msg); return; }
-    var canPrint = isNative() && typeof g.RTNativePrint === 'function';
-    Swal.fire({ icon: 'error', title: 'Gagal membuat PDF', text: msg, footer: diag(), showDenyButton: canPrint,
-      confirmButtonText: 'Tutup', denyButtonText: 'Pakai dialog cetak' })
-      .then(function (r) { if (r.isDenied && canPrint) g.RTNativePrint(html); });
-  }
-
-  function waitReady(d) {
-    return new Promise(function (res) {
-      var t0 = Date.now();
-      (function chk() {
-        var pending = [].slice.call(d.images || []).some(function (i) { return !i.complete; });
-        if ((!pending && d.readyState !== 'loading') || Date.now() - t0 > 8000) setTimeout(res, 150); else setTimeout(chk, 100);
-      })();
-    });
-  }
-
-  function render(rawHtml) {
-    var now = Date.now();
-    if (rawHtml === lastHtml && now - lastAt < 3000) return Promise.resolve();
-    lastHtml = rawHtml; lastAt = now;
-
-    var html = stripScripts(rawHtml);
-    // Semua dokumen distandarkan ke A4 portrait. CSS landscape dari template lama
-    // tidak boleh mengubah orientasi hasil unduhan.
-    var pageWpx = 794, pageWmm = 210, pageHmm = 297, margin = 10;
-    var iframe = null;
-    var cleanup = function () { try { if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe); } catch (e) {} };
-    busy('Menyiapkan PDF...');
-
-    function explicitBreak(el, prop) {
-      if (!el || el.nodeType !== 1) return false;
-      var inline = (el.getAttribute('style') || '').toLowerCase();
-      var isAfter = String(prop || '').toLowerCase().indexOf('after') >= 0;
-      var legacyBreak = isAfter ? /page-break-after\s*:\s*(always|left|right)/ : /page-break-before\s*:\s*(always|left|right)/;
-      var modernBreak = isAfter ? /break-after\s*:\s*(page|always)/ : /break-before\s*:\s*(page|always)/;
-      if (legacyBreak.test(inline) || modernBreak.test(inline)) return true;
-      try {
-        var cs = el.ownerDocument.defaultView.getComputedStyle(el);
-        var v = String(cs[prop] || '').toLowerCase();
-        return v === 'page' || v === 'always' || v === 'left' || v === 'right';
-      } catch (e) { return false; }
-    }
-    function makeGroups(body) {
-      var nodes = [].slice.call(body.childNodes).filter(function (n) {
-        return n.nodeType === 1 || (n.nodeType === 3 && String(n.nodeValue || '').trim());
-      });
-      var groups = [], current = [];
-      nodes.forEach(function (node) {
-        if (current.length && (explicitBreak(node, 'breakBefore') || explicitBreak(node, 'pageBreakBefore'))) {
-          groups.push(current); current = [];
-        }
-        current.push(node);
-        if (explicitBreak(node, 'breakAfter') || explicitBreak(node, 'pageBreakAfter')) {
-          groups.push(current); current = [];
-        }
-      });
-      if (current.length) groups.push(current);
-      return groups.length ? groups : [nodes];
-    }
-    function appendCanvasPages(pdf, canvas, firstPage) {
-      if (!canvas || !canvas.width || !canvas.height) return firstPage;
-      var cw = pageWmm - margin * 2, ch = pageHmm - margin * 2;
-      var pxPerMm = canvas.width / cw, sliceMax = Math.max(1, Math.floor(ch * pxPerMm));
-      var safe = [];
-      // Titik potong dipilih di bawah baris tabel / blok teks, bukan di tengah elemen.
-      var candidates = [].slice.call(iframe.contentDocument.querySelectorAll('tr,h1,h2,h3,h4,p,li,hr')).filter(function(el){ return !(el.tagName === 'TR' && el.closest && el.closest('thead')); });
-      candidates.forEach(function (el) {
-        var b = el.getBoundingClientRect().bottom;
-        if (b > 0) safe.push(Math.round(b * (canvas.width / pageWpx)));
-      });
-      safe.sort(function (a, b) { return a - b; });
-      var y = 0, first = firstPage;
-      while (y < canvas.height - 2) {
-        var end = Math.min(y + sliceMax, canvas.height);
-        if (end < canvas.height) {
-          var best = -1;
-          for (var i = 0; i < safe.length; i++) {
-            if (safe[i] <= end && safe[i] > y + sliceMax * 0.15) best = safe[i];
-          }
-          if (best > 0) end = best;
-        }
-        var h = Math.max(1, end - y);
-        var part = document.createElement('canvas'); part.width = canvas.width; part.height = h;
-        var ctx = part.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, part.height);
-        ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
-        if (!first) pdf.addPage();
-        pdf.addImage(part.toDataURL('image/jpeg', 0.9), 'JPEG', margin, margin, cw, Math.min(ch, h / pxPerMm));
-        first = false; y = end;
-      }
-      return first;
-    }
-
-    return waitNative().then(function () {
-      if (isNative() && typeof g.RTNativeSave !== 'function') throw new Error('Penyimpanan native APK belum siap. Tutup aplikasi sepenuhnya lalu buka lagi.');
-      if (!isNative() && isWebView()) throw new Error('Fungsi native APK tidak terdeteksi (Capacitor tidak aktif di halaman ini).');
-    }).then(ensureLibs).then(function () {
-      iframe = document.createElement('iframe');
-      iframe.setAttribute('aria-hidden', 'true');
-      iframe.style.cssText = 'position:fixed;left:-20000px;top:0;border:0;width:' + pageWpx + 'px;height:1px;';
-      document.body.appendChild(iframe);
-      var d = iframe.contentDocument; d.open();
-      d.write('<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:10mm}html,body{width:794px;margin:0;padding:0;background:#fff;overflow:visible}*,*:before,*:after{box-sizing:border-box}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%}</style></head><body></body></html>');
-      d.close();
-      var parser = new DOMParser();
-      var parsed = parser.parseFromString(html, 'text/html');
-      [].slice.call(parsed.head.querySelectorAll('style,link[rel="stylesheet"]')).forEach(function (n) { d.head.appendChild(d.importNode(n, true)); });
-      var parsedBody = parsed.body;
-      d.body.style.cssText = parsedBody.getAttribute('style') || 'font-family:Arial,sans-serif;margin:0;padding:0;width:794px;background:#fff;';
-      [].slice.call(parsedBody.childNodes).forEach(function (n) { d.body.appendChild(d.importNode(n, true)); });
-      return waitReady(d).then(function () { return d; });
-    }).then(function (d) {
-      var groups = makeGroups(d.body);
-      var pdf = new g.jspdf.jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-      var firstPage = true, chain = Promise.resolve();
-      groups.forEach(function (group) {
-        chain = chain.then(function () {
-          // Setiap section yang meminta page-break-before dirender terpisah,
-          // sehingga header halaman 2/3 tidak pernah mengalir ke halaman ringkasan.
-          d.body.innerHTML = '';
-          group.forEach(function (node) { d.body.appendChild(node); });
-          var h = Math.max(d.body.scrollHeight, d.body.offsetHeight, d.body.getBoundingClientRect().height, 1);
-          iframe.style.height = (h + 40) + 'px';
-          return g.html2canvas(d.body, { scale: h > 9000 ? 1 : 2, useCORS: true, backgroundColor: '#ffffff', width: pageWpx, windowWidth: pageWpx, logging: false })
-            .then(function (canvas) { firstPage = appendCanvasPages(pdf, canvas, firstPage); });
-        });
-      });
-      return chain.then(function () {
-        var name = fileName(html);
-        cleanup();
-        if (isNative() && typeof g.RTNativeSave === 'function') {
-          closeBusy();
-          return g.RTNativeSave(pdf.output('blob'), name);
-        }
-        pdf.save(name);
-        closeBusy(); toastOk('PDF berhasil diunduh');
-      });
-    }).catch(function (err) {
-      cleanup(); closeBusy();
-      fail((err && err.message) || String(err), rawHtml);
-    });
-  }
-
-  function saveBlob(blob, name) {
-    return waitNative().then(function () {
-      if (isNative()) {
-        if (typeof g.RTNativeSave !== 'function') throw new Error('Penyimpanan native APK belum siap. Buka ulang aplikasi lalu coba lagi.');
-        return g.RTNativeSave(blob, name || 'dokumen-rt.pdf');
-      }
-      var url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = name || 'dokumen-rt.pdf';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
-      toastOk('PDF berhasil diunduh');
-    });
-  }
-
-  function makeFakeWindow() {
-    var buf = [], timer = null, noop = function () {};
-    function schedule() { clearTimeout(timer); timer = setTimeout(function () { var h = buf.join(''); if (h) render(h); }, 300); }
-    var doc = {
-      open: function () { buf.length = 0; return doc; },
-      write: function () { for (var i = 0; i < arguments.length; i++) buf.push(String(arguments[i])); },
-      writeln: function () { doc.write.apply(null, arguments); buf.push('\n'); },
-      close: function () { schedule(); },
-      title: '', body: { appendChild: noop, innerHTML: '' }, head: { appendChild: noop },
-      createElement: function (t) { return document.createElement(t); }
-    };
-    var win = { document: doc, closed: false, focus: noop, blur: noop, onload: null, addEventListener: noop, removeEventListener: noop,
-      close: function () { win.closed = true; }, print: function () { schedule(); }, location: { href: '' }, setTimeout: g.setTimeout.bind(g) };
-    return win;
-  }
-
-  // available() selalu true: pustaka dimuat otomatis saat dibutuhkan
-  g.RTPdf = { render: render, saveBlob: saveBlob, available: function () { return true; }, libsReady: libsReady };
-
-  g.open = function (url, target, feat) {
-    var u = (url == null) ? '' : String(url);
-    if (isNative() || (u && u !== 'about:blank')) return origOpen ? origOpen(url, target, feat) : null;
-    return makeFakeWindow();
-  };
-})(window);
-
-  </script>
   <script>
   (function() {
     'use strict';
@@ -7954,7 +7698,8 @@
         var pdfBlob = pdf.output('blob');
         var pdfName = kartuFileBase() + '.pdf';
         if (window.RTPdf && typeof window.RTPdf.saveBlob === 'function') {
-          return window.RTPdf.saveBlob(pdfBlob, pdfName).then(function(){ hideFullPageLoading(); });
+          hideFullPageLoading();   // loader ditutup dulu agar dialog Simpan Sebagai/Bagikan/Buka (APK) tidak tertutup
+          return window.RTPdf.saveBlob(pdfBlob, pdfName);
         }
         pdf.save(pdfName);
         hideFullPageLoading();
@@ -7975,22 +7720,37 @@
           showDenyButton: true, denyButtonText: '<i class="fa-solid fa-share-nodes me-1"></i> Bagikan', denyButtonColor: '#198754',
           didOpen: function() { var c = Swal.getContainer(); if (c) c.style.zIndex = '20000'; },
           preConfirm: function() {
+            // APK: penyimpanan ditangani setelah dialog ini ditutup (lihat .then di bawah)
+            if (window.RTNative && window.RTNative.isNative()) return true;
             var a = document.createElement('a'); a.href = dataUrl; a.download = fname;
             document.body.appendChild(a); a.click(); document.body.removeChild(a);
             return false;
           },
           preDeny: function() {
-            try {
-              return fetch(dataUrl).then(function(r) { return r.blob(); }).then(function(blob) {
-                var file = new File([blob], fname, { type: 'image/jpeg' });
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                  return navigator.share({ files: [file], title: 'Kartu Iuran' }).catch(function() {});
-                }
-                Swal.showValidationMessage('Fitur bagikan tidak tersedia di perangkat ini. Gunakan tombol Simpan.');
-              }).then(function() { return false; }).catch(function() {
-                Swal.showValidationMessage('Gagal membagikan. Gunakan tombol Simpan.'); return false;
-              });
-            } catch (e) { Swal.showValidationMessage('Fitur bagikan tidak tersedia. Gunakan tombol Simpan.'); return false; }
+            var isApk = !!(window.RTNative && window.RTNative.isNative());
+            return fetch(dataUrl).then(function(r) { return r.blob(); }).then(function(blob) {
+              // APK: buka lembar Bagikan Android (WhatsApp, Drive, dll.)
+              if (isApk) return window.RTNative.shareBlob(blob, fname, 'image/jpeg', 'Kartu Iuran');
+              // Browser HP yang mendukung Web Share
+              var file = new File([blob], fname, { type: 'image/jpeg' });
+              if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                return navigator.share({ files: [file], title: 'Kartu Iuran' }).catch(function() {});
+              }
+              // Cadangan: unduh biasa agar pengguna tetap mendapat filenya
+              var u = URL.createObjectURL(blob), a = document.createElement('a');
+              a.href = u; a.download = fname; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+              setTimeout(function() { URL.revokeObjectURL(u); }, 30000);
+              Swal.showValidationMessage('Browser ini belum mendukung Bagikan, jadi file diunduh.');
+            }).then(function() { return false; }).catch(function(e) {
+              Swal.showValidationMessage('Gagal membagikan: ' + ((e && e.message) || 'coba tombol Simpan.'));
+              return false;
+            });
+          }
+        }).then(function(r) {
+          // APK: Simpan = simpan ke Download/RT Digital + pilihan Simpan Sebagai / Bagikan / Buka
+          if (r && r.isConfirmed && window.RTNative && window.RTNative.isNative()) {
+            return fetch(dataUrl).then(function(x) { return x.blob(); })
+              .then(function(blob) { return window.RTNative.deliver(blob, fname, 'image/jpeg'); });
           }
         });
       }).catch(function(e) { hideFullPageLoading(); Swal.fire('Gagal', e.message || String(e), 'error'); });

@@ -1,7 +1,8 @@
 /*!
  * native-shim.js - Jembatan fitur native untuk APK Android (Capacitor).
  * Di browser biasa file ini tidak melakukan apa-apa. Di APK ia:
- *  - mengganti window.open / cetak PDF / unduh file dengan penyimpanan langsung ke Download/RT Digital
+ *  - mengganti window.open / cetak PDF / unduh file dengan penyimpanan ke Download/RT Digital
+ *    + pilihan Simpan Sebagai / Bagikan / Buka (lihat native-core.js)
  *  - membuka WhatsApp & tautan eksternal lewat aplikasi bawaan HP
  *  - memberi pilihan Kamera/Galeri saat unggah foto bukti
  *  - menangani tombol Back, splash screen, dan notifikasi push (FCM)
@@ -11,8 +12,10 @@
   var started = false;
 
   function isNative() {
-    try { return !!(global.Capacitor && global.Capacitor.isNativePlatform && global.Capacitor.isNativePlatform()); }
-    catch (e) { return false; }
+    try {
+      if (global.RTNative) return global.RTNative.isNative();
+      return !!(global.Capacitor && global.Capacitor.isNativePlatform && global.Capacitor.isNativePlatform());
+    } catch (e) { return false; }
   }
   function start() { if (started || !isNative()) return; started = true; try { init(); } catch (e) { if (global.console) console.error('[native-shim]', e); } }
 
@@ -23,7 +26,24 @@
 
   function init() {
     var Cap = global.Capacitor;
-    var NT = Cap.registerPlugin('NativeTools');
+    // Plugin native dipanggil lewat RTNative.call (native-core.js) -> tidak bergantung pada Capacitor.registerPlugin,
+    // yang tidak selalu tersedia ketika halaman dimuat dari alamat web (server.url).
+    function ntCall(method, opts) {
+      if (global.RTNative) return global.RTNative.call(method, opts);
+      return Promise.reject(new Error('native-core.js belum termuat.'));
+    }
+    var NT = {
+      appInfo: function () { return ntCall('appInfo'); },
+      openExternal: function (o) { return ntCall('openExternal', o); },
+      printHtml: function (o) { return ntCall('printHtml', o); },
+      pushAvailable: function () { return ntCall('pushAvailable'); }
+    };
+    // Plugin resmi Capacitor (App, SplashScreen, PushNotifications): registerPlugin atau Capacitor.Plugins
+    function getPlugin(name) {
+      try { if (typeof Cap.registerPlugin === 'function') return Cap.registerPlugin(name); } catch (e) {}
+      try { if (Cap.Plugins && Cap.Plugins[name]) return Cap.Plugins[name]; } catch (e) {}
+      return null;
+    }
     var noop = function () {};
     var rtBlobs = {};            // registry blob URL -> Blob
     var appVersion = '1.0';
@@ -122,7 +142,7 @@
 
     global.open = function (url, target) {
       var u = (url == null) ? '' : String(url);
-      if (!u || u === 'about:blank') return makeFakeWindow();
+      if (!u || u === 'about:blank') return (global.RTPdf && global.RTPdf.makeFakeWindow) ? global.RTPdf.makeFakeWindow() : makeFakeWindow();
       if (/^blob:/i.test(u) || /^data:/i.test(u)) { saveFromHref(u, 'dokumen-rt'); return stubWindow(); }
       var abs = u; try { abs = new URL(u, global.location.href); } catch (e) { abs = null; }
       if (abs && abs.origin === global.location.origin) {
@@ -158,36 +178,27 @@
       if (/;base64/i.test(head)) return { b64: body, mime: mime };
       return { b64: btoa(unescape(encodeURIComponent(decodeURIComponent(body)))), mime: mime };
     }
-    function afterSave(res, name, mime) {
-      var safe = String(name).replace(/[<>&]/g, '');
-      // Penyimpanan selesai otomatis. Jangan membuka PDF atau dialog pratinjau;
-      // cukup beri notifikasi ringan dan biarkan file berada di Download/RT Digital.
-      if (!global.Swal) { toast('success', safe + ' tersimpan di Download/RT Digital'); return; }
-      Swal.fire({ toast: true, position: 'bottom', icon: 'success', title: safe + ' tersimpan di Download/RT Digital',
-        showConfirmButton: false, timer: 3500, timerProgressBar: true });
+    // Semua unduhan (PDF, CSV, XLSX, gambar) -> simpan ke Download/RT Digital + pilihan Simpan Sebagai / Bagikan / Buka
+    function deliver(blob, name, mime) {
+      if (global.RTNative) return global.RTNative.deliver(blob, name, mime);
+      if (global.Swal) Swal.fire('Gagal menyimpan', 'native-core.js belum termuat.', 'error');
+      return Promise.resolve();
     }
-    function saveB64(b64, name, mime) {
-      return NT.saveFile({ base64: b64, filename: name, mime: mime }).then(function (res) { afterSave(res, name, mime); })
-        .catch(function (err) { if (global.Swal) Swal.fire('Gagal menyimpan', (err && err.message) || String(err), 'error'); throw err; });
+    global.RTNativeSave = function (blob, name) { return deliver(blob, name, (blob && blob.type) || 'application/pdf'); };
+    function b64ToBlob(b64, mime) {
+      var bin = atob(b64), len = bin.length, arr = new Uint8Array(len);
+      for (var i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime || 'application/octet-stream' });
     }
-    global.RTNativeSave = function (blob, name) { return blobToBase64(blob).then(function (b64) { return saveB64(b64, name, (blob && blob.type) || guessMime(name)); }); };
-    // Bagikan Blob melalui Android Sharesheet; simpan dahulu agar mendapat content:// URI yang aman.
-    global.RTNativeShare = function (blob, name, mime) {
-      return blobToBase64(blob).then(function (b64) {
-        return NT.saveFile({ base64: b64, filename: name || 'dokumen-rt', mime: mime || (blob && blob.type) || guessMime(name) });
-      }).then(function (res) {
-        if (!res || !res.uri) throw new Error('File berhasil dibuat tetapi alamat berbagi tidak tersedia.');
-        return NT.shareFile({ uri: res.uri, mime: mime || (blob && blob.type) || guessMime(name) });
-      }).catch(function (err) {
-        if (global.Swal) Swal.fire('Gagal membagikan', (err && err.message) || String(err), 'error');
-        throw err;
-      });
-    };
     function saveFromHref(href, name) {
-      if (/^data:/i.test(href)) { var d = dataUrlToBase64(href); if (d) return saveB64(d.b64, name, d.mime); return; }
+      if (/^data:/i.test(href)) {
+        var d = dataUrlToBase64(href);
+        if (d) return deliver(b64ToBlob(d.b64, d.mime), name, d.mime);
+        return;
+      }
       var blob = rtBlobs[href];
       var p = blob ? Promise.resolve(blob) : fetch(href).then(function (r) { return r.blob(); });
-      return p.then(function (b) { return blobToBase64(b).then(function (b64) { return saveB64(b64, name, b.type || guessMime(name)); }); })
+      return p.then(function (b) { return deliver(b, name, b.type || guessMime(name)); })
         .catch(function (err) { if (global.Swal) Swal.fire('Gagal menyimpan', (err && err.message) || String(err), 'error'); });
     }
     function isDownloadAnchor(a) { return a && a.tagName === 'A' && a.hasAttribute('download') && /^(blob:|data:)/i.test(a.href || ''); }
@@ -225,7 +236,7 @@
 
     // ---------------------------------------------------------------- tombol Back & splash
     try {
-      var App = Cap.registerPlugin('App');
+      var App = getPlugin('App'); if (!App) throw new Error('App plugin tidak tersedia');
       App.addListener('backButton', function (ev) {
         try {
           if (global.Swal && Swal.isVisible && Swal.isVisible()) { Swal.close(); return; }
@@ -243,7 +254,7 @@
       });
     } catch (e) {}
     try {
-      var Splash = Cap.registerPlugin('SplashScreen');
+      var Splash = getPlugin('SplashScreen'); if (!Splash) throw new Error('SplashScreen plugin tidak tersedia');
       var hide = function () { try { Splash.hide({ fadeOutDuration: 250 }); } catch (e) {} };
       if (document.readyState === 'complete') hide(); else global.addEventListener('load', hide);
     } catch (e) {}
@@ -284,7 +295,7 @@
       NT.pushAvailable().then(function (r) {
         if (!r || !r.available) return;           // Firebase belum dikonfigurasi pada APK ini
         pushReady = true;
-        PN = Cap.registerPlugin('PushNotifications');
+        PN = getPlugin('PushNotifications'); if (!PN) return;
         PN.createChannel({ id: 'rt_default', name: 'Notifikasi RT Digital', description: 'Pembayaran, layanan, agenda, pengumuman',
                            importance: 4, visibility: 1, vibration: true }).catch(noop);
         PN.addListener('registration', function (t) { try { localStorage.setItem('rt_fcm', t.value); } catch (e) {} registerWithServer(); });

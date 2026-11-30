@@ -5,7 +5,7 @@ name: Sinkron web dari gas-source
 on:
   push:
     branches: [main]
-    paths: ['gas-source/**', 'tools/convert.py']
+    paths: ['gas-source/**', 'tools/convert.py', 'web/assets/**']
   workflow_dispatch:
 
 permissions:

@@ -8,22 +8,33 @@ Pemakaian (dari folder utama repo):   python tools/convert.py
 Skrip ini HANYA membaca gas-source/ dan menulis web/index.html + web/dashboard.html.
 Jika ada pola yang tidak ditemukan, skrip berhenti dengan pesan jelas (bukan diam-diam salah).
 """
-import re, sys, pathlib
+import re, sys, pathlib, hashlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "gas-source"
 OUT = ROOT / "web"
 
-HEAD_INJECT = (
-    "<link rel=\"manifest\" href=\"manifest.webmanifest\">\n"
-    "<meta name=\"theme-color\" content=\"#0d6efd\">\n"
-    "<link rel=\"icon\" type=\"image/png\" href=\"assets/icons/icon-192.png\">\n"
-    "<link rel=\"apple-touch-icon\" href=\"assets/icons/icon-192.png\">\n"
-    "<script src=\"config.js\"></script>\n"
-    "<script src=\"assets/gas-bridge.js\"></script>\n"
-    "<script src=\"assets/web-pdf.js\"></script>\n"
-    "<script src=\"assets/native-shim.js\"></script>\n"
-)
+def asset_ver(rel):
+    """Versi (hash isi file) untuk URL aset, agar WebView/browser tidak memakai file lama dari cache."""
+    f = OUT / rel
+    if not f.exists():
+        sys.exit("GAGAL: aset %s tidak ada di web/" % rel)
+    return hashlib.sha1(f.read_bytes()).hexdigest()[:8]
+
+def head_inject():
+    # Urutan penting: config -> bridge -> native-core -> web-pdf -> native-shim
+    return (
+        "<link rel=\"manifest\" href=\"manifest.webmanifest\">\n"
+        "<meta name=\"theme-color\" content=\"#0d6efd\">\n"
+        "<link rel=\"icon\" type=\"image/png\" href=\"assets/icons/icon-192.png\">\n"
+        "<link rel=\"apple-touch-icon\" href=\"assets/icons/icon-192.png\">\n"
+        "<script src=\"config.js\"></script>\n"
+        "<script src=\"assets/gas-bridge.js?v=%s\"></script>\n"
+        "<script src=\"assets/native-core.js?v=%s\"></script>\n"
+        "<script src=\"assets/web-pdf.js?v=%s\"></script>\n"
+        "<script src=\"assets/native-shim.js?v=%s\"></script>\n"
+    ) % (asset_ver("assets/gas-bridge.js"), asset_ver("assets/native-core.js"),
+         asset_ver("assets/web-pdf.js"), asset_ver("assets/native-shim.js"))
 
 def must_sub(pattern, repl, text, label, flags=0, min_count=1, count=0):
     new, n = re.subn(pattern, repl, text, count=count, flags=flags)
@@ -35,8 +46,12 @@ def must_sub(pattern, repl, text, label, flags=0, min_count=1, count=0):
 def convert(name, is_index):
     t = (SRC / name).read_text(encoding="utf-8")
 
-    # 1) Suntik bridge di <head> (urutan: config -> bridge -> web-pdf -> native shim)
-    t, _ = must_sub(r"(<head[^>]*>)", lambda m: m.group(1) + "\n" + HEAD_INJECT, t, name + " <head>", flags=re.I, count=1)
+    # 0) Versi web memakai assets/web-pdf.js; blok PDF inline (khusus Apps Script) dibuang agar tidak ganda
+    t = re.sub(r'<script id="rtDigitalPdfRenderer">[\s\S]*?</script>\s*', "", t, count=1)
+
+    # 1) Suntik bridge di <head> (urutan: config -> bridge -> native-core -> web-pdf -> native shim)
+    inj = head_inject()
+    t, _ = must_sub(r"(<head[^>]*>)", lambda m: m.group(1) + "\n" + inj, t, name + " <head>", flags=re.I, count=1)
 
     # 2) Brand settings yang tadinya di-inject server -> dari cache bridge (window.__RT_BRAND__)
     t, _ = must_sub(r"<\?!=\s*JSON\.stringify\(BrandSettings \|\| \{\}\)[^?]*\?>",

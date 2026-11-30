@@ -4,8 +4,8 @@
  * Semua menu cetak di aplikasi memakai pola  window.open('', '_blank') + document.write(html).
  * File ini mengganti pola itu dengan pembuatan PDF di halaman sendiri (html2canvas + jsPDF):
  *   - Web  : file PDF langsung diunduh (pdf.save). Pop-up tidak pernah dibuka.
- *   - APK  : file PDF langsung disimpan ke Download/RT Digital lewat RTNativeSave (native-shim.js).
- *            Tidak ada dialog cetak, tidak ada jendela pratinjau.
+ *   - APK  : PDF disimpan ke Download/RT Digital lewat RTNative.deliver (native-core.js), lalu muncul
+ *            pilihan [Simpan Sebagai...] [Bagikan] [Buka]. Tidak ada pop-up/jendela browser.
  *
  * Pustaka html2canvas & jsPDF dimuat otomatis bila belum ada di halaman (mis. index.html).
  * Dialog cetak Android hanya dipakai bila RT_CONFIG.NATIVE_PDF_MODE = 'print' (opsional),
@@ -52,29 +52,33 @@
   // skrip bawaan dokumen (mis. window.print() otomatis) tidak boleh jalan di iframe tersembunyi
   function stripScripts(html) { return String(html || '').replace(/<script[\s\S]*?<\/script\s*>/gi, ''); }
 
-  var VERSION = 'v3';
+  var VERSION = 'v4';
   function isWebView() { return /;\s*wv\)/i.test(navigator.userAgent || ''); }
   // penanda diagnosis kecil di dialog: mode apa yang terdeteksi
   function diag() {
     var m = isNative() ? 'APK' : (isWebView() ? 'WebView tanpa native' : 'Web');
-    return 'PDF ' + VERSION + ' · ' + m + (isNative() ? (typeof g.RTNativeSave === 'function' ? ' · simpan native OK' : ' · simpan native BELUM siap') : '');
+    return 'PDF ' + VERSION + ' · ' + m + (isNative() ? (g.RTNative ? ' · ' + String(g.RTNative.diag()).replace(/^RT-Native · /, '') : ' · native-core.js TIDAK termuat') : '');
   }
   function busy(msg) { if (g.Swal && Swal.fire) Swal.fire({ title: msg, footer: diag(), allowOutsideClick: false, showConfirmButton: false, didOpen: function () { Swal.showLoading(); } }); }
-  // tunggu native-shim siap (maks 3 dtk) agar tidak jatuh ke unduhan biasa di APK
+  // tunggu jembatan native (native-core.js) siap (maks 3 dtk) agar tidak jatuh ke unduhan biasa di APK
   function waitNative() {
     return new Promise(function (res) {
       var n = 0;
-      (function chk() { if (!isNative() || typeof g.RTNativeSave === 'function' || ++n > 120) res(); else setTimeout(chk, 100); })();
+      (function chk() { if (!isNative() || g.RTNative || ++n > 30) res(); else setTimeout(chk, 100); })();
     });
   }
   function closeBusy() { try { if (g.Swal && Swal.isVisible && Swal.isVisible()) Swal.close(); } catch (e) {} }
   function toastOk(msg) { if (g.Swal && Swal.fire) Swal.fire({ toast: true, position: 'top', icon: 'success', title: msg, showConfirmButton: false, timer: 3000 }); }
   function fail(msg, html) {
     if (!g.Swal) { alert('Gagal membuat PDF: ' + msg); return; }
-    var canPrint = isNative() && typeof g.RTNativePrint === 'function';
+    var canPrint = isNative() && !!g.RTNative;
     Swal.fire({ icon: 'error', title: 'Gagal membuat PDF', text: msg, footer: diag(), showDenyButton: canPrint,
-      confirmButtonText: 'Tutup', denyButtonText: 'Pakai dialog cetak' })
-      .then(function (r) { if (r.isDenied && canPrint) g.RTNativePrint(html); });
+      confirmButtonText: 'Tutup', denyButtonText: 'Pakai dialog cetak Android' })
+      .then(function (r) {
+        if (r.isDenied && canPrint) {
+          g.RTNative.call('printHtml', { html: html, name: titleOf(html) }).catch(function (e) { Swal.fire('Gagal mencetak', g.RTNative.errMsg(e), 'error'); });
+        }
+      });
   }
 
   function waitReady(d) {
@@ -164,7 +168,7 @@
     }
 
     return waitNative().then(function () {
-      if (isNative() && typeof g.RTNativeSave !== 'function') throw new Error('Jembatan penyimpanan Android belum terhubung. Pastikan APK memakai plugin NativeTools PATCH 3 atau lebih baru, lalu tutup paksa dan buka ulang aplikasi.');
+      if (isNative() && !g.RTNative) throw new Error('Modul native-core.js belum termuat. Pastikan file assets/native-core.js ikut ter-deploy, lalu buka ulang aplikasi.');
       if (!isNative() && isWebView()) throw new Error('Fungsi native APK tidak terdeteksi (Capacitor tidak aktif di halaman ini).');
     }).then(ensureLibs).then(function () {
       iframe = document.createElement('iframe');
@@ -200,9 +204,9 @@
       return chain.then(function () {
         var name = fileName(html);
         cleanup();
-        if (isNative() && typeof g.RTNativeSave === 'function') {
+        if (isNative() && g.RTNative) {
           closeBusy();
-          return g.RTNativeSave(pdf.output('blob'), name);
+          return g.RTNative.deliver(pdf.output('blob'), name, 'application/pdf');
         }
         pdf.save(name);
         closeBusy(); toastOk('PDF berhasil diunduh');
@@ -216,8 +220,8 @@
   function saveBlob(blob, name) {
     return waitNative().then(function () {
       if (isNative()) {
-        if (typeof g.RTNativeSave !== 'function') throw new Error('Jembatan penyimpanan Android belum terhubung. Pastikan APK memakai plugin NativeTools PATCH 3 atau lebih baru, lalu buka ulang aplikasi.');
-        return g.RTNativeSave(blob, name || 'dokumen-rt.pdf');
+        if (!g.RTNative) throw new Error('Modul native-core.js belum termuat. Buka ulang aplikasi lalu coba lagi.');
+        return g.RTNative.deliver(blob, name || 'dokumen-rt.pdf', (blob && blob.type) || 'application/pdf');
       }
       var url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href = url; a.download = name || 'dokumen-rt.pdf';
@@ -244,11 +248,13 @@
   }
 
   // available() selalu true: pustaka dimuat otomatis saat dibutuhkan
-  g.RTPdf = { render: render, saveBlob: saveBlob, available: function () { return true; }, libsReady: libsReady };
+  g.RTPdf = { render: render, saveBlob: saveBlob, makeFakeWindow: makeFakeWindow, available: function () { return true; }, libsReady: libsReady };
 
+  // window.open('') / ('about:blank') = pola cetak aplikasi -> SELALU jadi pembuatan PDF (web maupun APK),
+  // tidak pernah diteruskan ke browser. Alamat lain diteruskan seperti biasa.
   g.open = function (url, target, feat) {
     var u = (url == null) ? '' : String(url);
-    if (isNative() || (u && u !== 'about:blank')) return origOpen ? origOpen(url, target, feat) : null;
-    return makeFakeWindow();
+    if (!u || u === 'about:blank') return makeFakeWindow();
+    return origOpen ? origOpen(url, target, feat) : null;
   };
 })(window);
