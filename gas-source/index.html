@@ -137,6 +137,58 @@
 </style>
 
 <style>@media (display-mode: standalone){#rtPwaPortalCard{display:none!important}}</style>
+\n<style id="rt-index-teal3d-rev6">
+  /* REV 6 — public index visual refresh; behavior and action buttons remain untouched */
+  :root{--primary-color:#087f73;--success-color:#0e9f86;--bg-light:#edf4f8;--rt-teal:#087f73;--rt-deep:#045b55;--rt-mint:#d9f4ed;--rt-ink:#173b45;--rt-muted:#647b86;}
+  html{scroll-behavior:smooth}
+  body{background:radial-gradient(ellipse at 8% 8%,rgba(35,183,157,.10),transparent 32%),linear-gradient(180deg,#f5f9fc 0%,#edf4f8 55%,#f7fafc 100%);color:var(--rt-ink)}
+  .navbar-custom{background:linear-gradient(110deg,#045b55 0%,#087f73 58%,#10a58e 100%);border:0;box-shadow:0 8px 26px rgba(4,91,85,.18)!important}
+  .navbar-custom .navbar-brand,.navbar-custom .nav-link{color:#fff!important}
+  .navbar-custom .navbar-brand{letter-spacing:.01em}
+  .navbar-custom .nav-link{border-radius:999px;padding:.55rem .85rem;margin:.15rem .1rem;transition:background .2s ease,transform .2s ease}
+  .navbar-custom .nav-link:hover,.navbar-custom .nav-link.active{background:rgba(255,255,255,.16);color:#fff!important}
+  .hero-banner{position:relative;isolation:isolate;overflow:hidden;text-align:left!important;background:radial-gradient(circle at 78% 24%,rgba(93,230,200,.34),transparent 27%),linear-gradient(118deg,#045b55 0%,#087f73 58%,#12a990 100%);padding:clamp(2rem,5vw,4.2rem) clamp(1.4rem,4vw,3.4rem)!important;border:1px solid rgba(255,255,255,.2);border-radius:1.8rem;box-shadow:0 18px 38px rgba(4,91,85,.18)!important}
+  .hero-banner:before{content:"";position:absolute;z-index:-1;width:360px;height:360px;right:7%;top:-205px;border-radius:50%;background:rgba(190,255,237,.13);box-shadow:0 0 0 36px rgba(190,255,237,.06),0 0 0 78px rgba(190,255,237,.035)}
+  .hero-banner:after{content:"\f1ad";font-family:"Font Awesome 6 Free";font-weight:900;position:absolute;z-index:-1;right:7%;bottom:-35px;font-size:clamp(8rem,20vw,17rem);line-height:1;color:#b8f5e5;opacity:.18;text-shadow:8px 12px 0 rgba(0,45,42,.16),0 20px 35px rgba(0,0,0,.18);transform:rotate(-7deg)}
+  .hero-banner h1{max-width:760px;font-size:clamp(1.8rem,4vw,3.1rem);line-height:1.12;letter-spacing:-.035em;text-shadow:0 3px 12px rgba(0,0,0,.12)}
+  .hero-banner p{max-width:690px;color:rgba(255,255,255,.88)!important;line-height:1.65}
+  #heroLogoContainer{justify-content:flex-start!important}
+  #heroLogoImg{border:3px solid rgba(255,255,255,.9)!important;box-shadow:0 10px 24px rgba(0,0,0,.18)!important}
+  .rt-pwa-card{border:1px solid rgba(8,127,115,.12);border-radius:1.35rem;background:linear-gradient(145deg,#fff,#f0faf7);box-shadow:0 10px 28px rgba(21,73,83,.08)}
+  .card-rounded{border:1px solid rgba(8,127,115,.10)!important;border-radius:1.35rem!important;background:linear-gradient(145deg,#fff 0%,#fbfdff 100%);box-shadow:0 8px 24px rgba(27,67,80,.07)!important;overflow:hidden}
+  .card-rounded:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(8,127,115,.12)!important}
+  .card-header-rounded{border-bottom:1px solid rgba(8,127,115,.08)!important}
+  .card-rounded>.card-header.bg-white,.card-rounded .card-header.bg-white{background:linear-gradient(100deg,#fff,#f1faf7)!important}
+  .card-rounded .card-header h5{color:#17464a!important}
+  .card-rounded .card-header h5 i{filter:drop-shadow(0 3px 2px rgba(8,80,75,.16));}
+  .card-rounded .card-body{color:#294b55}
+  .card-dark-theme{background:radial-gradient(circle at 88% 8%,rgba(76,218,184,.22),transparent 30%),linear-gradient(145deg,#075b55,#087f73 72%,#0b9a83);color:#fff;border:0;box-shadow:0 14px 28px rgba(4,91,85,.18)}
+  .card-dark-theme .card-title,.card-dark-theme p,.card-dark-theme .text-muted{color:#fff!important}
+  .section-header-title{border-left:5px solid #10a58e;padding:.35rem 0 .35rem 1rem;border-radius:4px 0 0 4px}
+  .section-header-title h4{color:#17464a!important;letter-spacing:-.02em}
+  .section-header-title p{color:#6a8189!important}
+  .section-header-title h4:after{content:"";display:block;width:54px;height:3px;margin-top:8px;border-radius:99px;background:linear-gradient(90deg,#087f73,#8be0cb)}
+  .card-rounded .bg-light,.rt-pwa-card .bg-light{background:linear-gradient(145deg,#f3fbf9,#e7f4f2)!important;border-color:rgba(8,127,115,.12)!important}
+  .card-rounded .border-start{border-radius:0 12px 12px 0}
+  .table{--bs-table-hover-bg:#eef9f6;color:#31515a}
+  .table thead th{background:#e8f6f2!important;color:#245b5b;border-bottom-color:#d4eae4;white-space:nowrap}
+  .table tbody tr{border-color:#e8f0f2}
+  .pub-umkm-img,.pub-security-img{border-radius:14px;background:linear-gradient(145deg,#eef9f6,#f7fafc)}
+  .public-announcement-preview:hover{background:#edf9f6!important;transform:translateY(-1px)}
+  .public-announcement-preview:focus-visible{outline-color:#087f73}
+  .mbb{background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-top:1px solid rgba(8,127,115,.12);box-shadow:0 -8px 24px rgba(22,64,74,.08)}
+  .mbb-item.active{color:#087f73;background:linear-gradient(145deg,#dff6ef,#edf9f6)}
+  .modal-content{border-radius:1.25rem;overflow:hidden;border:1px solid rgba(8,127,115,.12)!important;box-shadow:0 20px 50px rgba(16,54,64,.18)!important}
+  .modal-header.bg-primary,.modal-header.bg-success{background:linear-gradient(110deg,#05645c,#0b9b83)!important}
+  .modal-header.bg-warning{background:linear-gradient(110deg,#e8b94d,#f6d887)!important}
+  .modal-header.bg-danger{background:linear-gradient(110deg,#087f73,#0b9b83)!important}
+  .form-control,.form-select,.input-group-text{border-color:#d9e9e7}
+  .form-control:focus,.form-select:focus{border-color:#35b9a0;box-shadow:0 0 0 .2rem rgba(8,127,115,.12)}
+  .badge.bg-light{background:#e9f7f3!important;color:#39716d!important;border-color:#d4ebe4!important}
+  @media(max-width:991.98px){.hero-banner{border-radius:0 0 1.5rem 1.5rem;margin-left:-.25rem;margin-right:-.25rem}.hero-banner:after{right:-2%;opacity:.12}.navbar-custom .container{padding-top:.2rem;padding-bottom:.2rem}}
+  @media(max-width:575.98px){#publicHome{padding-top:1rem!important}.hero-banner{padding:1.8rem 1.25rem!important;margin-bottom:1.25rem}.hero-banner h1{font-size:1.8rem}.hero-banner p{font-size:.95rem!important}.hero-banner:after{font-size:8rem;right:-6%;bottom:-15px}.card-rounded .card-body{padding:1rem!important}.section-header-title h4{font-size:1.2rem}}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card-rounded,.public-announcement-preview{transition:none!important}}
+</style>\n
 </head>
 <body>
   <style>@keyframes rtSplashFadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}#rtInstallSplash button{transition:transform .18s ease,box-shadow .18s ease}#rtInstallSplash button:active{transform:scale(.98)}</style>

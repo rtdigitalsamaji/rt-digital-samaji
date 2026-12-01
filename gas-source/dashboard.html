@@ -27,11 +27,11 @@
       .login-card { border: none; border-radius: 16px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.05); width: 100%; max-width: 420px; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); }
 
       /* Sidebar */
-      .sidebar { --sb-bg:#1b2b52; --sb-text:#c9d4ee; --sb-text-strong:#ffffff; --sb-muted:#8c9bc0; --sb-hover:rgba(255,255,255,0.07); --sb-active-bg:#2f4a85; --sb-active-text:#ffffff; --sb-active-icon:#9fc0ff; --sb-border:rgba(255,255,255,0.09); --sb-input-bg:rgba(255,255,255,0.08); --sb-tile-bg:#ffffff; --sb-seg-bg:rgba(255,255,255,0.08); --sb-seg-active:#ffffff; --sb-seg-active-text:#1b2b52;
+      .sidebar { --sb-bg:linear-gradient(180deg,#07594f 0%,#087f73 58%,#064e48 100%); --sb-text:#d7f5ef; --sb-text-strong:#ffffff; --sb-muted:#a6d8ce; --sb-hover:rgba(24,190,151,0.24); --sb-active-bg:linear-gradient(135deg,#16a88f,#087f73); --sb-active-text:#ffffff; --sb-active-icon:#ffffff; --sb-border:rgba(255,255,255,0.15); --sb-input-bg:rgba(255,255,255,0.12); --sb-tile-bg:#ffffff; --sb-seg-bg:rgba(255,255,255,0.10); --sb-seg-active:#ffffff; --sb-seg-active-text:#07594f;
         width: var(--sidebar-width); height: 100vh; position: fixed; top: 0; left: 0; background: var(--sb-bg); z-index: 1000; transition: all 0.3s ease; display: flex; flex-direction: column; border-right: 1px solid transparent; }
       .sidebar[data-sb-theme="light"] { --sb-bg:#ffffff; --sb-text:#475467; --sb-text-strong:#101828; --sb-muted:#98a2b3; --sb-hover:#f5f7fb; --sb-active-bg:#eef3ff; --sb-active-text:#2f5bea; --sb-active-icon:#2f5bea; --sb-border:#eaecf0; --sb-input-bg:#f2f4f7; --sb-tile-bg:#eef3ff; --sb-seg-bg:#f2f4f7; --sb-seg-active:#ffffff; --sb-seg-active-text:#101828; border-right-color: #eaecf0; box-shadow: 2px 0 12px rgba(16,24,40,0.04); }
       .sb-brand { display: flex; align-items: center; gap: 10px; padding: 1.1rem 1.1rem 0.75rem; }
-      .sb-logo-tile { width: 38px; height: 38px; flex-shrink: 0; border-radius: 10px; background: var(--sb-tile-bg); display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 4px; }
+      .sb-logo-tile { width: 46px; height: 46px; flex-shrink: 0; border-radius: 50%; background:#ffffff; border:2px solid #172b2a; box-shadow:0 3px 0 rgba(0,0,0,.18),0 5px 10px rgba(0,0,0,.22); display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 4px; }
       .sb-logo-tile img { width: 100%; height: 100%; object-fit: contain; display: none; }
       .sb-logo-tile .fa-city { color: #2f5bea; font-size: 1.05rem; }
       #sidebarBrandTitle { color: var(--sb-text-strong); font-weight: 700; font-size: 1.02rem; line-height: 1.2; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -372,7 +372,7 @@
       <header class="main-header">
         <div class="d-flex align-items-center gap-3">
           
-          <img id="headerLogoImg" src="" alt="Logo RT Digital" onerror="this.style.display='none';var f=document.getElementById('headerLogoFallback');if(f)f.style.display='flex';" style="width:46px;height:46px;object-fit:contain;border-radius:10px;display:none"><span id="headerLogoFallback" style="width:46px;height:46px;border-radius:10px;background:#eaf2ff;color:#0d6efd;display:flex;align-items:center;justify-content:center;font-size:1.35rem"><i class="fa-solid fa-house-chimney"></i></span><h5 class="fw-bold mb-0 text-dark" id="headerTitle">RT Digital</h5>
+          <img id="headerLogoImg" src="" alt="Logo RT Digital" onerror="this.style.display='none';var f=document.getElementById('headerLogoFallback');if(f)f.style.display='flex';" style="width:48px;height:48px;object-fit:contain;border-radius:50%;display:none;background:#fff;border:2px solid #172b2a;box-shadow:0 3px 0 rgba(0,0,0,.18),0 5px 10px rgba(0,0,0,.18);padding:4px"><span id="headerLogoFallback" style="width:48px;height:48px;border-radius:50%;background:#fff;color:#087f73;border:2px solid #172b2a;box-shadow:0 3px 0 rgba(0,0,0,.18),0 5px 10px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;font-size:1.35rem"><i class="fa-solid fa-house-chimney"></i></span><h5 class="fw-bold mb-0 text-dark" id="headerTitle">RT Digital</h5>
         </div>
         <div class="d-flex align-items-center gap-2">
           <div id="notifBellContainer">
@@ -8865,10 +8865,10 @@
 
   .rt-menu-search-wrap{margin:-10px 0 18px;} .rt-menu-search{position:relative;} .rt-menu-search>i{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#6b7c93;z-index:2;}.rt-menu-search input{border:1px solid #dce6f3;border-radius:14px;padding:12px 14px 12px 42px;background:#fff;box-shadow:0 4px 14px rgba(15,50,100,.05);}
   .rt-menu-brand-header{background:linear-gradient(135deg,#0754a6 0%,#0d6efd 60%,#28a5dc 100%)!important;border-radius:20px!important;padding:17px!important;}.rt-menu-brand-logo,.rt-menu-brand-fallback{width:48px!important;height:48px!important;flex-basis:48px!important;}.rt-menu-greeting{font-size:1rem!important;}.rt-menu-tagline{font-size:.8rem!important;}
-  .rt-shortcut-btn{min-height:88px!important;border:0!important;border-radius:16px!important;box-shadow:0 3px 12px rgba(20,45,85,.07)!important;background:#fff!important;gap:7px!important;font-size:.74rem!important;}.rt-shortcut-btn i{width:48px!important;height:48px!important;border:0!important;border-radius:16px!important;font-size:1.25rem!important;box-shadow:none!important;background:var(--shortcut-bg,#eff6ff)!important;}.rt-shortcut-btn span{line-height:1.25;min-height:2.4em;display:flex!important;align-items:center;justify-content:center;}
+  .rt-shortcut-btn{min-height:88px!important;border:0!important;border-radius:16px!important;box-shadow:0 3px 12px rgba(20,45,85,.07)!important;background:#fff!important;gap:7px!important;font-size:.74rem!important;}.rt-shortcut-btn i{width:48px!important;height:48px!important;border:0!important;border-radius:16px!important;font-size:1.25rem!important;box-shadow:none!important;background:var(--shortcut-bg,#eff6ff)!important;}.rt-shortcut-btn .rt-shortcut-3d-icon{width:64px;height:64px;object-fit:contain;display:block;filter:drop-shadow(0 4px 3px rgba(5,65,59,.16));margin:-6px 0 -3px;}.rt-shortcut-btn span{line-height:1.25;min-height:2.4em;display:flex!important;align-items:center;justify-content:center;}
   .rt-role-card .kas-summary-card{min-height:0!important;height:auto!important;padding:13px 15px!important;gap:5px!important;border-radius:17px!important;}.rt-role-card .kas-summary-card .value{font-size:1.35rem!important;}.rt-role-card .kas-summary-card .label{font-size:.68rem!important;letter-spacing:.02em;}.rt-role-card .kas-summary-card .kas-sub{font-size:.76rem!important;margin-top:3px!important;}.rt-role-card .rt-warga-card #rtWargaNominal{font-size:1.15rem!important;}.rt-role-card .rt-warga-card #rtWargaBulan{font-size:.95rem!important;}
   .rt-pull-refresh-hint{position:fixed;top:12px;left:50%;transform:translate(-50%,-8px);z-index:3000;background:#0d6efd;color:#fff;border-radius:999px;padding:8px 16px;font-size:.78rem;font-weight:700;box-shadow:0 6px 18px rgba(13,110,253,.22);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;}.rt-pull-refresh-hint.show{opacity:1;transform:translate(-50%,0);}.rt-announcement-card{cursor:pointer;}.rt-announcement-card:focus-visible{outline:2px solid #0d6efd;outline-offset:3px;}.rt-announcement-card .rt-article-body{white-space:pre-wrap;overflow-wrap:anywhere;}.rt-article-card{cursor:pointer;}.rt-article-card .rt-article-actions,.rt-article-card button,.rt-article-card a{cursor:pointer;}
-  @media(max-width:767.98px){.rt-shortcut-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;}.rt-shortcut-btn{min-height:80px!important;padding:9px 3px!important;font-size:.67rem!important;}.rt-shortcut-btn i{width:42px!important;height:42px!important;font-size:1.1rem!important;}.rt-menu-brand-header{padding:14px!important;}}
+  @media(max-width:767.98px){.rt-shortcut-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;}.rt-shortcut-btn{min-height:80px!important;padding:9px 3px!important;font-size:.67rem!important;}.rt-shortcut-btn i{width:42px!important;height:42px!important;font-size:1.1rem!important;}.rt-shortcut-btn .rt-shortcut-3d-icon{width:56px;height:56px;}.rt-menu-brand-header{padding:14px!important;}}
 </style>
 <script id="rtDigitalImprovementPatch">
 (function(){
@@ -9025,7 +9025,7 @@
       var pair=colorByIcon[iconName]||['#2563eb','#eff6ff'];
       var btn=document.createElement('button');btn.type='button';btn.className='rt-shortcut-btn w-100 p-3 h-100 border-0';
       btn.style.setProperty('--shortcut-color',pair[0]);btn.style.setProperty('--shortcut-bg',pair[1]);btn.style.setProperty('--shortcut-border',pair[0]+'24');
-      btn.innerHTML='<i class="fa-solid '+iconName+'" aria-hidden="true"></i><span>'+esc(label)+'</span>';
+      var iconAssetByLabel={'Semua Menu':'all-menu','Akun Saya':'account','Dashboard':'dashboard','Data Warga':'residents','Arus Kas':'cashflow','Rekap Iuran':'dues','Iuran Saya':'dues','Verifikasi Pembayaran':'verification','Aset & Inventaris':'inventory','Layanan Warga':'resident-services','Kegiatan Lingkungan':'environment','Agenda & Pengumuman':'agenda','Daftar UMKM':'umkm','Security On Duty':'security','Data User & Audit':'users-audit','Pengaturan':'settings','Pengaturan Data':'settings'};var assetName=iconAssetByLabel[label]||'all-menu';btn.innerHTML='<img class="rt-shortcut-3d-icon" src="https://rt-digital-samaji.dev/assets/3d-icons/'+assetName+'.png" alt="" aria-hidden="true"><span>'+esc(label)+'</span>';
       btn.addEventListener('click',action);item.appendChild(btn);grid.appendChild(item);
     }
     var portal=document.createElement('div');portal.className='col-6 col-md-4';
@@ -9075,16 +9075,11 @@
         if(card)card.style.background=isOff?'linear-gradient(135deg,#0d6efd,#0b5ed7)':allDone?'linear-gradient(135deg,#198754,#157347)':anyCheckin?'linear-gradient(135deg,#f0ad00,#d69e00)':'linear-gradient(135deg,#dc3545,#b02a37)';
         el.innerHTML=arr.map(function(x){
           var off=String(x.shift_code||'').toUpperCase()==='O';
-          var state=off?'Libur':x.sudah_checkout?'Sudah checkout':x.sudah_checkin?'Sudah check-in':'Belum check-in';
-          return '<div class="d-flex align-items-center justify-content-between gap-2 flex-wrap"><span>Shift '+esc(x.shift_code||'-')+' · '+esc(x.jam_mulai||'')+(x.jam_mulai&&x.jam_selesai?'–':'')+esc(x.jam_selesai||'')+'</span><span class="badge bg-light text-dark">'+state+'</span></div>';
+          var state=off?'Libur':x.sudah_checkout?'Selesai check-out':x.sudah_checkin?'Sudah check-in':'Belum check-in';
+          var actionsHtml=off?'':('<span class="rt-security-inline-actions"><button type="button" class="btn btn-light btn-sm fw-semibold" onclick="openSecurityAbsenModal(\'checkin\',\''+esc(x.id_jadwal)+'\')" '+(x.sudah_checkin?'disabled':'')+'>Check-in</button><button type="button" class="btn btn-outline-light btn-sm fw-semibold" onclick="openSecurityAbsenModal(\'checkout\',\''+esc(x.id_jadwal)+'\')" '+(!x.sudah_checkin||x.sudah_checkout?'disabled':'')+'>Check-out</button></span>');
+          return '<div class="rt-security-inline-row"><span class="rt-security-note">Shift '+esc(x.shift_code||'-')+' · '+esc(x.jam_mulai||'')+(x.jam_mulai&&x.jam_selesai?'–':'')+esc(x.jam_selesai||'')+' · '+state+'</span>'+actionsHtml+'</div>';
         }).join('');
-        if(actions){
-          actions.innerHTML=arr.map(function(x){
-            var off=String(x.shift_code||'').toUpperCase()==='O';
-            if(off)return '';
-            return '<button type="button" class="btn btn-light btn-sm fw-semibold" style="height:38px;min-width:108px;padding:7px 12px;font-size:.84rem" onclick="openSecurityAbsenModal(\'checkin\',\''+esc(x.id_jadwal)+'\')" '+(x.sudah_checkin?'disabled':'')+'>Check-in</button><button type="button" class="btn btn-outline-light btn-sm fw-semibold" style="height:38px;min-width:108px;padding:7px 12px;font-size:.84rem" onclick="openSecurityAbsenModal(\'checkout\',\''+esc(x.id_jadwal)+'\')" '+(!x.sudah_checkin||x.sudah_checkout?'disabled':'')+'>Check-out</button>';
-          }).join('');
-        }
+        if(actions)actions.innerHTML='';
       }).catch(function(){var el=byId('rtSecurityStatus');if(el)el.textContent='Jadwal belum dapat dimuat';});
     }else{
     c.innerHTML='<div class="kas-summary-card saldo"><span class="label" style="font-weight:700;font-size:1.3rem;"><i class="fa-solid fa-scale-balanced me-1"></i> Saldo Terkini</span><span class="value" id="rtSaldoTerkini" style="font-size:2.3rem;font-weight:700;">Memuat saldo...</span><span class="kas-sub" style="font-size:1.05rem;font-weight:600;"><span>Cash <b id="rtSaldoCash">-</b></span><span>Bank <b id="rtSaldoBank">-</b></span></span></div>';
@@ -9299,4 +9294,20 @@
 </body>
 </html>
 
-<style>@media(max-width:767.98px){#kegiatanLingkunganTabs,#securityTabs{display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;gap:6px;-webkit-overflow-scrolling:touch}#kegiatanLingkunganTabs .nav-item,#securityTabs .nav-item{flex:0 0 auto}#kegiatanLingkunganTabs .nav-link,#securityTabs .nav-link{white-space:nowrap;font-size:.82rem;padding:.55rem .75rem}}</style>
+<style>@media(max-width:767.98px){#kegiatanLingkunganTabs,#securityTabs{display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;gap:6px;-webkit-overflow-scrolling:touch}#kegiatanLingkunganTabs .nav-item,#securityTabs .nav-item{flex:0 0 auto}#kegiatanLingkunganTabs .nav-link,#securityTabs .nav-link{white-space:nowrap;font-size:.82rem;padding:.55rem .75rem}}
+  /* REV7 corrections: stable inline action rows and branded teal sidebar */
+  .rt-warga-card .rt-iuran-payrow{margin-top:5px!important;padding-top:0!important;flex-wrap:nowrap!important;min-width:0;}
+  .rt-warga-card .rt-iuran-payrow>div,.rt-pay-inline{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;flex-wrap:nowrap!important;min-width:0;}
+  .rt-pay-note{display:block;flex:1 1 auto;min-width:0;font-size:.76rem;font-weight:650;line-height:1.2;white-space:normal;}
+  .rt-pay-action{display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;}
+  .rt-warga-card .rt-iuran-payrow .btn{min-width:98px!important;width:auto!important;height:34px!important;padding:5px 10px!important;font-size:.78rem!important;white-space:nowrap;}
+  .rt-security-card #rtSecurityStatus{display:flex;flex-direction:column;gap:7px;width:100%;}
+  .rt-security-inline-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;}
+  .rt-security-note{font-size:.76rem;line-height:1.2;flex:1 1 auto;min-width:0;}
+  .rt-security-inline-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto;}
+  .rt-security-inline-actions .btn{width:auto!important;min-width:72px!important;height:32px!important;padding:4px 8px!important;font-size:.72rem!important;white-space:nowrap;}
+  .rt-security-card .rt-iuran-payrow{display:none!important;}
+  .sb-logo-tile{border-radius:50%!important;background:#fff!important;border:2px solid #172b2a!important;box-shadow:0 3px 0 rgba(0,0,0,.18),0 5px 10px rgba(0,0,0,.22)!important;}
+  .sb-logo-tile img{border-radius:50%;padding:3px;}
+  @media(max-width:420px){.rt-pay-note{font-size:.69rem}.rt-warga-card .rt-iuran-payrow .btn{min-width:88px!important;padding:5px 8px!important;font-size:.72rem!important}.rt-security-inline-note{font-size:.68rem}.rt-security-inline-actions .btn{min-width:62px!important;font-size:.67rem!important;padding:4px 6px!important;}}
+  </style>
