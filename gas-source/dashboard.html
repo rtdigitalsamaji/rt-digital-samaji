@@ -4,7 +4,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#087f73">
+    <meta name="theme-color" content="#0d6efd">
     <title>Sistem Informasi & Keuangan RT Digital</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -27,11 +27,11 @@
       .login-card { border: none; border-radius: 16px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.05); width: 100%; max-width: 420px; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); }
 
       /* Sidebar */
-      .sidebar { --sb-bg:linear-gradient(180deg,#07594f 0%,#087f73 58%,#064e48 100%); --sb-text:#d7f5ef; --sb-text-strong:#ffffff; --sb-muted:#a6d8ce; --sb-hover:rgba(24,190,151,0.24); --sb-active-bg:linear-gradient(135deg,#16a88f,#087f73); --sb-active-text:#ffffff; --sb-active-icon:#ffffff; --sb-border:rgba(255,255,255,0.15); --sb-input-bg:rgba(255,255,255,0.12); --sb-tile-bg:#ffffff; --sb-seg-bg:rgba(255,255,255,0.10); --sb-seg-active:#ffffff; --sb-seg-active-text:#07594f;
+      .sidebar { --sb-bg:#1b2b52; --sb-text:#c9d4ee; --sb-text-strong:#ffffff; --sb-muted:#8c9bc0; --sb-hover:rgba(255,255,255,0.07); --sb-active-bg:#2f4a85; --sb-active-text:#ffffff; --sb-active-icon:#9fc0ff; --sb-border:rgba(255,255,255,0.09); --sb-input-bg:rgba(255,255,255,0.08); --sb-tile-bg:#ffffff; --sb-seg-bg:rgba(255,255,255,0.08); --sb-seg-active:#ffffff; --sb-seg-active-text:#1b2b52;
         width: var(--sidebar-width); height: 100vh; position: fixed; top: 0; left: 0; background: var(--sb-bg); z-index: 1000; transition: all 0.3s ease; display: flex; flex-direction: column; border-right: 1px solid transparent; }
       .sidebar[data-sb-theme="light"] { --sb-bg:#ffffff; --sb-text:#475467; --sb-text-strong:#101828; --sb-muted:#98a2b3; --sb-hover:#f5f7fb; --sb-active-bg:#eef3ff; --sb-active-text:#2f5bea; --sb-active-icon:#2f5bea; --sb-border:#eaecf0; --sb-input-bg:#f2f4f7; --sb-tile-bg:#eef3ff; --sb-seg-bg:#f2f4f7; --sb-seg-active:#ffffff; --sb-seg-active-text:#101828; border-right-color: #eaecf0; box-shadow: 2px 0 12px rgba(16,24,40,0.04); }
       .sb-brand { display: flex; align-items: center; gap: 10px; padding: 1.1rem 1.1rem 0.75rem; }
-      .sb-logo-tile { width: 46px; height: 46px; flex-shrink: 0; border-radius: 50%; background:#ffffff; border:2px solid #172b2a; box-shadow:0 3px 0 rgba(0,0,0,.18),0 5px 10px rgba(0,0,0,.22); display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 4px; }
+      .sb-logo-tile { width: 38px; height: 38px; flex-shrink: 0; border-radius: 10px; background: var(--sb-tile-bg); display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 4px; }
       .sb-logo-tile img { width: 100%; height: 100%; object-fit: contain; display: none; }
       .sb-logo-tile .fa-city { color: #2f5bea; font-size: 1.05rem; }
       #sidebarBrandTitle { color: var(--sb-text-strong); font-weight: 700; font-size: 1.02rem; line-height: 1.2; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -219,8 +219,6 @@
         #securityJadwalDesktopWrap{display:none!important;}
       }
 
-
-
     </style>
     <script>
       window.addEventListener('error', function(e) {
@@ -372,7 +370,7 @@
       <header class="main-header">
         <div class="d-flex align-items-center gap-3">
           
-          <img id="headerLogoImg" src="" alt="Logo RT Digital" onerror="this.style.display='none';var f=document.getElementById('headerLogoFallback');if(f)f.style.display='flex';" style="width:48px;height:48px;object-fit:contain;border-radius:50%;display:none;background:#fff;border:2px solid #172b2a;box-shadow:0 3px 0 rgba(0,0,0,.18),0 5px 10px rgba(0,0,0,.18);padding:4px"><span id="headerLogoFallback" style="width:48px;height:48px;border-radius:50%;background:#fff;color:#087f73;border:2px solid #172b2a;box-shadow:0 3px 0 rgba(0,0,0,.18),0 5px 10px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;font-size:1.35rem"><i class="fa-solid fa-house-chimney"></i></span><h5 class="fw-bold mb-0 text-dark" id="headerTitle">RT Digital</h5>
+          <img id="headerLogoImg" src="" alt="Logo RT Digital" onerror="this.style.display='none';var f=document.getElementById('headerLogoFallback');if(f)f.style.display='flex';" style="width:46px;height:46px;object-fit:contain;border-radius:10px;display:none"><span id="headerLogoFallback" style="width:46px;height:46px;border-radius:10px;background:#eaf2ff;color:#0d6efd;display:flex;align-items:center;justify-content:center;font-size:1.35rem"><i class="fa-solid fa-house-chimney"></i></span><h5 class="fw-bold mb-0 text-dark" id="headerTitle">RT Digital</h5>
         </div>
         <div class="d-flex align-items-center gap-2">
           <div id="notifBellContainer">
@@ -413,14 +411,14 @@
         <div class="mb-4"></div>
         <div id="menuUtamaRoleCard" class="mb-4"></div>
         <div class="row g-3" id="menuUtamaShortcuts">
-          <div class="col-6 col-md-4"><button class="btn btn-light border shadow-sm w-100 p-3 h-100" onclick="showPage('dashboard')"><i class="fa-solid fa-house fa-lg d-block mb-2 text-primary"></i>Portal Informasi</button></div>
-          <div class="col-6 col-md-4"><button class="btn btn-light border shadow-sm w-100 p-3 h-100" onclick="showPage('arus-kas')"><i class="fa-solid fa-wallet fa-lg d-block mb-2 text-success"></i>Keuangan</button></div>
-          <div class="col-6 col-md-4"><button class="btn btn-light border shadow-sm w-100 p-3 h-100" onclick="showPage('agenda-pengumuman')"><i class="fa-solid fa-calendar-days fa-lg d-block mb-2 text-info"></i>Agenda</button></div>
-          <div class="col-6 col-md-4"><button class="btn btn-light border shadow-sm w-100 p-3 h-100" onclick="showPage('umkm')"><i class="fa-solid fa-store fa-lg d-block mb-2 text-warning"></i>UMKM</button></div>
-          <div class="col-6 col-md-4" id="menuShortcutIuran"><button class="btn btn-light border shadow-sm w-100 p-3 h-100" onclick="showPage('ceklist-iuran')"><i class="fa-solid fa-receipt fa-lg d-block mb-2 text-primary"></i>Rekap Iuran</button></div>
-          <div class="col-6 col-md-4 d-none" id="menuShortcutJadwal"><button class="btn btn-light border shadow-sm w-100 p-3 h-100" onclick="showPage('security')"><i class="fa-solid fa-shield-halved fa-lg d-block mb-2 text-success"></i>Jadwal Jaga</button></div>
-          <div class="col-6 col-md-4"><button class="btn btn-light border shadow-sm w-100 p-3 h-100" onclick="showPage('layanan-warga')"><i class="fa-solid fa-handshake-angle fa-lg d-block mb-2 text-info"></i>Layanan Warga</button></div>
-          <div class="col-6 col-md-4"><button class="btn btn-light border shadow-sm w-100 p-3 h-100" onclick="showPage('warga')"><i class="fa-solid fa-users fa-lg d-block mb-2 text-secondary"></i>Data Warga</button></div>
+          <div class="col-6 col-md-4"><button class="btn btn-light border-0 shadow-sm w-100 p-3 h-100" onclick="showPage('dashboard')"><i class="fa-solid fa-house fa-lg d-block mb-2 text-primary"></i>Portal Informasi</button></div>
+          <div class="col-6 col-md-4"><button class="btn btn-light border-0 shadow-sm w-100 p-3 h-100" onclick="showPage('arus-kas')"><i class="fa-solid fa-wallet fa-lg d-block mb-2 text-success"></i>Keuangan</button></div>
+          <div class="col-6 col-md-4"><button class="btn btn-light border-0 shadow-sm w-100 p-3 h-100" onclick="showPage('agenda-pengumuman')"><i class="fa-solid fa-calendar-days fa-lg d-block mb-2 text-info"></i>Agenda</button></div>
+          <div class="col-6 col-md-4"><button class="btn btn-light border-0 shadow-sm w-100 p-3 h-100" onclick="showPage('umkm')"><i class="fa-solid fa-store fa-lg d-block mb-2 text-warning"></i>UMKM</button></div>
+          <div class="col-6 col-md-4" id="menuShortcutIuran"><button class="btn btn-light border-0 shadow-sm w-100 p-3 h-100" onclick="showPage('ceklist-iuran')"><i class="fa-solid fa-receipt fa-lg d-block mb-2 text-primary"></i>Rekap Iuran</button></div>
+          <div class="col-6 col-md-4 d-none" id="menuShortcutJadwal"><button class="btn btn-light border-0 shadow-sm w-100 p-3 h-100" onclick="showPage('security')"><i class="fa-solid fa-shield-halved fa-lg d-block mb-2 text-success"></i>Jadwal Jaga</button></div>
+          <div class="col-6 col-md-4"><button class="btn btn-light border-0 shadow-sm w-100 p-3 h-100" onclick="showPage('layanan-warga')"><i class="fa-solid fa-handshake-angle fa-lg d-block mb-2 text-info"></i>Layanan Warga</button></div>
+          <div class="col-6 col-md-4"><button class="btn btn-light border-0 shadow-sm w-100 p-3 h-100" onclick="showPage('warga')"><i class="fa-solid fa-users fa-lg d-block mb-2 text-secondary"></i>Data Warga</button></div>
         </div>
       </div>
 
@@ -2872,7 +2870,7 @@
         b.classList.toggle('mbb-hide', (key === 'ceklist-iuran' && role === 'Security') || (!!el && el.style.display === 'none'));
       });
       var iuranBtn=bar.querySelector('[data-mbb="ceklist-iuran"]');if(iuranBtn&&Auth.getRole()==='Security'){iuranBtn.setAttribute('data-mbb','security');iuranBtn.onclick=function(){mbbGo('security');};var il=iuranBtn.querySelector('span');if(il)il.textContent='Jadwal Jaga';var ii=iuranBtn.querySelector('i');if(ii)ii.className='fa-solid fa-shield-halved';iuranBtn.classList.remove('mbb-hide');}
-      else if(iuranBtn&&Auth.getRole()!=='Security'){iuranBtn.setAttribute('data-mbb','ceklist-iuran');iuranBtn.onclick=function(){mbbGo('ceklist-iuran');};var il2=iuranBtn.querySelector('span');if(il2)il2.textContent=Auth.getRole()==='Warga'?'Iuran Saya':'Rekap Iuran';var ii2=iuranBtn.querySelector('i');if(ii2)ii2.className='fa-solid fa-receipt';}
+      else if(iuranBtn&&Auth.getRole()!=='Security'){iuranBtn.setAttribute('data-mbb','ceklist-iuran');iuranBtn.onclick=function(){mbbGo('ceklist-iuran');};var il2=iuranBtn.querySelector('span');if(il2)il2.textContent=Auth.getRole()==='Warga'?'Iuran Saya':'Rekap Iuran';var ii2=iuranBtn.querySelector('i');if(ii2)ii2.className='fa-solid fa-file-invoice-dollar';}
     };
     (function initSidebarUI() {
       function run() {
@@ -4573,7 +4571,7 @@
       _broadcastSent[id]=true;window.open('https://wa.me/'+formatWaLinkNumber(w.hp)+'?text='+encodeURIComponent(msg),'_blank');renderIuranBroadcastRecipients();
     };
 
-    window.renderMenuUtamaRoleCard=function(){var c=document.getElementById('menuUtamaRoleCard');if(!c)return;var role=Auth.getRole(),user=Auth.getUser()||{},name=user.fullname||user.username||'Warga';var iuran=document.getElementById('menuShortcutIuran'),jadwal=document.getElementById('menuShortcutJadwal');if(iuran){iuran.classList.toggle('d-none',role==='Security');var ib=iuran.querySelector('button');if(ib)ib.innerHTML='<i class="fa-solid fa-receipt fa-lg d-block mb-2 text-primary"></i>'+(role==='Warga'?'Iuran Saya':'Rekap Iuran');}if(jadwal)jadwal.classList.toggle('d-none',role!=='Security');if(role==='Security'){c.innerHTML='<div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-muted">Jadwal Security Hari Ini</div><h5 class="fw-bold mb-1">'+new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</h5><div id="menuSecurityStatus" class="text-muted small">Memuat jadwal dan status absensi...</div></div></div>';gasRun('getSecuritySelfStatus',Auth.getToken()).then(function(r){var e=document.getElementById('menuSecurityStatus');if(!e)return;var a=r&&r.data||[];e.innerHTML=a.length?a.map(function(x){return '<div class="border-top pt-2 mt-2"><b>Shift '+escapeHTML(x.shift_code||'-')+'</b> · '+escapeHTML(x.jam_mulai||'')+'–'+escapeHTML(x.jam_selesai||'')+'<div class="mt-1">'+(x.sudah_checkout?'Selesai':x.sudah_checkin?'Sudah check-in':'Belum check-in')+'</div><button class="btn btn-sm btn-success mt-2" onclick="openSecurityAbsenModal(\'checkin\',\''+escapeHTML(x.id_jadwal)+'\')" '+(x.sudah_checkin?'disabled':'')+'>Check-in</button> <button class="btn btn-sm btn-outline-primary mt-2" onclick="openSecurityAbsenModal(\'checkout\',\''+escapeHTML(x.id_jadwal)+'\')" '+(!x.sudah_checkin||x.sudah_checkout?'disabled':'')+'>Check-out</button></div>';}).join(''):'Tidak ada jadwal jaga hari ini.';}).catch(function(){var e=document.getElementById('menuSecurityStatus');if(e)e.textContent='Jadwal belum dapat dimuat.';});}else if(role==='Warga'){c.innerHTML='<div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-muted">Iuran Bulan Berjalan</div><h5 class="fw-bold mb-1">'+name+'</h5><div id="menuWargaIuranStatus" class="text-muted small">Memuat status pembayaran...</div></div></div>';var y=new Date().getFullYear(),m=new Date().getMonth(),keys=_paymentMonthKeys;gasRun('getCeklistIuranData',Auth.getToken(),String(y)).then(function(r){var row=(r&&r.data||[]).find(function(x){return String(x.id_warga)===String(Auth.getIdWarga());}),key=keys[m],paid=row&&row[key],pending=row&&row[key+'_pending'],e=document.getElementById('menuWargaIuranStatus');if(!e)return;var mn=_paymentMonthNames[m];e.innerHTML='<div class="fs-5 fw-bold">'+mn+' '+y+'</div><div class="fw-bold text-primary" id="menuWargaIuranNominal">Memuat nominal...</div><div class="my-2">'+(paid?'<span class="badge bg-success">LUNAS</span>':pending?'<span class="badge bg-warning text-dark">Menunggu Verifikasi</span>':'<span class="badge bg-danger">Belum Bayar</span>')+'</div>'+(paid?'<div class="text-success">Terima kasih atas partisipasinya.</div>':pending?'Pembayaran Anda sedang diperiksa.':'<button class="btn btn-primary btn-sm" onclick="openPaymentModal(\''+escapeHTML(Auth.getIdWarga())+'\',\''+escapeHTML(name)+'\',\''+mn+'\',\''+y+'\')">Klik Bayar</button>');gasRun('getIuranPaymentQuote',Auth.getToken(),Auth.getIdWarga(),String(y)).then(function(q){var ne=document.getElementById('menuWargaIuranNominal');if(ne&&q&&q.success&&q.months[key])ne.textContent=formatRupiah(q.months[key].tarif||0);});}).catch(function(){var e=document.getElementById('menuWargaIuranStatus');if(e)e.textContent='Status iuran belum dapat dimuat.';});}else{c.innerHTML='<div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-muted">Saldo Terkini</div><h4 class="fw-bold text-primary mb-1" id="menuSaldoTerkini">Memuat saldo...</h4><div class="text-muted small">Pintasan menu tersedia di bawah.</div></div></div>';gasRun('getPublicFinancialAndAssetData').then(function(r){var e=document.getElementById('menuSaldoTerkini');if(e)e.textContent=formatRupiah(r&&r.financials?r.financials.totalSaldo:r&&r.totalSaldo||0);}).catch(function(){var e=document.getElementById('menuSaldoTerkini');if(e)e.textContent='-';});}};
+    window.renderMenuUtamaRoleCard=function(){var c=document.getElementById('menuUtamaRoleCard');if(!c)return;var role=Auth.getRole(),user=Auth.getUser()||{},name=user.fullname||user.username||'Warga';var iuran=document.getElementById('menuShortcutIuran'),jadwal=document.getElementById('menuShortcutJadwal');if(iuran){iuran.classList.toggle('d-none',role==='Security');var ib=iuran.querySelector('button');if(ib)ib.innerHTML='<i class="fa-solid fa-file-invoice-dollar fa-lg d-block mb-2 text-primary"></i>'+(role==='Warga'?'Iuran Saya':'Rekap Iuran');}if(jadwal)jadwal.classList.toggle('d-none',role!=='Security');if(role==='Security'){c.innerHTML='<div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-muted">Jadwal Security Hari Ini</div><h5 class="fw-bold mb-1">'+new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</h5><div id="menuSecurityStatus" class="text-muted small">Memuat jadwal dan status absensi...</div></div></div>';gasRun('getSecuritySelfStatus',Auth.getToken()).then(function(r){var e=document.getElementById('menuSecurityStatus');if(!e)return;var a=r&&r.data||[];e.innerHTML=a.length?a.map(function(x){return '<div class="border-top pt-2 mt-2"><b>Shift '+escapeHTML(x.shift_code||'-')+'</b> · '+escapeHTML(x.jam_mulai||'')+'–'+escapeHTML(x.jam_selesai||'')+'<div class="mt-1">'+(x.sudah_checkout?'Selesai':x.sudah_checkin?'Sudah check-in':'Belum check-in')+'</div><button class="btn btn-sm btn-success mt-2" onclick="openSecurityAbsenModal(\'checkin\',\''+escapeHTML(x.id_jadwal)+'\')" '+(x.sudah_checkin?'disabled':'')+'>Check-in</button> <button class="btn btn-sm btn-outline-primary mt-2" onclick="openSecurityAbsenModal(\'checkout\',\''+escapeHTML(x.id_jadwal)+'\')" '+(!x.sudah_checkin||x.sudah_checkout?'disabled':'')+'>Check-out</button></div>';}).join(''):'Tidak ada jadwal jaga hari ini.';}).catch(function(){var e=document.getElementById('menuSecurityStatus');if(e)e.textContent='Jadwal belum dapat dimuat.';});}else if(role==='Warga'){c.innerHTML='<div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-muted">Iuran Bulan Berjalan</div><h5 class="fw-bold mb-1">'+name+'</h5><div id="menuWargaIuranStatus" class="text-muted small">Memuat status pembayaran...</div></div></div>';var y=new Date().getFullYear(),m=new Date().getMonth(),keys=_paymentMonthKeys;gasRun('getCeklistIuranData',Auth.getToken(),String(y)).then(function(r){var row=(r&&r.data||[]).find(function(x){return String(x.id_warga)===String(Auth.getIdWarga());}),key=keys[m],paid=row&&row[key],pending=row&&row[key+'_pending'],e=document.getElementById('menuWargaIuranStatus');if(!e)return;var mn=_paymentMonthNames[m];e.innerHTML='<div class="fs-5 fw-bold">'+mn+' '+y+'</div><div class="fw-bold text-primary" id="menuWargaIuranNominal">Memuat nominal...</div><div class="my-2">'+(paid?'<span class="badge bg-success">LUNAS</span>':pending?'<span class="badge bg-warning text-dark">Menunggu Verifikasi</span>':'<span class="badge bg-danger">Belum Bayar</span>')+'</div>'+(paid?'<div class="text-success">Terima kasih atas partisipasinya.</div>':pending?'Pembayaran Anda sedang diperiksa.':'<button class="btn btn-primary btn-sm" onclick="openPaymentModal(\''+escapeHTML(Auth.getIdWarga())+'\',\''+escapeHTML(name)+'\',\''+mn+'\',\''+y+'\')">Klik Bayar</button>');gasRun('getIuranPaymentQuote',Auth.getToken(),Auth.getIdWarga(),String(y)).then(function(q){var ne=document.getElementById('menuWargaIuranNominal');if(ne&&q&&q.success&&q.months[key])ne.textContent=formatRupiah(q.months[key].tarif||0);});}).catch(function(){var e=document.getElementById('menuWargaIuranStatus');if(e)e.textContent='Status iuran belum dapat dimuat.';});}else{c.innerHTML='<div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-muted">Saldo Terkini</div><h4 class="fw-bold text-primary mb-1" id="menuSaldoTerkini">Memuat saldo...</h4><div class="text-muted small">Pintasan menu tersedia di bawah.</div></div></div>';gasRun('getPublicFinancialAndAssetData').then(function(r){var e=document.getElementById('menuSaldoTerkini');if(e)e.textContent=formatRupiah(r&&r.financials?r.financials.totalSaldo:r&&r.totalSaldo||0);}).catch(function(){var e=document.getElementById('menuSaldoTerkini');if(e)e.textContent='-';});}};
 
     window.renderCeklistIuranTable = function() {
       var c = document.getElementById('ceklistIuranContainer'); if (!c) return;
@@ -5639,16 +5637,26 @@
     function renderAgendaPengumuman() { window.dbPengumuman = dbPengumuman || []; renderAgendaTable(); renderPengumumanTable(); renderAgendaPengumumanCombined_(); }
     function renderAgendaPengumumanCombined_(){ var c=document.getElementById('agendaPengumumanGabungan'); if(!c)return; var f=document.getElementById('filterStatusAgendaGabungan')?.value||''; var items=[]; (dbAgenda||[]).forEach(function(a){var st=String(a.status||'AKAN DATANG').toUpperCase(); if(st==='TERJADWAL')st='AKAN DATANG'; if(!f||st===f)items.push({kind:'agenda',date:a.tanggal_jam,title:a.judul_kegiatan,status:st,obj:a});}); (dbPengumuman||[]).forEach(function(p){items.push({kind:'pengumuman',date:p.tanggal,title:p.judul,status:'PENTING',obj:p});}); items.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));}); if(!items.length){c.innerHTML='<div class="text-center text-muted py-4">Belum ada agenda atau pengumuman.</div>';return;} var h='<div class="row g-3 rt-article-grid">'; items.forEach(function(it){var o=it.obj, isA=it.kind==='agenda', body=isA?('Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\n'+(o.kategori||'')):(o.isi_pengumuman||''), short=body.length>170?body.substring(0,170)+'…':body; var acts=''; if(['Warga','Security'].indexOf(Auth.getRole())<0){acts=isA?'<button class="btn btn-sm btn-light border text-primary" onclick="openAgendaModal(\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteAgenda(\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-trash"></i></button><button class="btn btn-sm btn-outline-danger" onclick="printAgendaPengumumanLetter(\'agenda\',\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>':'<button class="btn btn-sm btn-light border text-primary" onclick="openPengumumanModal(\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengumuman(\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-trash"></i></button><button class="btn btn-sm btn-outline-danger" onclick="printAgendaPengumumanLetter(\'pengumuman\',\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>'; } else if(isA){var attended=(dbKehadiranUser||[]).some(function(k){return String(k.id_agenda)===String(o.id_agenda)}); acts=attended?'<span class="badge bg-success-subtle text-success">Siap Hadir</span>':'<button class="btn btn-sm btn-outline-primary" onclick="confirmAgendaAttendance(\''+escapeHTML(o.id_agenda)+'\')">Siap Hadir</button>'; } var photoUrl=String(o.foto_url||'').trim(); var photoHtml=photoUrl?'<div class="rt-article-photo mb-3"><img src="'+escapeHTML(getDirectDriveImageUrl(photoUrl))+'" alt="'+escapeHTML(it.title||'Foto agenda/pengumuman')+'" loading="lazy" style="display:block;width:100%;height:190px;object-fit:cover;border-radius:12px" onerror="this.closest(\'.rt-article-photo\').style.display=\'none\'"></div>':''; h+='<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">'+photoHtml+'<div class="d-flex justify-content-between mb-2"><span class="badge '+(isA?'bg-primary-subtle text-primary':'bg-danger-subtle text-danger')+'">'+(isA?'AGENDA':'PENTING')+'</span><span class="small text-muted">'+safeDate(it.date)+'</span></div><h6 class="fw-bold">'+escapeHTML(it.title||'-')+'</h6><p class="small text-secondary" style="white-space:pre-wrap">'+escapeHTML(short)+'</p><button class="btn btn-link btn-sm p-0" onclick="showAgendaPengumumanDetail(\''+it.kind+'\',\''+escapeHTML(isA?o.id_agenda:o.id_pengumuman)+'\')">Baca selengkapnya <i class="fa-solid fa-arrow-right"></i></button><div class="rt-article-actions mt-3">'+acts+'</div></article></div>';}); c.innerHTML=h+'</div>'; }
     window.showAgendaPengumumanDetail=function(kind,id){var a=kind==='agenda'?(dbAgenda||[]).find(function(x){return String(x.id_agenda)===String(id)}):(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)});if(!a)return;var title=kind==='agenda'?a.judul_kegiatan:a.judul;var body=kind==='agenda'?'Tanggal & Jam: '+(a.tanggal_jam||'-')+'\nLokasi: '+(a.lokasi||'-')+'\nStatus: '+(a.status||'-')+'\nKategori: '+(a.kategori||'-'):(a.isi_pengumuman||'');Swal.fire({title:escapeHTML(title),html:'<div class="text-start" style="white-space:pre-wrap">'+escapeHTML(body)+'</div>',width:650,confirmButtonText:'Tutup'});};
+    // Helper tanda tangan untuk cetak bukti/kartu iuran (client-side).
+    window.buildClientSignatureBlock_ = window.buildClientSignatureBlock_ || function(roles){
+      roles=Array.isArray(roles)?roles:[];
+      var contacts=window.dbKontakPengurus||dbKontakPengurus||[];
+      return '<div style="display:flex;justify-content:space-between;gap:28px;margin-top:24px;page-break-inside:avoid">'+roles.map(function(role){
+        var person=contacts.find(function(p){return String(p.jabatan||'').toLowerCase().replace(/\s+/g,' ').trim()===String(role).toLowerCase();});
+        var sig=person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:130px;max-height:65px;margin:7px auto;object-fit:contain">':'<div style="height:76px"></div>';
+        return '<div style="width:46%;text-align:center;font-size:11px"><div>'+escapeHTML(role)+'</div>'+sig+'<b><u>'+(person?escapeHTML(person.nama||''): '________________')+'</u></b></div>';
+      }).join('')+'</div>';
+    };
     window.RT_DOCUMENT_SIGNATORY_MATRIX={kartu_iuran:['Ketua RT','Bendahara'],arus_kas_bulanan:['Ketua RT','Admin','Bendahara'],arus_kas_project:['Ketua RT','Admin','Bendahara'],pemeliharaan_lingkungan:['Wakil RT','Seksi Lingkungan'],pembangunan_lingkungan:['Wakil RT','Seksi Lingkungan'],rekap_iuran:['Admin','Bendahara'],pengumuman:['Ketua RT','Sekretaris'],agenda:['Ketua RT','Sekretaris']};
     window.printAgendaPengumumanLetter=function(kind,id,contactsLoaded){
       if(!contactsLoaded&&(!dbKontakPengurus||!dbKontakPengurus.length)){fetchKontakPengurus(function(){window.printAgendaPengumumanLetter(kind,id,true);});return;}
       var o=kind==='agenda'?(dbAgenda||[]).find(function(x){return String(x.id_agenda)===String(id)}):(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)});if(!o)return;
       var isA=kind==='agenda',title=isA?o.judul_kegiatan:o.judul,body=isA?('Dalam rangka '+(o.judul_kegiatan||'kegiatan lingkungan')+', dengan ini kami mengundang warga untuk hadir pada kegiatan berikut.\n\nHari/Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\nKategori: '+(o.kategori||'-')):(o.isi_pengumuman||''),brand=window._brand||{};
-      var address=[brand.rt_name,brand.rw_name,brand.kelurahan,brand.kecamatan,'Kabupaten Bogor'].filter(Boolean).join(' · '),logo=brand.logo_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(brand.logo_url))+'" referrerpolicy="no-referrer" style="width:82px;height:82px;object-fit:contain;margin-right:18px">':'';
+      var address=['BLOK C-D',brand.kelurahan,brand.kecamatan,'Kabupaten Bogor'].filter(Boolean).join(' · '),logo=brand.logo_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(brand.logo_url))+'" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0">':'';
       var roles=window.RT_DOCUMENT_SIGNATORY_MATRIX[kind]||['Ketua RT','Sekretaris'];
       var signHtml=roles.map(function(role){var person=(dbKontakPengurus||[]).find(function(p){return String(p.jabatan||'').toLowerCase().replace(/\s+/g,' ').trim()===role.toLowerCase();});return '<div class="sign"><div>'+escapeHTML(role)+'</div>'+(person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:150px;max-height:75px;margin:8px auto;object-fit:contain">':'<div style="height:90px"></div>')+'<b><u>'+(person?escapeHTML(person.nama):'________________')+'</u></b></div>';}).join('');
-      var dateText=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak surat.','warning');return;}
-      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHTML(title)+'</title><style>@page{size:A4 portrait;margin:22mm}body{font:12pt Arial;margin:0;line-height:1.6;color:#111}.head{display:flex;align-items:center;justify-content:center;text-align:center;border-bottom:3px double #111;padding-bottom:12px;margin-bottom:22px}.head h2{font-size:16pt;margin:0}.head .addr{font-size:10pt}.meta{margin:16px 0}.body{white-space:pre-wrap;text-align:justify}.signatures{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;margin-top:48px}.sign{width:42%;text-align:center;margin:0}.date{margin:14px 0 4px}.meta div{margin:2px 0}</style></head><body><div class="head">'+logo+'<div><h2>'+escapeHTML(brand.perumahan||'PENGURUS RT')+'</h2><div>'+escapeHTML([brand.rt_name,brand.rw_name].filter(Boolean).join(' / '))+'</div><div class="addr">'+escapeHTML(address)+'</div></div></div><div class="date">'+escapeHTML(brand.kelurahan||'')+', '+escapeHTML(dateText)+'</div><div class="meta"><div>Nomor: '+escapeHTML(o.no_surat||'-')+'</div><div>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><div>Perihal: '+escapeHTML(title||'-')+'</div></div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+escapeHTML(body)+'</div><div class="signatures">'+signHtml+'</div></body></html>');w.document.close();
+      var dateText='Bogor, '+new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak surat.','warning');return;}
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHTML(title)+'</title><style>@page{size:A4 portrait;margin:22mm}body{font:12pt Arial;margin:0;line-height:1.6;color:#111}.head{display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:12px;margin-bottom:22px}.head>div{text-align:left}.head h2{font-size:16pt;margin:0}.head .addr{font-size:10pt}.meta{margin:16px 0}.body{white-space:pre-wrap;text-align:justify}.signatures{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;margin-top:48px}.sign{width:42%;text-align:center;margin:0}.date{margin:14px 0 4px}.meta div{margin:2px 0}</style></head><body><div class="head">'+logo+'<div><h2>'+escapeHTML(brand.perumahan||'PENGURUS RT')+'</h2><div>BLOK C-D</div><div class="addr">'+escapeHTML(address)+'</div></div></div><div class="date">'+escapeHTML(dateText)+'</div><div class="meta"><div>Nomor: '+escapeHTML(o.no_surat||'-')+'</div><div>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><div>Perihal: '+escapeHTML(title||'-')+'</div></div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+escapeHTML(body)+'</div><div class="signatures">'+signHtml+'</div></body></html>');w.document.close();
     };
     window.renderAgendaPengumuman = renderAgendaPengumuman;
 
@@ -7867,8 +7875,11 @@
 
         // Agenda & Pengumuman: tombol aksi hanya Staff+
         show('btnCetakDaftarHadir', true);
-        show('btnBuatAgenda', true);
+        show('btnBuatAgenda', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
         show('btnBuatPengumuman', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
+        show('btnBuatAgendaGabungan', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
+        show('btnBuatPengumumanGabungan', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
+        show('btnCetakDaftarHadirGabungan', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
 
         // UMKM: tombol ekspor/cetak hanya Staff+
         var umkmBtns = ['btnExportUmkmExcel', 'btnPrintUmkmPDF'];
@@ -8840,7 +8851,7 @@
   .rt-menu-tagline{font-size:.78rem;color:rgba(255,255,255,.82);margin-top:2px;}
   .rt-shortcut-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0!important;}
   .rt-shortcut-grid>[class*=col-]{width:auto;max-width:none;padding:0!important;}
-  .rt-shortcut-btn{position:relative;background:#fff!important;border:1px solid #edf0f5!important;box-shadow:0 5px 16px rgba(31,50,81,.065)!important;border-radius:19px;color:#263247;font-size:.78rem;font-weight:700;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px 5px!important;line-height:1.22;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;}
+  .rt-shortcut-btn{position:relative;background:#fff!important;border:0!important;box-shadow:0 5px 16px rgba(31,50,81,.065)!important;border-radius:19px;color:#263247;font-size:.78rem;font-weight:700;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px 5px!important;line-height:1.22;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;}
   .rt-shortcut-btn i{width:48px;height:48px;border:1px solid var(--shortcut-border,rgba(37,99,235,.13));border-radius:16px;display:flex!important;align-items:center;justify-content:center;margin:0!important;background:var(--shortcut-bg,#eff6ff);color:var(--shortcut-color,#2563eb)!important;font-size:1.22rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);}
   .rt-shortcut-btn span{display:block;max-width:100%;text-align:center;overflow-wrap:anywhere;}
   .rt-shortcut-btn:focus-visible{outline:2px solid #4776f5;outline-offset:3px;}
@@ -8851,24 +8862,24 @@
   .rt-role-card .card-body { padding:12px!important; }
   .rt-role-card .kas-summary-card { height:auto!important; min-height:0!important; box-sizing:border-box; display:flex; flex-direction:column; gap:8px; padding:16px!important; }
   .rt-role-card .kas-summary-card .value { overflow-wrap:anywhere; }
-  .rt-security-card .rt-iuran-payrow { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; width:100%; align-items:stretch; }
+  .rt-security-card .rt-iuran-payrow { display:flex; flex-wrap:wrap; gap:8px; width:100%; align-items:center; }
   .rt-security-card .rt-iuran-payrow .btn { width:100%; min-width:0!important; height:34px!important; padding:5px 7px!important; font-size:.76rem!important; line-height:1.1!important; white-space:nowrap; }
-  .rt-warga-card .rt-iuran-payrow { width:100%; justify-content:flex-end; flex-wrap:wrap; gap:7px; }
+  .rt-warga-card .rt-iuran-payrow { width:100%; justify-content:space-between; flex-wrap:wrap; gap:7px; }
   .rt-iuran-statusline { display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:8px 0 10px; }
   .rt-iuran-statusline .badge { font-size:.78rem;padding:7px 10px; }
   .rt-iuran-payrow { display:flex;justify-content:flex-end;align-items:center;margin-top:auto;padding-top:12px; }
   .rt-warga-card .value{font-size:1.35rem!important;}
   .rt-warga-card .kas-sub{font-size:1.08rem;}
   .rt-warga-card #rtWargaStatus{font-size:.9rem;padding:7px 11px;}
-  .rt-warga-card .rt-iuran-payrow .btn{min-width:116px;width:auto;height:38px;padding:7px 14px;font-size:.88rem;line-height:1.2;}
+  .rt-warga-card .rt-iuran-payrow .btn{min-width:116px;width:auto;height:38px;padding:7px 14px;font-size:.88rem;line-height:1.2}.rt-warga-card{height:auto!important;min-height:0!important}.rt-warga-card .rt-iuran-payrow>div{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
   #rekapProjectIntegratedHost { margin-top:0; }
 
   .rt-menu-search-wrap{margin:-10px 0 18px;} .rt-menu-search{position:relative;} .rt-menu-search>i{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#6b7c93;z-index:2;}.rt-menu-search input{border:1px solid #dce6f3;border-radius:14px;padding:12px 14px 12px 42px;background:#fff;box-shadow:0 4px 14px rgba(15,50,100,.05);}
   .rt-menu-brand-header{background:linear-gradient(135deg,#0754a6 0%,#0d6efd 60%,#28a5dc 100%)!important;border-radius:20px!important;padding:17px!important;}.rt-menu-brand-logo,.rt-menu-brand-fallback{width:48px!important;height:48px!important;flex-basis:48px!important;}.rt-menu-greeting{font-size:1rem!important;}.rt-menu-tagline{font-size:.8rem!important;}
-  .rt-shortcut-btn{min-height:88px!important;border:0!important;border-radius:16px!important;box-shadow:0 3px 12px rgba(20,45,85,.07)!important;background:#fff!important;gap:7px!important;font-size:.74rem!important;}.rt-shortcut-btn i{width:48px!important;height:48px!important;border:0!important;border-radius:16px!important;font-size:1.25rem!important;box-shadow:none!important;background:var(--shortcut-bg,#eff6ff)!important;}.rt-shortcut-btn .rt-shortcut-3d-icon{width:64px;height:64px;object-fit:contain;display:block;filter:drop-shadow(0 4px 3px rgba(5,65,59,.16));margin:-6px 0 -3px;}.rt-shortcut-btn span{line-height:1.25;min-height:2.4em;display:flex!important;align-items:center;justify-content:center;}
+  .rt-shortcut-btn{min-height:88px!important;border:0!important;border-radius:16px!important;box-shadow:0 3px 12px rgba(20,45,85,.07)!important;background:#fff!important;gap:7px!important;font-size:.74rem!important;}.rt-shortcut-btn i{width:48px!important;height:48px!important;border:0!important;border-radius:16px!important;font-size:1.25rem!important;box-shadow:none!important;background:var(--shortcut-bg,#eff6ff)!important;}.rt-shortcut-btn span{line-height:1.25;min-height:2.4em;display:flex!important;align-items:center;justify-content:center;}
   .rt-role-card .kas-summary-card{min-height:0!important;height:auto!important;padding:13px 15px!important;gap:5px!important;border-radius:17px!important;}.rt-role-card .kas-summary-card .value{font-size:1.35rem!important;}.rt-role-card .kas-summary-card .label{font-size:.68rem!important;letter-spacing:.02em;}.rt-role-card .kas-summary-card .kas-sub{font-size:.76rem!important;margin-top:3px!important;}.rt-role-card .rt-warga-card #rtWargaNominal{font-size:1.15rem!important;}.rt-role-card .rt-warga-card #rtWargaBulan{font-size:.95rem!important;}
   .rt-pull-refresh-hint{position:fixed;top:12px;left:50%;transform:translate(-50%,-8px);z-index:3000;background:#0d6efd;color:#fff;border-radius:999px;padding:8px 16px;font-size:.78rem;font-weight:700;box-shadow:0 6px 18px rgba(13,110,253,.22);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;}.rt-pull-refresh-hint.show{opacity:1;transform:translate(-50%,0);}.rt-announcement-card{cursor:pointer;}.rt-announcement-card:focus-visible{outline:2px solid #0d6efd;outline-offset:3px;}.rt-announcement-card .rt-article-body{white-space:pre-wrap;overflow-wrap:anywhere;}.rt-article-card{cursor:pointer;}.rt-article-card .rt-article-actions,.rt-article-card button,.rt-article-card a{cursor:pointer;}
-  @media(max-width:767.98px){.rt-shortcut-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;}.rt-shortcut-btn{min-height:80px!important;padding:9px 3px!important;font-size:.67rem!important;}.rt-shortcut-btn i{width:42px!important;height:42px!important;font-size:1.1rem!important;}.rt-shortcut-btn .rt-shortcut-3d-icon{width:56px;height:56px;}.rt-menu-brand-header{padding:14px!important;}}
+  @media(max-width:767.98px){.rt-shortcut-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;}.rt-shortcut-btn{min-height:80px!important;padding:9px 3px!important;font-size:.67rem!important;}.rt-shortcut-btn i{width:42px!important;height:42px!important;font-size:1.1rem!important;}.rt-menu-brand-header{padding:14px!important;}}
 </style>
 <script id="rtDigitalImprovementPatch">
 (function(){
@@ -9004,7 +9015,7 @@
     ];
     var iconByLabel={
       'Portal Informasi':'fa-house-chimney','Dashboard':'fa-chart-pie','Data Warga':'fa-users',
-      'Arus Kas':'fa-wallet','Keuangan':'fa-wallet','Rekap Iuran':'fa-receipt',
+      'Arus Kas':'fa-wallet','Keuangan':'fa-wallet','Rekap Iuran':'fa-file-invoice-dollar','Iuran Saya':'fa-file-invoice-dollar',
       'Rekap Iuran Project/Sosial':'fa-hand-holding-heart','Verifikasi Pembayaran':'fa-circle-check',
       'Aset & Inventaris':'fa-boxes-stacked','Layanan Warga':'fa-handshake-angle',
       'Kegiatan Lingkungan':'fa-people-group','Agenda & Pengumuman':'fa-calendar-days',
@@ -9025,7 +9036,7 @@
       var pair=colorByIcon[iconName]||['#2563eb','#eff6ff'];
       var btn=document.createElement('button');btn.type='button';btn.className='rt-shortcut-btn w-100 p-3 h-100 border-0';
       btn.style.setProperty('--shortcut-color',pair[0]);btn.style.setProperty('--shortcut-bg',pair[1]);btn.style.setProperty('--shortcut-border',pair[0]+'24');
-      var iconAssetByLabel={'Semua Menu':'all-menu','Akun Saya':'account','Dashboard':'dashboard','Data Warga':'residents','Arus Kas':'cashflow','Rekap Iuran':'dues','Iuran Saya':'dues','Verifikasi Pembayaran':'verification','Aset & Inventaris':'inventory','Layanan Warga':'resident-services','Kegiatan Lingkungan':'environment','Agenda & Pengumuman':'agenda','Daftar UMKM':'umkm','Security On Duty':'security','Data User & Audit':'users-audit','Pengaturan':'settings','Pengaturan Data':'settings'};var assetName=iconAssetByLabel[label]||'all-menu';btn.innerHTML='<img class="rt-shortcut-3d-icon" src="https://rt-digital-samaji.dev/assets/3d-icons/'+assetName+'.png" alt="" aria-hidden="true"><span>'+esc(label)+'</span>';
+      btn.innerHTML='<i class="fa-solid '+iconName+'" aria-hidden="true"></i><span>'+esc(label)+'</span>';
       btn.addEventListener('click',action);item.appendChild(btn);grid.appendChild(item);
     }
     var portal=document.createElement('div');portal.className='col-6 col-md-4';
@@ -9055,12 +9066,12 @@
         var row=(res&&res.data||[]).find(function(x){return String(x.id_warga)===String(Auth.getIdWarga());});var k=keys[m],paid=row&&row[k],pending=row&&row[k+'_pending'];
         var st=byId('rtWargaStatus'),nom=byId('rtWargaNominal'),pay=byId('rtWargaPayRow');
         if(st){st.textContent=paid?'LUNAS':pending?'Menunggu Verifikasi':'Belum Bayar';st.className='badge '+(paid?'bg-success':pending?'bg-warning text-dark':'bg-danger');var card=st.closest('.kas-summary-card');if(card)card.style.background=paid?'linear-gradient(135deg,#198754,#157347)':pending?'linear-gradient(135deg,#f0ad00,#d69e00)':'linear-gradient(135deg,#dc3545,#b02a37)';}
-        if(pay){pay.innerHTML=paid?'<div class="w-100 d-flex flex-column align-items-end gap-2"><span class="small">Terima kasih atas partisipasinya.</span><button type="button" class="btn btn-light btn-sm fw-semibold" onclick="downloadCurrentUserIuranReceipt(\''+keys[m]+'\',\''+y+'\')">Cetak Bukti</button></div>':pending?'<span class="small">Pembayaran sedang diperiksa.</span>':'<div class="w-100 d-flex flex-column align-items-end gap-2"><span class="small fw-semibold">Segera lakukan pembayaran</span><button type="button" class="btn btn-success btn-sm fw-semibold" id="rtWargaBayar">Bayar Sekarang</button></div>';}
+        if(pay){pay.innerHTML='<div class="d-flex align-items-center justify-content-between gap-2 flex-wrap w-100"><span class="small fw-semibold">'+(paid?'Terima kasih atas partisipasinya.':pending?'Pembayaran sedang diperiksa.':'Segera lakukan pembayaran')+'</span>'+(paid?'<button type="button" class="btn btn-light btn-sm fw-semibold" onclick="downloadCurrentUserIuranReceipt(\''+keys[m]+'\',\''+y+'\')">Cetak Bukti</button>':pending?'<span class="badge bg-light text-dark">Menunggu Verifikasi</span>':'<button type="button" class="btn btn-success btn-sm fw-semibold" id="rtWargaBayar">Bayar Sekarang</button>')+'</div>';}
         if(!paid&&!pending&&pay){var b=byId('rtWargaBayar');if(b)b.addEventListener('click',function(){if(typeof openPaymentModal==='function')openPaymentModal(Auth.getIdWarga(),name,names[m],String(y));});}
         gasRun('getIuranPaymentQuote',Auth.getToken(),Auth.getIdWarga(),String(y)).then(function(q){if(nom&&q&&q.success&&q.months&&q.months[k])nom.textContent=formatRupiah(q.months[k].tarif||0);else if(nom)nom.textContent='Nominal belum tersedia';});
       }).catch(function(){var st=byId('rtWargaStatus');if(st)st.textContent='Data belum tersedia';});
     }else if(r==='Security'){
-      c.innerHTML='<div class="kas-summary-card saldo rt-security-card" style="height:260px;min-height:260px"><div class="label">Security On Duty</div><div class="value" style="font-size:1.3rem" id="rtSecurityName">'+esc(name)+'</div><div id="rtSecurityStatus" class="kas-sub">Memuat jadwal dan status absensi...</div><div id="rtSecurityActions" class="rt-iuran-payrow justify-content-start gap-2 flex-wrap"></div></div>';
+      c.innerHTML='<div class="kas-summary-card saldo rt-security-card" style="height:auto;min-height:0"><div class="label">Security On Duty</div><div class="value" style="font-size:1.3rem" id="rtSecurityName">'+esc(name)+'</div><div id="rtSecurityStatus" class="kas-sub">Memuat jadwal dan status absensi...</div><div id="rtSecurityActions" class="rt-iuran-payrow justify-content-start gap-2 flex-wrap"></div></div>';
       gasRun('getSecuritySelfStatus',Auth.getToken()).then(function(res){
         var el=byId('rtSecurityStatus'),actions=byId('rtSecurityActions');if(!el)return;
         var arr=res&&res.data||[];
@@ -9075,11 +9086,16 @@
         if(card)card.style.background=isOff?'linear-gradient(135deg,#0d6efd,#0b5ed7)':allDone?'linear-gradient(135deg,#198754,#157347)':anyCheckin?'linear-gradient(135deg,#f0ad00,#d69e00)':'linear-gradient(135deg,#dc3545,#b02a37)';
         el.innerHTML=arr.map(function(x){
           var off=String(x.shift_code||'').toUpperCase()==='O';
-          var state=off?'Libur':x.sudah_checkout?'Selesai check-out':x.sudah_checkin?'Sudah check-in':'Belum check-in';
-          var actionsHtml=off?'':('<span class="rt-security-inline-actions"><button type="button" class="btn btn-light btn-sm fw-semibold" onclick="openSecurityAbsenModal(\'checkin\',\''+esc(x.id_jadwal)+'\')" '+(x.sudah_checkin?'disabled':'')+'>Check-in</button><button type="button" class="btn btn-outline-light btn-sm fw-semibold" onclick="openSecurityAbsenModal(\'checkout\',\''+esc(x.id_jadwal)+'\')" '+(!x.sudah_checkin||x.sudah_checkout?'disabled':'')+'>Check-out</button></span>');
-          return '<div class="rt-security-inline-row"><span class="rt-security-note">Shift '+esc(x.shift_code||'-')+' · '+esc(x.jam_mulai||'')+(x.jam_mulai&&x.jam_selesai?'–':'')+esc(x.jam_selesai||'')+' · '+state+'</span>'+actionsHtml+'</div>';
+          var state=off?'Libur':x.sudah_checkout?'Sudah checkout':x.sudah_checkin?'Sudah check-in':'Belum check-in';
+          return '<div class="d-flex align-items-center justify-content-between gap-2 flex-wrap"><span>Shift '+esc(x.shift_code||'-')+' · '+esc(x.jam_mulai||'')+(x.jam_mulai&&x.jam_selesai?'–':'')+esc(x.jam_selesai||'')+'</span><span class="badge bg-light text-dark">'+state+'</span></div>';
         }).join('');
-        if(actions)actions.innerHTML='';
+        if(actions){
+          actions.innerHTML=arr.map(function(x){
+            var off=String(x.shift_code||'').toUpperCase()==='O';
+            if(off)return '';
+            return '<button type="button" class="btn btn-light btn-sm fw-semibold" style="height:38px;min-width:108px;padding:7px 12px;font-size:.84rem" onclick="openSecurityAbsenModal(\'checkin\',\''+esc(x.id_jadwal)+'\')" '+(x.sudah_checkin?'disabled':'')+'>Check-in</button><button type="button" class="btn btn-outline-light btn-sm fw-semibold" style="height:38px;min-width:108px;padding:7px 12px;font-size:.84rem" onclick="openSecurityAbsenModal(\'checkout\',\''+esc(x.id_jadwal)+'\')" '+(!x.sudah_checkin||x.sudah_checkout?'disabled':'')+'>Check-out</button>';
+          }).join('');
+        }
       }).catch(function(){var el=byId('rtSecurityStatus');if(el)el.textContent='Jadwal belum dapat dimuat';});
     }else{
     c.innerHTML='<div class="kas-summary-card saldo"><span class="label" style="font-weight:700;font-size:1.3rem;"><i class="fa-solid fa-scale-balanced me-1"></i> Saldo Terkini</span><span class="value" id="rtSaldoTerkini" style="font-size:2.3rem;font-weight:700;">Memuat saldo...</span><span class="kas-sub" style="font-size:1.05rem;font-weight:600;"><span>Cash <b id="rtSaldoCash">-</b></span><span>Bank <b id="rtSaldoBank">-</b></span></span></div>';
@@ -9157,157 +9173,82 @@
     function swapDashboardCards(){var page=document.getElementById('page-dashboard');if(!page)return;var age=Array.from(page.querySelectorAll('.card')).find(function(c){var h=c.querySelector('.card-header');return h&&h.textContent.indexOf('Rentang Usia Warga')>=0;});var asset=Array.from(page.querySelectorAll('.card')).find(function(c){var h=c.querySelector('.card-header');return h&&h.textContent.indexOf('Daftar Inventaris Aset')>=0;});if(!age||!asset)return;var a=age.parentElement,b=asset.parentElement;if(!a||!b||a.className.indexOf('col-xl-6')>=0)return;var ac=a.className;a.className=b.className;b.className=ac;var markerA=document.createComment('rt-age-slot'),markerB=document.createComment('rt-asset-slot');a.parentNode.insertBefore(markerA,a);b.parentNode.insertBefore(markerB,b);markerA.parentNode.replaceChild(b,markerA);markerB.parentNode.replaceChild(a,markerB);}
     var dashObserveTarget=byId('page-dashboard');if(dashObserveTarget&&window.MutationObserver){var dashCardObserver=new MutationObserver(function(){setTimeout(swapDashboardCards,30);});dashCardObserver.observe(dashObserveTarget,{childList:true,subtree:true});}document.addEventListener('DOMContentLoaded',function(){setTimeout(swapDashboardCards,400);});
     // Keep mobile browser / Android status bar aligned with the blue brand header.
-    var theme=document.querySelector('meta[name="theme-color"]');if(!theme){theme=document.createElement('meta');theme.name='theme-color';document.head.appendChild(theme);}theme.content='#087f73';
+    var theme=document.querySelector('meta[name="theme-color"]');if(!theme){theme=document.createElement('meta');theme.name='theme-color';document.head.appendChild(theme);}theme.content='#0d6efd';
   })();
 
 </script>
-  <style id="rtDigitalTealClayFinalSkin">
-    /* =========================================================
-       RT DIGITAL — TEAL CLAY / SEMI-3D VISUAL REFRESH
-       Visual-only layer: existing actions, handlers and workflows stay intact.
-       ========================================================= */
-    :root{
-      --primary-color:#087f73;--primary-hover:#066b62;--secondary-color:#123c3a;
-      --light-bg:#edf3f8;--card-bg:#ffffff;--border-color:#dce6eb;
-      --text-main:#263b45;--rt-teal:#087f73;--rt-teal-dark:#07594f;
-      --rt-mint:#d9f2ec;--rt-pale:#f5fafb;--rt-shadow:0 10px 28px rgba(20,70,75,.09);
-    }
-    html,body{background:#edf3f8;color:#243b43}
-    body{background:linear-gradient(180deg,#eaf1f7 0%,#f4f8fb 58%,#edf3f8 100%)}
-    .content-body{padding:clamp(14px,2.1vw,28px)}
-    .main-content{background:transparent}
-    .main-header{
-      min-height:78px;padding:.85rem clamp(14px,2.1vw,28px);
-      background:linear-gradient(112deg,#07594f 0%,#087f73 55%,#119b8c 100%);
-      border:0;box-shadow:0 7px 22px rgba(5,80,72,.18);color:#fff
-    }
-    #headerTitle,.main-header .text-dark,.main-header .fw-bold,.main-header .notif-bell-btn{color:#fff!important}
-    #headerLogoFallback{background:rgba(255,255,255,.16)!important;color:#fff!important}
-    .main-header .badge{background:rgba(255,255,255,.18)!important;color:#eafffb!important}
-    #displayUserBtn .avatar{background:linear-gradient(145deg,#32b7a7,#087f73)!important;box-shadow:0 5px 12px rgba(0,0,0,.16)}
-    .notif-bell-btn:hover{background:rgba(255,255,255,.14)!important;color:#fff!important}
-    .notif-panel{color:#263b45}
-
-    /* Navigation: calm white rail with teal selection */
-    .sidebar{--sb-bg:#fbfefe;--sb-text:#536a70;--sb-text-strong:#123c3a;--sb-muted:#8ba1a4;
-      --sb-hover:#eef8f6;--sb-active-bg:#dff4ef;--sb-active-text:#087f73;--sb-active-icon:#087f73;
-      --sb-border:#e4eeed;--sb-input-bg:#f0f6f5;--sb-tile-bg:#e2f4ef;--sb-seg-bg:#edf5f3;
-      --sb-seg-active:#fff;--sb-seg-active-text:#07594f;box-shadow:3px 0 18px rgba(24,67,70,.045)}
-    .sb-logo-tile{border-radius:13px;background:linear-gradient(145deg,#e5f7f2,#fff);box-shadow:0 4px 10px rgba(8,127,115,.12)}
-    .sb-logo-tile .fa-city{color:#087f73}
-    .nav-item-custom{border-radius:14px;padding:.68rem .82rem;font-weight:600;transition:transform .18s,background .18s}
-    .nav-item-custom:hover{transform:translateX(2px)}
-    .nav-item-custom i{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;
-      background:linear-gradient(145deg,#e7f8f3,#f8fffd);color:#087f73!important;
-      filter:drop-shadow(0 3px 2px rgba(8,92,83,.2));text-shadow:0 1px 0 rgba(255,255,255,.7);font-size:1.03rem}
-    .nav-item-custom.active i{background:linear-gradient(145deg,#bce9df,#eafff8);color:#087f73!important}
-    .sb-search input{border:1px solid #e0eeeb}
-    .sb-footer{border-top-color:#e4eeed}
-
-    /* Mobile bottom navigation */
-    .mbb{background:rgba(255,255,255,.96);border-top:1px solid #e0e9ed;
-      box-shadow:0 -8px 24px rgba(25,67,74,.09);backdrop-filter:blur(16px);padding-top:8px}
-    .mbb-item{color:#71828e;font-size:.69rem;gap:4px;padding:7px 2px}
-    .mbb-item i{font-size:1.22rem;filter:drop-shadow(0 2px 1px rgba(15,75,76,.16))}
-    .mbb-item.active{color:#087f73;background:linear-gradient(145deg,#dff5ef,#edfdfa);border-radius:15px}
-
-    /* Shared page surfaces */
-    .page-view .card,.page-view .modal-content{border-radius:18px!important;border-color:#e2ebee!important;box-shadow:var(--rt-shadow)}
-    .page-view .card-header{border-bottom-color:#e6efef}
-    .page-view .card-body{border-radius:inherit}
-    .page-view .table-responsive{border-radius:14px}
-    .page-view .table thead th{background:#eff8f6;color:#315c5a;border-bottom-color:#dcebe7}
-    .page-view .form-control,.page-view .form-select{border-color:#dce7e9;border-radius:11px}
-    .page-view .form-control:focus,.page-view .form-select:focus{border-color:#66bdb0;box-shadow:0 0 0 .2rem rgba(8,127,115,.12)}
-    .page-view h5.fw-bold,.page-view h4.fw-bold{letter-spacing:-.02em}
-    .page-view h5 i,.page-view h4 i,.page-view h3 i{color:#0b9183!important;filter:drop-shadow(0 2px 2px rgba(8,92,83,.18))}
-    .stat-card{border-radius:18px!important;box-shadow:var(--rt-shadow)!important}
-    .stat-card> .card-body>div:last-child{border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 4px 9px rgba(15,80,75,.08)}
-    .kas-summary-card{border-radius:20px;padding:20px;box-shadow:0 10px 22px rgba(4,93,83,.16)}
-    .kas-summary-card.saldo{background:linear-gradient(125deg,#07594f 0%,#087f73 62%,#14a394 100%)}
-    .kas-summary-card.masuk{background:linear-gradient(125deg,#087f73,#24a88f)}
-    .kas-summary-card.keluar{background:linear-gradient(125deg,#a84c4c,#d36a64)}
-
-    /* Menu utama tiles: colorful, softly raised semi-3D icons */
-    #page-menu-utama{padding-top:2px}
-    #menuUtamaShortcuts{row-gap:18px!important}
-    #menuUtamaShortcuts>div{display:flex}
-    #menuUtamaShortcuts .btn{
-      min-height:126px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
-      border:1px solid rgba(255,255,255,.92)!important;border-radius:20px!important;
-      background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(242,249,250,.94))!important;
-      color:#20383f;font-weight:600;box-shadow:0 9px 22px rgba(26,70,79,.09),inset 0 1px 0 #fff!important;
-      transition:transform .18s,box-shadow .18s
-    }
-    #menuUtamaShortcuts .btn:hover{transform:translateY(-3px);box-shadow:0 14px 26px rgba(26,70,79,.14),inset 0 1px 0 #fff!important}
-    #menuUtamaShortcuts .btn i{font-size:2.15rem!important;line-height:1.1;margin:0!important;
-      background:linear-gradient(145deg,#f7c65b 0%,#23b59f 42%,#087f73 78%,#07594f 100%);
-      -webkit-background-clip:text;background-clip:text;color:transparent!important;
-      filter:drop-shadow(0 4px 2px rgba(5,83,75,.24));text-shadow:0 1px 0 rgba(255,255,255,.4)}
-    #menuUtamaRoleCard .card{border:1px solid #e0eeeb!important;background:linear-gradient(120deg,#fff,#f2faf8)}
-    #menuUtamaRoleCard .card-body{padding:18px 20px}
-
-    /* Colorful semi-3D treatment for iconography across all modules */
-    .page-view .p-3.bg-success-subtle,.page-view .p-3.bg-info-subtle,.page-view .p-3.bg-primary-subtle,
-    .page-view .p-2.bg-success-subtle,.page-view .p-2.bg-info-subtle,.page-view .p-2.bg-primary-subtle,
-    .page-view .p-2\.5.bg-success-subtle,.page-view .p-2\.5.bg-info-subtle,.page-view .p-2\.5.bg-primary-subtle{
-      border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 5px 10px rgba(20,75,75,.09)
-    }
-    .page-view .card-body i.fa-lg,.page-view .card-body i.fa-xl{filter:drop-shadow(0 2px 2px rgba(10,75,70,.18))}
-    .page-view .nav-tabs .nav-link{border-radius:12px 12px 0 0;color:#58716f}
-    .page-view .nav-tabs .nav-link.active{color:#087f73;border-color:#dcebe7 #dcebe7 #fff;background:#f3faf8}
-    .page-view .badge{border-radius:999px;padding:.42em .72em}
-
-    @media(max-width:767.98px){
-      .main-header{min-height:66px;padding:.65rem .9rem}
-      .main-header img,.main-header #headerLogoFallback{width:38px!important;height:38px!important}
-      .content-body{padding:14px 12px 22px}
-      #menuUtamaShortcuts{margin-left:-6px;margin-right:-6px;row-gap:15px!important}
-      #menuUtamaShortcuts>div{padding-left:6px;padding-right:6px}
-      #menuUtamaShortcuts .btn{min-height:112px;padding:12px 6px!important;font-size:.78rem;line-height:1.25;border-radius:18px!important}
-      #menuUtamaShortcuts .btn i{font-size:2rem!important}
-      .kas-summary-card{padding:17px;border-radius:18px}
-      .page-view .card{border-radius:16px!important}
-      .mbb{padding-left:4px;padding-right:4px}
-    }
-    @media(min-width:768px){
-      .main-content{min-height:100vh}
-      #menuUtamaShortcuts>div{flex:0 0 25%;max-width:25%}
-    }
-
-
-/* Rev4 dynamic menu elements are injected after initial HTML parse. */
-.rt-menu-brand-header{background:linear-gradient(112deg,#07594f 0%,#087f73 58%,#16a394 100%)!important;box-shadow:0 9px 24px rgba(5,80,72,.18)!important;border-radius:20px!important}
-.rt-menu-brand-title{color:#fff!important}
-.rt-menu-brand-fallback{color:#087f73!important}
-.rt-menu-search input{background:rgba(255,255,255,.72)!important;border-color:#d7e5e9!important;box-shadow:0 5px 16px rgba(22,67,78,.06)!important}
-.rt-shortcut-btn{background:linear-gradient(145deg,#fff 0%,#f1f8f9 100%)!important;border:1px solid rgba(255,255,255,.95)!important;box-shadow:0 9px 20px rgba(26,70,79,.09),inset 0 1px 0 #fff!important;color:#20383f!important;border-radius:19px!important;min-height:110px!important}
-.rt-shortcut-btn i{border:0!important;border-radius:16px!important;background:linear-gradient(145deg,#dff8f1,#bfece1)!important;color:#087f73!important;box-shadow:inset 0 2px 2px rgba(255,255,255,.9),0 5px 9px rgba(8,92,83,.2)!important;filter:drop-shadow(0 3px 2px rgba(8,92,83,.16));text-shadow:0 1px 0 rgba(255,255,255,.7)}
-.rt-shortcut-btn:nth-child(4n+1) i{background:linear-gradient(145deg,#e5f6f0,#b8e8dc)!important;color:#087f73!important}
-.rt-shortcut-btn:nth-child(4n+2) i{background:linear-gradient(145deg,#fff0d2,#f7d58c)!important;color:#b87918!important}
-.rt-shortcut-btn:nth-child(4n+3) i{background:linear-gradient(145deg,#dceeff,#b8d9f6)!important;color:#347bb0!important}
-.rt-shortcut-btn:nth-child(4n) i{background:linear-gradient(145deg,#fbe5df,#f2c2b5)!important;color:#b65f4b!important}
-.rt-role-card .card{background:linear-gradient(120deg,#fff,#f1faf7)!important;border:1px solid #deeeea!important;box-shadow:0 8px 22px rgba(20,70,75,.07)!important}
-.rt-article-card{border-color:#e1ecee!important;border-radius:18px!important;box-shadow:0 8px 22px rgba(20,70,75,.07)!important}
-@media(max-width:767.98px){.rt-shortcut-grid{gap:8px!important}.rt-shortcut-btn{min-height:104px!important;border-radius:17px!important}.rt-shortcut-btn i{width:44px!important;height:44px!important;font-size:1.18rem!important}.rt-menu-brand-header{padding:15px!important}}
+  <style id="rtGreenDash">
+:root{--primary-color:#0f8a73;--primary-hover:#0a5f52;--light-bg:#eef3f6;--g1:#0a5f52;--g2:#118a73;--mint:#dff3ea;--sidebar-width:236px}
+body{font-family:'Plus Jakarta Sans','Inter',sans-serif;background:var(--light-bg)}
+.btn-primary{background:var(--g2);border-color:var(--g2)}.btn-primary:hover{background:var(--g1);border-color:var(--g1)}.text-primary{color:var(--g2)!important}.bg-primary{background-color:var(--g2)!important}
+.main-header{position:fixed;top:0;left:0;right:0;z-index:1001;background:linear-gradient(100deg,var(--g1),var(--g2) 65%,#17a38a);border:0;border-radius:0 0 28px 28px;color:#fff;box-shadow:0 8px 22px rgba(10,95,82,.25);padding:.85rem 1.5rem}
+#headerTitle{color:#fff!important;font-weight:700;padding-left:14px;border-left:1px solid rgba(255,255,255,.4)}
+.notif-bell-btn{color:#fff}.notif-bell-btn:hover{background:rgba(255,255,255,.18);color:#fff}
+#displayUser{color:#fff!important}#displayRole{background:rgba(255,255,255,.25)!important;color:#d6f5ea!important;border-radius:20px}
+#avatarInitial{background:#17a38a!important;box-shadow:0 0 0 3px rgba(255,255,255,.2)}
+.sidebar{top:78px!important;height:calc(100vh - 78px)!important;--sb-bg:#fff;--sb-text:#33423f;--sb-text-strong:#12302b;--sb-muted:#7b8a87;--sb-hover:#f1f7f5;--sb-active-bg:#dff3ea;--sb-active-text:#0a5f52;--sb-active-icon:#0a5f52;--sb-border:#e6eeec;top:0;box-shadow:4px 0 24px rgba(20,60,55,.06);border-right:0}
+.sb-brand,.sb-search,.sb-label,.sb-theme{display:none!important}.sidebar-menu{padding-top:10px}
+.nav-item-custom{border-radius:16px;padding:.5rem .8rem;font-weight:600;font-size:.93rem;line-height:1.2}.nav-item-custom i{display:none}
+.nav-item-custom .rt-ni{width:40px;height:40px;object-fit:contain;flex-shrink:0}
+.rt-help{margin:8px 12px 4px;background:var(--mint);border-radius:18px;padding:14px 10px;text-align:center;font-size:.8rem;color:#12302b}.rt-help img{height:54px;display:block;margin:0 auto 4px}.rt-help b{display:block;font-size:.92rem}
+.main-content{padding-top:78px}.content-body{padding:1.1rem 1.5rem}
+#page-menu-utama{max-width:1240px}
+.rt-mu{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px}
+.rt-menu-greeting-block{background:linear-gradient(90deg,#fff 38%,rgba(255,255,255,0) 72%),#fff url(assets/img/w-house.png) right bottom/auto 100% no-repeat;border-radius:20px;padding:16px 22px;box-shadow:0 6px 20px rgba(20,60,55,.07);min-height:84px}
+.rt-menu-greeting{font-size:1.35rem!important;font-weight:800;color:#12302b}.rt-menu-tagline{font-size:.95rem!important;color:#44524f!important}
+#menuUtamaRoleCard{margin-top:16px}
+.rt-role-card .kas-summary-card.saldo{background:linear-gradient(110deg,#0a5f52,#118a73)!important;border-radius:18px!important;padding:18px 22px!important;position:relative;box-shadow:0 8px 20px rgba(10,95,82,.25)}
+.rt-role-card #rtSaldoTerkini{font-size:2.1rem!important}.rt-role-card .label{font-size:.95rem!important;font-weight:600!important}
+.rt-sal{position:absolute;right:20px;top:50%;transform:translateY(-50%);display:flex;gap:12px}.rt-sal button{border:0;background:none;padding:0}.rt-sal img{width:60px;height:60px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.rt-menu-search-wrap{margin:0 0 6px!important}.rt-menu-search input{background:#e9eff4;border:1px solid #dbe4ea;border-radius:16px;padding:14px 16px 14px 46px;box-shadow:none}
+.rt-shortcut-grid{grid-template-columns:repeat(4,1fr)!important;gap:6px 4px!important}
+.rt-shortcut-btn{background:transparent!important;box-shadow:none!important;min-height:112px!important;gap:6px!important;font-weight:500!important;font-size:.9rem!important;color:#12302b}
+.rt-shortcut-btn .rt-gi{width:66px;height:66px;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(20,60,55,.15))}.rt-shortcut-btn i{display:none!important}
+.rt-shortcut-btn span{min-height:2.5em}
+.rt-wd{background:#fff;border-radius:20px;box-shadow:0 6px 20px rgba(20,60,55,.08);padding:14px 16px;margin-bottom:14px}
+.rt-wd .h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.rt-wd .h b{display:flex;gap:10px;align-items:center;font-size:1.02rem}.rt-wd .h b i{color:var(--g2);font-size:1.2rem}
+.rt-wd .h button{border:0;background:#e9eff4;border-radius:20px;font-size:.74rem;font-weight:600;padding:5px 11px}
+.rt-wd.ann{background:linear-gradient(100deg,#dff3ea,#e8f6f0);display:flex;align-items:center;gap:12px;padding:12px 16px}.rt-wd.ann img{height:84px}.rt-wd.ann small{color:#2d6a5d;font-weight:600}.rt-wd.ann b{display:block;font-size:1.05rem;margin:4px 0}.rt-wd.ann .go{margin-left:auto;width:38px;height:38px;border-radius:50%;border:0;background:#bfe6d8;color:#0a5f52;flex-shrink:0}
+.rt-sec{background:var(--mint);border-radius:16px;padding:12px;display:flex;gap:14px;align-items:center}.rt-sec img{height:88px}.rt-sec b{display:block;font-size:1.05rem}.rt-sec .tag{display:inline-block;background:#a9e0c8;border-radius:10px;padding:2px 12px;font-weight:700;font-size:.8rem;margin:4px 0}
+.rt-due{background:#fdeeee;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;color:#c0392b;font-weight:500;font-size:.9rem}.rt-due button{margin-left:auto;border:0;background:var(--g1);color:#fff;border-radius:12px;padding:8px 18px;font-weight:700}
+.rt-env{display:flex;gap:12px;align-items:center;background:var(--mint);border-radius:14px;overflow:hidden}.rt-env img{height:76px;width:48%;object-fit:cover}.rt-env span{font-weight:500;font-size:.92rem}.rt-env i{margin-left:auto;margin-right:12px;background:#27ae60;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mbb{border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(20,60,55,.10);border:0}.mbb-item{color:#5d6f7b;font-weight:500}.mbb-item.active{background:var(--mint);color:var(--g1);font-weight:700}
+@media(max-width:1199.98px){.rt-mu{grid-template-columns:1fr}.rt-mu-right{display:none}}
+@media(max-width:991.98px){.main-header{padding:.7rem 1rem}.sidebar{top:0!important;height:100vh!important}.sidebar-menu{padding-top:16px}.content-body{padding:1rem}.rt-menu-greeting-block{background-image:none;box-shadow:none;background:transparent;padding:6px 2px}.rt-menu-greeting{font-size:1.25rem!important}.rt-sal{position:static;transform:none;margin-top:12px;justify-content:flex-end}.rt-sal img{width:52px;height:52px}.rt-shortcut-btn .rt-gi{width:56px;height:56px}.rt-shortcut-btn{font-size:.8rem!important}}
+@media(max-width:575.98px){.rt-shortcut-btn{font-size:.74rem!important;min-height:104px!important}.rt-sal{position:absolute;right:12px;top:auto;bottom:14px;margin:0}.rt-sal img{width:44px;height:44px}}
 </style>
+<script id="rtGreenDashJs">
+(function(){'use strict';var A='assets/img/',$=function(i){return document.getElementById(i)};
+var SB={'Menu Utama':'s-home','Beranda':'s-home','Dashboard':'i-dashboard','Data Warga':'i-residents','Arus Kas':'i-cashflow','Rekap Iuran':'s-iuran','Rekap Iuran Project/Sosial':'s-iuran','Verifikasi Pembayaran':'st-ok','Aset & Inventaris':'i-inventory','Layanan Warga':'i-resident-services','Kegiatan Lingkungan':'s-lingkungan','Agenda & Pengumuman':'s-agenda','Daftar UMKM':'s-umkm','Security On Duty':'s-security','Data User & Audit':'i-users-audit','Pengaturan':'s-settings'};
+var GI={'Semua Menu':'i-all-menu','Akun Saya':'i-account','Dashboard':'i-dashboard','Data Warga':'i-residents','Arus Kas':'i-cashflow','Rekap Iuran':'i-dues','Verifikasi Pembayaran':'i-verification','Aset & Inventaris':'i-inventory','Layanan Warga':'i-resident-services','Kegiatan Lingkungan':'i-environment','Agenda & Pengumuman':'i-agenda','Daftar UMKM':'i-umkm','Security On Duty':'i-security','Data User & Audit':'i-users-audit','Pengaturan':'i-settings','Iuran Saya':'i-dues','Portal Informasi':'i-dashboard','Keuangan':'i-cashflow'};
+GI['Verifikasi Pembayaran']='st-ok';
+function skin(){
+ var sb=$('appSidebar');if(sb){sb.setAttribute('data-sb-theme','light');
+  sb.querySelectorAll('.nav-item-custom').forEach(function(a){var s=a.querySelector('span');if(!s||a.querySelector('.rt-ni'))return;var f=SB[s.textContent.trim()];if(f){var im=document.createElement('img');im.className='rt-ni';im.alt='';im.src=A+f+'.png';a.insertBefore(im,a.firstChild);}});
+  if(!sb.querySelector('.rt-help')){var h=document.createElement('div');h.className='rt-help';h.innerHTML='<img src="'+A+'help.png" alt=""><b>Butuh Bantuan?</b>Hubungi Pengurus RT';sb.querySelector('.sb-footer').insertAdjacentElement('beforebegin',h);}}
+ var hi=$('headerLogoImg'),hf=$('headerLogoFallback');if(hi&&!hi.dataset.rt){hi.dataset.rt=1;hi.onerror=null;hi.src=A+'logo-white.png';hi.style.cssText='height:44px;width:auto;display:block;border-radius:0';if(hf)hf.style.display='none';}
+ document.querySelectorAll('#menuUtamaShortcuts .rt-shortcut-btn').forEach(function(b){if(b.querySelector('.rt-gi'))return;var s=b.querySelector('span'),f=s&&GI[s.textContent.trim()];if(f){var im=document.createElement('img');im.className='rt-gi';im.alt='';im.src=A+f+'.png';b.insertBefore(im,b.firstChild);}});
+ var rc=$('menuUtamaRoleCard');if(rc&&$('rtSaldoTerkini')&&!rc.querySelector('.rt-sal')){var c=rc.querySelector('.kas-summary-card'),d=document.createElement('div');d.className='rt-sal';
+  [['sal1',"var s=document.getElementById('appSidebar');if(window.innerWidth<=991.98)toggleMobileSidebar();"],['sal2',"openMyAccount()"],['sal3',"showPage('arus-kas')"],['sal4',"showPage('dashboard')"]].forEach(function(x){var b=document.createElement('button');b.type='button';b.setAttribute('onclick',x[1]);b.innerHTML='<img src="'+A+x[0]+'.png" alt="">';d.appendChild(b);});c.appendChild(d);}
+ widgets();}
+function widgets(){var pg=$('page-menu-utama');if(!pg)return;
+ if(!$('rtMu')){var w=document.createElement('div');w.id='rtMu';w.className='rt-mu';var L=document.createElement('div');L.className='rt-mu-left';while(pg.firstChild)L.appendChild(pg.firstChild);var R=document.createElement('div');R.className='rt-mu-right';R.id='rtMuRight';w.appendChild(L);w.appendChild(R);pg.appendChild(w);}
+ var p=(window.dbPengumuman||[])[0],role='';try{role=Auth.getRole()}catch(e){}
+ var due=$('rtWargaNominal'),dst=$('rtWargaStatus');
+ var dueHtml=(role==='Warga'&&due)?'<div class="d-flex align-items-center gap-3"><img src="'+A+'st-due.png" style="height:60px" alt=""><div><b style="font-size:1.4rem">'+due.textContent+'</b></div></div><div class="rt-due mt-2"><i class="fa-solid fa-circle-exclamation"></i>'+(dst?dst.textContent:'')+'</div>':'<div class="rt-due" style="background:#e6f4ee;color:#0a5f52"><i class="fa-solid fa-circle-check"></i>Pantau iuran warga di menu Rekap Iuran<button onclick="showPage(\'ceklist-iuran\')">Buka</button></div>';
+ var h='<div class="rt-wd ann"><img src="'+A+'w-megaphone.png" alt=""><div><small>Pengumuman Terbaru</small><b>'+(p?String(p.judul).replace(/</g,'&lt;'):'Belum ada pengumuman')+'</b><small style="font-weight:400">'+(p&&p.tanggal?String(p.tanggal).replace(/</g,'&lt;'):'')+'</small></div><button class="go" onclick="showPage(\'agenda-pengumuman\')"><i class="fa-solid fa-chevron-right"></i></button></div>'
+ +'<div class="rt-wd"><div class="h"><b><i class="fa-solid fa-calendar-check"></i>Jadwal Security</b><button onclick="showPage(\'security\')">Lihat Semua →</button></div><div class="rt-sec"><img src="'+A+'w-guard.png" alt=""><div><b>Security On Duty</b><span class="tag">Jadwal Jaga</span><div class="small">Lihat shift hari ini di menu Security</div></div></div></div>'
+ +'<div class="rt-wd"><div class="h"><b><i class="fa-solid fa-credit-card"></i>Status Iuran</b><button onclick="showPage(\'ceklist-iuran\')">Lihat Semua →</button></div>'+dueHtml+'</div>'
+ +'<div class="rt-wd"><div class="h"><b><i class="fa-solid fa-shield-halved"></i>Keamanan Lingkungan</b><button onclick="showPage(\'security\')">Lihat Semua →</button></div><div class="rt-env"><img src="'+A+'w-env.png" alt=""><span>Lingkungan aman<br>dan nyaman</span><i class="fa-solid fa-check"></i></div></div>';
+ var R=$('rtMuRight');if(R&&R.dataset.h!==h){R.dataset.h=h;R.innerHTML=h;}}
+var mo=new MutationObserver(function(){clearTimeout(skin._t);skin._t=setTimeout(skin,60)});
+function boot(){skin();['menuUtamaRoleCard','menuUtamaShortcuts'].forEach(function(i){var e=$(i);if(e)mo.observe(e,{childList:true,subtree:true})});var s=$('appSidebar');if(s)mo.observe(s.querySelector('.sidebar-menu'),{childList:true});}
+if(document.readyState!=='loading')boot();else document.addEventListener('DOMContentLoaded',boot);
+setTimeout(skin,600);setTimeout(skin,1800);setInterval(widgets,4000);
+var th=document.querySelector('meta[name="theme-color"]');if(th)th.content='#0a5f52';
+})();
+</script>
 </body>
 </html>
 
-<style>@media(max-width:767.98px){#kegiatanLingkunganTabs,#securityTabs{display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;gap:6px;-webkit-overflow-scrolling:touch}#kegiatanLingkunganTabs .nav-item,#securityTabs .nav-item{flex:0 0 auto}#kegiatanLingkunganTabs .nav-link,#securityTabs .nav-link{white-space:nowrap;font-size:.82rem;padding:.55rem .75rem}}
-  /* REV7 corrections: stable inline action rows and branded teal sidebar */
-  .rt-warga-card .rt-iuran-payrow{margin-top:5px!important;padding-top:0!important;flex-wrap:nowrap!important;min-width:0;}
-  .rt-warga-card .rt-iuran-payrow>div,.rt-pay-inline{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;flex-wrap:nowrap!important;min-width:0;}
-  .rt-pay-note{display:block;flex:1 1 auto;min-width:0;font-size:.76rem;font-weight:650;line-height:1.2;white-space:normal;}
-  .rt-pay-action{display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;}
-  .rt-warga-card .rt-iuran-payrow .btn{min-width:98px!important;width:auto!important;height:34px!important;padding:5px 10px!important;font-size:.78rem!important;white-space:nowrap;}
-  .rt-security-card #rtSecurityStatus{display:flex;flex-direction:column;gap:7px;width:100%;}
-  .rt-security-inline-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;}
-  .rt-security-note{font-size:.76rem;line-height:1.2;flex:1 1 auto;min-width:0;}
-  .rt-security-inline-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto;}
-  .rt-security-inline-actions .btn{width:auto!important;min-width:72px!important;height:32px!important;padding:4px 8px!important;font-size:.72rem!important;white-space:nowrap;}
-  .rt-security-card .rt-iuran-payrow{display:none!important;}
-  .sb-logo-tile{border-radius:50%!important;background:#fff!important;border:2px solid #172b2a!important;box-shadow:0 3px 0 rgba(0,0,0,.18),0 5px 10px rgba(0,0,0,.22)!important;}
-  .sb-logo-tile img{border-radius:50%;padding:3px;}
-  @media(max-width:420px){.rt-pay-note{font-size:.69rem}.rt-warga-card .rt-iuran-payrow .btn{min-width:88px!important;padding:5px 8px!important;font-size:.72rem!important}.rt-security-inline-note{font-size:.68rem}.rt-security-inline-actions .btn{min-width:62px!important;font-size:.67rem!important;padding:4px 6px!important;}}
-  </style>
+<style>@media(max-width:767.98px){#kegiatanLingkunganTabs,#securityTabs{display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;gap:6px;-webkit-overflow-scrolling:touch}#kegiatanLingkunganTabs .nav-item,#securityTabs .nav-item{flex:0 0 auto}#kegiatanLingkunganTabs .nav-link,#securityTabs .nav-link{white-space:nowrap;font-size:.82rem;padding:.55rem .75rem}}</style>

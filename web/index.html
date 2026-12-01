@@ -15,8 +15,9 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#087f73">
+  <meta name="theme-color" content="#0a5f52">
   <title>Sistem Informasi & Keuangan RT Digital</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
@@ -24,7 +25,7 @@
   
   <style>
     :root {
-      --primary-color: #087f73;
+      --primary-color: #0d6efd;
       --secondary-color: #6c757d;
       --success-color: #198754;
       --bg-light: #f4f6f9;
@@ -41,7 +42,7 @@
     .mbb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; background: #fff; border-top: 1px solid #e9ecef; display: none; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 16px rgba(15,23,42,0.06); }
     .mbb-item { flex: 1; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 12px; color: #64748b; font-size: 0.68rem; font-weight: 600; cursor: pointer; }
     .mbb-item i { font-size: 1.15rem; }
-    .mbb-item.active { color: #087f73; background: #eef3ff; }
+    .mbb-item.active { color: #0d6efd; background: #eef3ff; }
     #publicHome, #sectionDemografi, #sectionKegiatan, #sectionKeuangan, #sectionUMKM { scroll-margin-top: 72px; }
     @media (max-width: 991.98px) {
       .navbar-toggler { display: none; }
@@ -56,7 +57,7 @@
       border-bottom: 1px solid #e9ecef;
     }
     .navbar-custom .navbar-brand {
-      color: #087f73;
+      color: #0d6efd;
       font-weight: 700;
     }
     .navbar-custom .nav-link {
@@ -64,12 +65,12 @@
       font-weight: 500;
     }
     .navbar-custom .nav-link:hover, .navbar-custom .nav-link.active {
-      color: #087f73;
+      color: #0d6efd;
     }
 
     /* Hero Banner */
     .hero-banner {
-      background: linear-gradient(135deg, #087f73 0%, #0a58ca 100%);
+      background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
       color: white;
       padding: 3rem 1.5rem;
       border-radius: 1.5rem;
@@ -143,135 +144,119 @@
     }
   
     .public-announcement-preview{cursor:pointer;transition:background .15s ease,transform .15s ease;}
-    .public-announcement-preview:focus-visible{outline:2px solid #087f73;outline-offset:2px;}
+    .public-announcement-preview:focus-visible{outline:2px solid #0d6efd;outline-offset:2px;}
     .public-announcement-preview:hover{background:#eef4ff!important;}
 
 </style>
 
 <style>@media (display-mode: standalone){#rtPwaPortalCard{display:none!important}}</style>
-\n<style id="rt-index-teal3d-rev6">
-  /* REV 6 — public index visual refresh; behavior and action buttons remain untouched */
-  :root{--primary-color:#087f73;--success-color:#0e9f86;--bg-light:#edf4f8;--rt-teal:#087f73;--rt-deep:#045b55;--rt-mint:#d9f4ed;--rt-ink:#173b45;--rt-muted:#647b86;}
-  html{scroll-behavior:smooth}
-  body{background:radial-gradient(ellipse at 8% 8%,rgba(35,183,157,.10),transparent 32%),linear-gradient(180deg,#f5f9fc 0%,#edf4f8 55%,#f7fafc 100%);color:var(--rt-ink)}
-  .navbar-custom{background:linear-gradient(110deg,#045b55 0%,#087f73 58%,#10a58e 100%);border:0;box-shadow:0 8px 26px rgba(4,91,85,.18)!important}
-  .navbar-custom .navbar-brand,.navbar-custom .nav-link{color:#fff!important}
-  .navbar-custom .navbar-brand{letter-spacing:.01em}
-  .navbar-custom .nav-link{border-radius:999px;padding:.55rem .85rem;margin:.15rem .1rem;transition:background .2s ease,transform .2s ease}
-  .navbar-custom .nav-link:hover,.navbar-custom .nav-link.active{background:rgba(255,255,255,.16);color:#fff!important}
-  .hero-banner{position:relative;isolation:isolate;overflow:hidden;text-align:left!important;background:radial-gradient(circle at 78% 24%,rgba(93,230,200,.34),transparent 27%),linear-gradient(118deg,#045b55 0%,#087f73 58%,#12a990 100%);padding:clamp(2rem,5vw,4.2rem) clamp(1.4rem,4vw,3.4rem)!important;border:1px solid rgba(255,255,255,.2);border-radius:1.8rem;box-shadow:0 18px 38px rgba(4,91,85,.18)!important}
-  .hero-banner:before{content:"";position:absolute;z-index:-1;width:360px;height:360px;right:7%;top:-205px;border-radius:50%;background:rgba(190,255,237,.13);box-shadow:0 0 0 36px rgba(190,255,237,.06),0 0 0 78px rgba(190,255,237,.035)}
-  .hero-banner:after{content:"\f1ad";font-family:"Font Awesome 6 Free";font-weight:900;position:absolute;z-index:-1;right:7%;bottom:-35px;font-size:clamp(8rem,20vw,17rem);line-height:1;color:#b8f5e5;opacity:.18;text-shadow:8px 12px 0 rgba(0,45,42,.16),0 20px 35px rgba(0,0,0,.18);transform:rotate(-7deg)}
-  .hero-banner h1{max-width:760px;font-size:clamp(1.8rem,4vw,3.1rem);line-height:1.12;letter-spacing:-.035em;text-shadow:0 3px 12px rgba(0,0,0,.12)}
-  .hero-banner p{max-width:690px;color:rgba(255,255,255,.88)!important;line-height:1.65}
-  #heroLogoContainer{justify-content:flex-start!important}
-  #heroLogoImg{border:3px solid rgba(255,255,255,.9)!important;box-shadow:0 10px 24px rgba(0,0,0,.18)!important}
-  .rt-pwa-card{border:1px solid rgba(8,127,115,.12);border-radius:1.35rem;background:linear-gradient(145deg,#fff,#f0faf7);box-shadow:0 10px 28px rgba(21,73,83,.08)}
-  .card-rounded{border:1px solid rgba(8,127,115,.10)!important;border-radius:1.35rem!important;background:linear-gradient(145deg,#fff 0%,#fbfdff 100%);box-shadow:0 8px 24px rgba(27,67,80,.07)!important;overflow:hidden}
-  .card-rounded:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(8,127,115,.12)!important}
-  .card-header-rounded{border-bottom:1px solid rgba(8,127,115,.08)!important}
-  .card-rounded>.card-header.bg-white,.card-rounded .card-header.bg-white{background:linear-gradient(100deg,#fff,#f1faf7)!important}
-  .card-rounded .card-header h5{color:#17464a!important}
-  .card-rounded .card-header h5 i{filter:drop-shadow(0 3px 2px rgba(8,80,75,.16));}
-  .card-rounded .card-body{color:#294b55}
-  .card-dark-theme{background:radial-gradient(circle at 88% 8%,rgba(76,218,184,.22),transparent 30%),linear-gradient(145deg,#075b55,#087f73 72%,#0b9a83);color:#fff;border:0;box-shadow:0 14px 28px rgba(4,91,85,.18)}
-  .card-dark-theme .card-title,.card-dark-theme p,.card-dark-theme .text-muted{color:#fff!important}
-  .section-header-title{border-left:5px solid #10a58e;padding:.35rem 0 .35rem 1rem;border-radius:4px 0 0 4px}
-  .section-header-title h4{color:#17464a!important;letter-spacing:-.02em}
-  .section-header-title p{color:#6a8189!important}
-  .section-header-title h4:after{content:"";display:block;width:54px;height:3px;margin-top:8px;border-radius:99px;background:linear-gradient(90deg,#087f73,#8be0cb)}
-  .card-rounded .bg-light,.rt-pwa-card .bg-light{background:linear-gradient(145deg,#f3fbf9,#e7f4f2)!important;border-color:rgba(8,127,115,.12)!important}
-  .card-rounded .border-start{border-radius:0 12px 12px 0}
-  .table{--bs-table-hover-bg:#eef9f6;color:#31515a}
-  .table thead th{background:#e8f6f2!important;color:#245b5b;border-bottom-color:#d4eae4;white-space:nowrap}
-  .table tbody tr{border-color:#e8f0f2}
-  .pub-umkm-img,.pub-security-img{border-radius:14px;background:linear-gradient(145deg,#eef9f6,#f7fafc)}
-  .public-announcement-preview:hover{background:#edf9f6!important;transform:translateY(-1px)}
-  .public-announcement-preview:focus-visible{outline-color:#087f73}
-  .mbb{background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-top:1px solid rgba(8,127,115,.12);box-shadow:0 -8px 24px rgba(22,64,74,.08)}
-  .mbb-item.active{color:#087f73;background:linear-gradient(145deg,#dff6ef,#edf9f6)}
-  .modal-content{border-radius:1.25rem;overflow:hidden;border:1px solid rgba(8,127,115,.12)!important;box-shadow:0 20px 50px rgba(16,54,64,.18)!important}
-  .modal-header.bg-primary,.modal-header.bg-success{background:linear-gradient(110deg,#05645c,#0b9b83)!important}
-  .modal-header.bg-warning{background:linear-gradient(110deg,#e8b94d,#f6d887)!important}
-  .modal-header.bg-danger{background:linear-gradient(110deg,#087f73,#0b9b83)!important}
-  .form-control,.form-select,.input-group-text{border-color:#d9e9e7}
-  .form-control:focus,.form-select:focus{border-color:#35b9a0;box-shadow:0 0 0 .2rem rgba(8,127,115,.12)}
-  .badge.bg-light{background:#e9f7f3!important;color:#39716d!important;border-color:#d4ebe4!important}
-  @media(max-width:991.98px){.hero-banner{border-radius:0 0 1.5rem 1.5rem;margin-left:-.25rem;margin-right:-.25rem}.hero-banner:after{right:-2%;opacity:.12}.navbar-custom .container{padding-top:.2rem;padding-bottom:.2rem}}
-  @media(max-width:575.98px){#publicHome{padding-top:1rem!important}.hero-banner{padding:1.8rem 1.25rem!important;margin-bottom:1.25rem}.hero-banner h1{font-size:1.8rem}.hero-banner p{font-size:.95rem!important}.hero-banner:after{font-size:8rem;right:-6%;bottom:-15px}.card-rounded .card-body{padding:1rem!important}.section-header-title h4{font-size:1.2rem}}
-  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card-rounded,.public-announcement-preview{transition:none!important}}
-</style>\n
+
+<style id="rtGreenTheme">
+:root{--g1:#0a5f52;--g2:#118a73;--g3:#1fb59a;--mint:#e3f4ee;--ink:#12302b;--bg-light:#eef4f6;--primary-color:#0f8a73}
+body{font-family:'Plus Jakarta Sans','Inter','Segoe UI',sans-serif;background:var(--bg-light);color:var(--ink)}
+.btn-primary{background:var(--g2);border-color:var(--g2)}.btn-primary:hover,.btn-primary:active{background:var(--g1)!important;border-color:var(--g1)!important}
+.btn-outline-primary{color:var(--g2);border-color:var(--g2)}.btn-outline-primary:hover{background:var(--g2);border-color:var(--g2)}
+.text-primary{color:var(--g2)!important}.bg-primary{background:var(--g2)!important}.border-primary{border-color:var(--g2)!important}
+.card-rounded{border-radius:22px}.card{border-radius:22px}.card-header-rounded{border-radius:22px 22px 0 0!important}
+/* NAV */
+.rt-nav{background:linear-gradient(100deg,var(--g1),var(--g2) 70%,#17a38a);border-radius:0 0 34px 34px;position:sticky;top:0;z-index:1030;box-shadow:0 8px 24px rgba(10,95,82,.28)}
+.rt-nav .in{max-width:1240px;margin:auto;display:flex;align-items:center;gap:14px;padding:12px 18px}
+.rt-brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}.rt-brand img{height:52px}
+.rt-brand .sep{width:1px;height:46px;background:rgba(255,255,255,.4)}.rt-brand b{display:block;font-size:1.28rem;line-height:1.1;font-weight:800}.rt-brand small{font-size:1.05rem;font-weight:600}
+.rt-links{display:flex;gap:6px;margin-left:auto;align-items:center}
+.rt-links a,.rt-links button{color:#fff;text-decoration:none;font-weight:600;font-size:.95rem;padding:9px 18px;border-radius:30px;border:0;background:transparent;display:flex;align-items:center;gap:8px;cursor:pointer}
+.rt-links a.active{background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.rt-links .login{background:rgba(255,255,255,.18);margin-left:8px}
+.rt-links a:hover,.rt-links button:hover{background:rgba(255,255,255,.22);color:#fff}
+/* HERO */
+.rt-hero{position:relative;margin-top:-34px;padding:78px 0 40px;background:linear-gradient(115deg,#0b6b5a 0%,#12957d 42%,#49bdb4 72%,#9adfe6 100%);overflow:hidden}
+.rt-hero .in{max-width:1240px;margin:auto;padding:0 22px;position:relative;min-height:330px;display:flex;align-items:center}
+.rt-hero .txt{position:relative;z-index:2;color:#fff;max-width:560px}
+.rt-hero .eyebrow{font-size:1.5rem;font-weight:600}.rt-hero h1{font-size:3.4rem;font-weight:800;line-height:1.08;margin:6px 0 14px;color:#fff}
+.rt-hero p{font-size:1.25rem;line-height:1.35;margin-bottom:22px;color:#fff!important}
+.rt-cta{background:#fff;color:var(--g1);font-weight:700;border:0;border-radius:40px;padding:13px 26px;display:inline-flex;gap:10px;align-items:center;box-shadow:0 8px 20px rgba(0,0,0,.15)}.rt-cta i{color:var(--g2)}
+.rt-hero .art{position:absolute;right:0;top:0;bottom:0;width:58%;background:url(assets/img/hero-family.png) right center/cover no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28%);mask-image:linear-gradient(90deg,transparent,#000 28%)}
+#heroLogoContainer{display:none!important}
+/* QUICK ACCESS */
+.rt-wrap{max-width:1240px;margin:auto;padding:0 16px}
+.rt-panel{background:#fff;border-radius:30px;box-shadow:0 14px 40px rgba(20,60,55,.10);padding:26px 26px 30px;margin-top:-22px;position:relative;z-index:3}
+.rt-ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.rt-ph h2{font-size:1.45rem;font-weight:800;margin:0;padding-left:14px;border-left:6px solid var(--g2);line-height:1.1}.rt-ph small{display:block;color:#5d6f6b;font-weight:500;font-size:.9rem;margin-top:2px}
+.rt-pill{background:var(--mint);color:var(--g1);border:0;font-weight:700;border-radius:30px;padding:9px 18px;display:inline-flex;gap:8px;align-items:center;font-size:.9rem}
+.rt-qgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+.rt-q{border:0;background:linear-gradient(180deg,#fff,#f3f7f8);border-radius:20px;box-shadow:0 6px 16px rgba(20,60,55,.08);padding:14px 6px 12px;min-height:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:.88rem;color:var(--ink);line-height:1.2;transition:transform .15s}
+.rt-q:hover{transform:translateY(-3px)}.rt-q img{height:54px;width:auto;max-width:78px;object-fit:contain}
+/* NEWS + AGENDA */
+.rt-two{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:26px}
+.rt-box{background:#fff;border-radius:24px;box-shadow:0 10px 30px rgba(20,60,55,.10);overflow:hidden}
+.rt-box .hd{background:linear-gradient(100deg,var(--g1),var(--g2));color:#fff;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-radius:0 0 26px 26px/0 0 18px 18px}
+.rt-box .hd h3{margin:0;font-size:1.2rem;font-weight:700;display:flex;gap:12px;align-items:center}
+.rt-box .hd .more{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:30px;padding:7px 14px;font-size:.82rem;font-weight:700}
+.rt-box .bd{padding:10px 16px 14px}
+.rt-news{display:flex;gap:14px;align-items:center;padding:12px 4px;border-bottom:1px solid #e8eeee;cursor:pointer}.rt-news:last-child{border:0}
+.rt-news img{width:108px;height:80px;border-radius:14px;object-fit:cover;flex-shrink:0}
+.rt-news b{display:block;font-size:1.02rem}.rt-news p{margin:2px 0 4px;font-size:.84rem;color:#5d6f6b;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rt-news small{color:#5d6f6b;font-size:.78rem}.rt-news .go{margin-left:auto;width:34px;height:34px;border-radius:50%;background:var(--mint);color:var(--g2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.rt-ag{display:flex;align-items:center;gap:14px;background:linear-gradient(100deg,#eef2fb,#e8f0f7);border-radius:16px;padding:10px 14px;margin:8px 0}
+.rt-ag .dt{width:74px;height:74px;border-radius:14px;background:var(--mint);color:var(--g1);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}.rt-ag .dt b{font-size:1.9rem;line-height:1}.rt-ag .dt span{font-size:1rem}
+.rt-ag .tx{flex:1;min-width:0}.rt-ag .tx b{display:block;font-size:1.02rem}.rt-ag .tx small{display:block;color:#445;font-size:.82rem;margin-top:2px}.rt-ag .tx i{color:var(--g2);width:16px}.rt-ag img{height:76px;flex-shrink:0}
+.rt-ag .btn{white-space:nowrap}
+/* INFO LENGKAP */
+.rt-info{margin-top:36px}.rt-info .section-header-title h4{font-weight:800;color:var(--g1)}
+.hero-banner{display:none}.progress-bar.bg-success{background:var(--g2)!important}
+/* FOOTER */
+.rt-foot{margin-top:40px;background:linear-gradient(100deg,var(--g1),var(--g2));color:#fff;border-radius:34px 34px 0 0}
+.rt-foot .in{max-width:1240px;margin:auto;padding:26px 22px;display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:22px;align-items:center}
+.rt-foot .brand{display:flex;gap:14px;align-items:center}.rt-foot .brand img{height:62px}.rt-foot .brand b{font-size:1.3rem;display:block}
+.rt-foot .col{border-left:1px solid rgba(255,255,255,.3);padding-left:22px}.rt-foot .col div{margin:4px 0}
+.rt-soc{display:flex;gap:10px;margin-top:8px}.rt-soc span{width:36px;height:36px;border-radius:50%;background:#fff;color:var(--g2);display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+.rt-copy{background:#0a4a40;color:#fff;font-size:.85rem;padding:12px 22px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+@media(max-width:991.98px){.rt-links a span,.rt-links .login span{display:none}.rt-links a,.rt-links button{padding:10px 12px}.rt-qgrid{grid-template-columns:repeat(4,1fr)}.rt-two{grid-template-columns:1fr}.rt-hero h1{font-size:2.6rem}}
+@media(max-width:575.98px){.rt-qgrid{grid-template-columns:repeat(3,1fr);gap:10px}.rt-q{font-size:.76rem;min-height:104px}.rt-brand b{font-size:1.05rem}.rt-brand small{font-size:.9rem}.rt-brand img{height:42px}.rt-links a:not(.active):not(.login),.rt-links .hide-sm{display:none}.rt-hero{padding:70px 0 26px}.rt-hero .in{min-height:300px;align-items:flex-start}.rt-hero h1{font-size:2.1rem}.rt-hero .eyebrow{font-size:1.15rem}.rt-hero p{font-size:1rem}.rt-hero .art{width:100%;opacity:.55;top:30%}.rt-foot .in{grid-template-columns:1fr}.rt-foot .col{border:0;padding:0}.rt-ag img{display:none}.rt-news img{width:84px;height:66px}.rt-panel{padding:18px 14px}}
+</style>
 </head>
 <body>
   <style>@keyframes rtSplashFadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}#rtInstallSplash button{transition:transform .18s ease,box-shadow .18s ease}#rtInstallSplash button:active{transform:scale(.98)}</style>
-  <div id="rtInstallSplash" role="dialog" aria-modal="true" aria-labelledby="rtInstallSplashTitle" style="display:flex;position:fixed;inset:0;animation:rtSplashFadeIn .45s ease both;z-index:99999;background:linear-gradient(145deg,#063b79,#087f73 62%,#38a5df);color:#fff;align-items:center;justify-content:center;padding:24px;text-align:center;">
+  <div id="rtInstallSplash" role="dialog" aria-modal="true" aria-labelledby="rtInstallSplashTitle" style="display:flex;position:fixed;inset:0;animation:rtSplashFadeIn .45s ease both;z-index:99999;background:linear-gradient(145deg,#064a40,#118a73 62%,#4fc3b8);color:#fff;align-items:center;justify-content:center;padding:24px;text-align:center;">
     <div style="width:min(100%,430px);margin:auto;">
       <img src="assets/icons/icon-192.png" alt="RT Digital" style="width:92px;height:92px;border-radius:24px;background:#fff;padding:10px;object-fit:contain;box-shadow:0 12px 35px rgba(0,0,0,.2);">
       <div class="small fw-bold mt-4" style="letter-spacing:.16em;opacity:.82;">PORTAL WARGA</div>
       <h1 id="rtInstallSplashTitle" class="fw-bold mt-2 mb-2">RT Digital Samaji</h1>
       <p style="color:rgba(255,255,255,.88);line-height:1.6;">Pasang RT Digital ke layar utama agar akses informasi, layanan, dan notifikasi warga lebih mudah.</p>
-      <button type="button" id="rtSplashInstallBtn" class="btn btn-light w-100 fw-bold py-3 mt-3" style="border-radius:14px;color:#0754a6;">INSTALL APLIKASI</button>
+      <button type="button" id="rtSplashInstallBtn" class="btn btn-light w-100 fw-bold py-3 mt-3" style="border-radius:14px;color:#0a5f52;">INSTALL APLIKASI</button>
       <button type="button" id="rtSplashContinueBtn" class="btn btn-outline-light w-100 fw-bold py-3 mt-2 d-none" style="border-radius:14px;">LANJUTKAN</button>
       <div id="rtSplashHelp" class="small mt-3" style="min-height:42px;color:rgba(255,255,255,.88);" aria-live="polite">Gunakan browser Chrome atau Edge, lalu pilih Install aplikasi.</div>
     </div>
   </div>
 
   <!-- Navigation Bar -->
-  <nav class="navbar navbar-expand-lg navbar-light navbar-custom sticky-top shadow-sm">
-    <div class="container">
-      <a class="navbar-brand fw-bold" href="#" id="navBrandTitle">
-        <i class="fas fa-building-user me-2"></i>Portal RT/RW Digital
-      </a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarNav">
-        <ul class="navbar-nav ms-auto align-items-center">
-          <li class="nav-item">
-            <a class="nav-link active" href="#publicHome"><i class="fas fa-home me-1"></i> Beranda</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#sectionDemografi"><i class="fas fa-users me-1"></i> Data Penduduk</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#sectionKegiatan"><i class="fas fa-calendar-alt me-1"></i> Agenda</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#sectionKeuangan"><i class="fas fa-wallet me-1"></i> Keuangan & Aset</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#sectionUMKM"><i class="fas fa-store me-1"></i> UMKM</a>
-          </li>
-          <li class="nav-item ms-lg-2">
-            <button class="btn btn-primary btn-sm px-3 rounded-pill text-white fw-bold" onclick="goToMyDashboard()">
-              <i class="fas fa-chart-line me-1"></i> Dashboard Saya
-            </button>
-          </li>
-          <li class="nav-item ms-lg-2 mt-2 mt-lg-0" id="navBtnAuthContainer">
-            <button id="btnNavLogin" class="btn btn-outline-primary fw-bold btn-sm px-3 rounded-pill d-none" onclick="scrollOrFocusLogin()">
-              <i class="fas fa-sign-in-alt me-1"></i> Login
-            </button>
-            <button id="btnNavLogout" class="btn btn-outline-danger fw-bold btn-sm px-3 rounded-pill d-none" onclick="handlePublicLogout()">
-              <i class="fas fa-sign-out-alt me-1"></i> Logout
-            </button>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </nav>
-
-  <!-- Public Landing Page -->
-  <div id="publicHome" class="container py-4">
-    
-   <div class="hero-banner text-center shadow-sm py-5">
-     <div id="heroLogoContainer" class="d-none mb-3">
-       <img id="heroLogoImg" src="" class="rounded-circle shadow" style="object-fit: contain; border: 3px solid #fff; background: #fff; padding: 8px;">
-     </div>
-     <h1 class="fw-bold mb-2" id="lblHeroTitle">Bersama Warga,<br><span>Membangun Lingkungan</span><br>yang Nyaman dan Harmonis</h1>
-     <p class="lead mb-0 text-white-50 fs-6" id="lblHeroSubtitle">Platform digital untuk memudahkan komunikasi, informasi, dan pelayanan di lingkungan rukun tetangga dan rukun warga.</p>
+  <header class="rt-nav">
+<script>try{var _p=new URLSearchParams(location.search).get('page');if(_p&&_p.toLowerCase()==='dashboard'){location.replace('dashboard.html');}}catch(e){}</script>
+<div class="in">
+    <a class="rt-brand" href="#publicHome" id="navBrandTitle"><img src="assets/img/logo-white.png" alt="Samaji"><span class="sep"></span><span><b>RT Digital</b><small>Samaji</small></span></a>
+    <nav class="rt-links">
+      <a class="active" href="#publicHome"><i class="fas fa-house"></i><span>Beranda</span></a>
+      <a href="#sectionDemografi"><i class="fas fa-circle-info"></i><span>Tentang</span></a>
+      <a href="#rtQuick"><i class="fas fa-table-cells-large"></i><span>Layanan</span></a>
+      <a href="#rtKontak"><i class="fas fa-phone"></i><span>Kontak</span></a>
+      <button class="login" onclick="scrollOrFocusLogin()"><i class="fas fa-user"></i><span>Login</span></button>
+      <button id="btnNavLogin" class="d-none" type="button" onclick="scrollOrFocusLogin()"></button>
+      <button id="btnNavLogout" class="btn btn-sm btn-light fw-bold rounded-pill d-none hide-sm" onclick="handlePublicLogout()"><i class="fas fa-sign-out-alt"></i><span> Logout</span></button>
+    </nav></div></header>
+  <section class="rt-hero" id="publicHome"><div class="in"><div class="art"></div>
+    <div class="txt"><div class="eyebrow">Selamat Datang di</div>
+      <h1 id="lblHeroTitle">Portal RT Digital<br>Samaji</h1>
+      <p id="lblHeroSubtitle">Bersama Membangun Lingkungan<br>yang Lebih Baik</p>
+      <button class="rt-cta" onclick="scrollOrFocusLogin()"><i class="fas fa-circle-chevron-right"></i>Masuk Sekarang</button></div>
+    <div id="heroLogoContainer" class="d-none"><img id="heroLogoImg" src="" alt=""></div></div></section>
+  <div class="rt-wrap">
+   <section class="rt-panel" id="rtQuick"><div class="rt-ph"><div><h2>Akses Cepat</h2><small>Menu utama untuk kemudahan warga</small></div><button class="rt-pill" onclick="goToMyDashboard()">Lihat Semua <i class="fas fa-chevron-right"></i></button></div><div class="rt-qgrid"><button type="button" class="rt-q" onclick="goToMyDashboard()"><img src="assets/img/q-iuran-saya.png" alt=""><span>Iuran Saya</span></button><button type="button" class="rt-q" onclick="openPublicPengumumanModal()"><img src="assets/img/q-pengumuman.png" alt=""><span>Pengumuman</span></button><button type="button" class="rt-q" onclick="openPublicAgendaModal()"><img src="assets/img/q-agenda.png" alt=""><span>Agenda</span></button><button type="button" class="rt-q" onclick="openPublicSuratModal()"><img src="assets/img/q-layanan-warga.png" alt=""><span>Layanan Warga</span></button><button type="button" class="rt-q" onclick="rtGo('sectionUMKM')"><img src="assets/img/q-umkm.png" alt=""><span>UMKM Warga</span></button><button type="button" class="rt-q" onclick="rtGo('sectionUMKM')"><img src="assets/img/q-security.png" alt=""><span>Security<br>On Duty</span></button><button type="button" class="rt-q" onclick="rtGo('sectionDemografi')"><img src="assets/img/q-data-warga.png" alt=""><span>Data Warga</span></button><button type="button" class="rt-q" onclick="rtGo('sectionKeuangan')"><img src="assets/img/q-rekap-iuran.png" alt=""><span>Rekap Iuran</span></button><button type="button" class="rt-q" onclick="rtGo('sectionKeuangan')"><img src="assets/img/q-aset.png" alt=""><span>Aset & Inventaris</span></button><button type="button" class="rt-q" onclick="rtGo('sectionLingkungan')"><img src="assets/img/q-kegiatan.png" alt=""><span>Kegiatan<br>Lingkungan</span></button><button type="button" class="rt-q" onclick="rtGo('sectionLingkungan')"><img src="assets/img/q-dokumentasi.png" alt=""><span>Dokumentasi</span></button><button type="button" class="rt-q" onclick="goToMyDashboard()"><img src="assets/img/q-pengaturan.png" alt=""><span>Pengaturan</span></button></div></section>
+   <div class="rt-two">
+    <section class="rt-box"><div class="hd"><h3><i class="fas fa-bullhorn"></i>Pengumuman Terbaru</h3><button class="more" onclick="openPublicPengumumanModal()">Lihat Semua <i class="fas fa-arrow-right ms-1"></i></button></div><div class="bd" id="pubPengumumanContainer"><div class="text-center text-muted small py-4">Belum ada pengumuman terbaru.</div></div></section>
+    <section class="rt-box"><div class="hd"><h3><i class="fas fa-calendar-days"></i>Agenda Kegiatan</h3><button class="more" onclick="openPublicAgendaModal()">Lihat Semua <i class="fas fa-arrow-right ms-1"></i></button></div><div class="bd" id="pubAgendaContainer"><div class="text-center text-muted small py-4">Belum ada agenda terjadwal.</div></div></section>
    </div>
-
-    <div class="row g-3 mb-4" id="rtPwaPortalCard">
+   <div class="rt-info" id="publicHomeInfo">
+    <div class="rt-ph"><div><h2>Informasi Lengkap</h2><small>Data penduduk, keuangan, UMKM dan kegiatan lingkungan</small></div></div>
+<div class="row g-3 mb-4" id="rtPwaPortalCard">
       <div class="col-12 col-md-6">
         <div class="rt-pwa-card p-3 p-md-4 h-100" id="rtPwaInstallCard">
           <div class="d-flex align-items-center gap-3 mb-2">
@@ -390,34 +375,8 @@
 
     <!-- ROW 2: Agenda, Pengumuman, & Ayo Berpartisipasi -->
     <div class="row g-4 mb-5" id="sectionKegiatan">
-      <!-- Card Agenda (Max 1) -->
-      <div class="col-lg-4">
-        <div class="card shadow-sm border-0 card-rounded h-100">
-          <div class="card-header bg-white p-3 card-header-rounded border-bottom-0 d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0 fs-6 fw-bold text-dark"><i class="fas fa-calendar-day text-warning me-2"></i>Jadwal Kegiatan</h5>
-            <button class="btn btn-sm btn-link text-decoration-none fw-bold p-0" onclick="openPublicAgendaModal()" style="font-size:0.75rem;">Lihat Semua</button>
-          </div>
-          <div class="card-body p-3" id="pubAgendaContainer">
-            <div class="text-center text-muted small py-4">Belum ada agenda terjadwal.</div>
-          </div>
-        </div>
-      </div>
-      
-      <!-- Card Pengumuman (Max 2) -->
-      <div class="col-lg-4">
-        <div class="card shadow-sm border-0 card-rounded h-100">
-          <div class="card-header bg-white p-3 card-header-rounded border-bottom-0 d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0 fs-6 fw-bold text-dark"><i class="fas fa-bullhorn text-danger me-2"></i>Pengumuman Terbaru</h5>
-            <button class="btn btn-sm btn-link text-decoration-none fw-bold p-0" onclick="openPublicPengumumanModal()" style="font-size:0.75rem;">Lihat Semua</button>
-          </div>
-          <div class="card-body p-3" id="pubPengumumanContainer">
-            <div class="text-center text-muted small py-4">Belum ada pengumuman terbaru.</div>
-          </div>
-        </div>
-      </div>
-      
       <!-- Card Ayo Berpartisipasi -->
-      <div class="col-lg-4">
+      <div class="col-lg-12">
         <div class="card shadow-sm border-0 card-rounded card-dark-theme h-100">
           <div class="card-header bg-transparent p-3 border-bottom-0">
             <h5 class="card-title mb-0 fs-6 fw-bold"><i class="fas fa-hand-holding-heart text-info me-2"></i>Ayo Berpartisipasi</h5>
@@ -546,7 +505,7 @@
     </div>
 
     <!-- SECTION: Kegiatan Lingkungan (Security & Pemeliharaan) -->
-    <div class="mb-4 pt-4">
+    <div class="mb-4 pt-4" id="sectionLingkungan">
       <div class="section-header-title">
         <h4 class="fw-bold text-dark mb-1">Kegiatan Lingkungan</h4>
         <p class="text-muted small mb-0">Informasi Kegiatan Pembangunan dan Pemeliharaan Lingkungan terbaru.</p>
@@ -598,8 +557,13 @@
         </div>
       </div>
     </div>
-  </div>
-
+  
+  </div></div>
+  <footer class="rt-foot" id="rtKontak"><div class="in">
+    <div class="brand"><img src="assets/img/logo-white.png" alt=""><div><b>RT Digital Samaji</b>Maju Bersama, Harmonis Selamanya</div></div>
+    <div class="col"><b>Kontak Kami</b><div><i class="fas fa-phone me-2"></i>0812-3456-7890</div><div><i class="fas fa-envelope me-2"></i>rt.samaji@desa.id</div></div>
+    <div class="col"><b>Ikuti Kami</b><div class="rt-soc"><span><i class="fab fa-whatsapp"></i></span><span><i class="fab fa-youtube"></i></span><span><i class="fab fa-facebook-f"></i></span></div></div></div>
+    <div class="rt-copy"><span>© 2026 RT Digital Samaji. Semua hak dilindungi.</span><span>Dengan Teknologi, Untuk Komunitas Kita <i class="fas fa-heart" style="color:#ff6b6b"></i></span></div></footer>
   <!-- ===== PART 1 SELESAI — LANJUT PART 2 (MODAL) ===== -->
     <!-- ==================== MODALS ==================== -->
 
@@ -739,7 +703,7 @@
     }
 
     function promptPublicLoginForResource() {
-      Swal.fire({icon:'info',title:'Login Diperlukan',text:'Silakan login terlebih dahulu untuk melihat lampiran atau bukti kegiatan.',showCancelButton:true,confirmButtonText:'Login Sekarang',cancelButtonText:'Nanti',confirmButtonColor:'#087f73'}).then(function(r){if(r.isConfirmed)scrollOrFocusLogin();});
+      Swal.fire({icon:'info',title:'Login Diperlukan',text:'Silakan login terlebih dahulu untuk melihat lampiran atau bukti kegiatan.',showCancelButton:true,confirmButtonText:'Login Sekarang',cancelButtonText:'Nanti',confirmButtonColor:'#0d6efd'}).then(function(r){if(r.isConfirmed)scrollOrFocusLogin();});
     }
     function isPublicLoggedIn() { return publicHasLogin(); }
     window.requirePublicLoginForAttachment = function() { Swal.fire('Login diperlukan','Silakan login terlebih dahulu untuk melihat bukti transaksi.','info').then(function(){ scrollOrFocusLogin(); }); };
@@ -873,6 +837,9 @@
       }
     }
 
+
+    function rtGo(id){var el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+    function rtDateParts(s){var M=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],x=new Date(String(s||'').replace(' ','T'));if(isNaN(x))return{d:'--',m:'',t:''};var hh=('0'+x.getHours()).slice(-2)+'.'+('0'+x.getMinutes()).slice(-2)+' WIB';return{d:('0'+x.getDate()).slice(-2),m:M[x.getMonth()],t:hh};}
     function scrollOrFocusLogin() {
       var token = sessionStorage.getItem('sessionToken') || sessionStorage.getItem('token');
       if (token) { goToMyDashboard(); } 
@@ -895,7 +862,7 @@
         Swal.fire({
           icon: 'warning', title: 'Akses Terbatas',
           text: 'Silakan login terlebih dahulu menggunakan akun petugas/warga untuk membuka Dashboard Anda.',
-          confirmButtonText: 'Login Sekarang', confirmButtonColor: '#087f73'
+          confirmButtonText: 'Login Sekarang', confirmButtonColor: '#0d6efd'
         }).then(() => { scrollOrFocusLogin(); });
       }
     }
@@ -972,7 +939,7 @@
         if (!res) return;
         if (res.brand_index_title) {
           var navBrand = document.getElementById('navBrandTitle');
-          if (navBrand) navBrand.innerHTML = '<i class="fas fa-building-user me-2"></i>' + res.brand_index_title;
+          if (navBrand) navBrand.setAttribute('title', res.brand_index_title);
         }
         if (res.hero_title) document.getElementById('lblHeroTitle').innerHTML = res.hero_title;
         if (res.hero_subtitle) document.getElementById('lblHeroSubtitle').innerText = res.hero_subtitle;
@@ -1082,16 +1049,16 @@
             // Render Agenda Card (Max 1)
             var agContainer = document.getElementById('pubAgendaContainer');
             if (_publicAgendaData.length > 0) {
-              var itemA = _publicAgendaData[0];
-              agContainer.innerHTML = '<div class="p-3 bg-light rounded-3 text-start"><strong class="d-block text-dark fs-6 mb-1">' + escapeHTML(itemA.judul_kegiatan) + '</strong><span class="tiny text-muted d-block mb-2"><i class="far fa-clock me-1"></i>' + escapeHTML(itemA.tanggal_jam) + '</span><span class="tiny text-muted d-block mb-3"><i class="fas fa-map-marker-alt me-1"></i>' + escapeHTML(itemA.lokasi) + '</span><button class="btn btn-sm btn-primary w-100 fw-bold" onclick="openPublicAttendance(\'' + itemA.id_agenda + '\', \'' + escapeHTML(itemA.judul_kegiatan) + '\', \'' + escapeHTML(itemA.tanggal_jam) + '\')"><i class="fas fa-hand-peace me-1"></i> Siap Hadir</button></div>';
+              var itemA = _publicAgendaData[0]; var _agImgs=['ag1','ag2','ag3'];
+              agContainer.innerHTML = _publicAgendaData.slice(0,3).map(function(it,ix){var d=rtDateParts(it.tanggal_jam);return '<div class="rt-ag"><div class="dt"><b>'+d.d+'</b><span>'+d.m+'</span></div><div class="tx"><b>'+escapeHTML(it.judul_kegiatan)+'</b><small><i class="fas fa-location-dot"></i>'+escapeHTML(it.lokasi||'-')+'</small><small><i class="far fa-clock"></i>'+escapeHTML(d.t||it.tanggal_jam||'-')+'</small></div><img src="assets/img/'+_agImgs[ix%3]+'.png" alt=""><button class="btn btn-sm btn-primary fw-bold rounded-pill" onclick="openPublicAttendance(\''+it.id_agenda+'\', \''+escapeHTML(it.judul_kegiatan)+'\', \''+escapeHTML(it.tanggal_jam)+'\')">Siap Hadir</button></div>';}).join('');
             } else { agContainer.innerHTML = '<div class="text-center text-muted small py-4">Belum ada agenda terjadwal.</div>'; }
 
             // Render Pengumuman Card (Max 2)
             var pContainer = document.getElementById('pubPengumumanContainer');
             if (_publicPengumumanData.length > 0) {
               var hP = '';
-              _publicPengumumanData.slice(0, 2).forEach(function(item) {
-                hP += '<div class="mb-2 p-3 bg-light rounded-3 text-start public-announcement-preview" role="button" tabindex="0" data-public-announcement-id="' + escapeHTML(item.id_pengumuman || '') + '"><strong class="d-block text-dark" style="font-size:0.88rem;">' + escapeHTML(item.judul) + '</strong><span class="tiny text-muted d-block mt-1" style="white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-height:4.5em;">' + escapeHTML(item.isi_pengumuman) + '</span><span class="small text-primary fw-semibold d-block mt-2">Baca selengkapnya <i class="fa-solid fa-arrow-right ms-1"></i></span></div>';
+              _publicPengumumanData.slice(0, 3).forEach(function(item) {
+                hP += '<div class="rt-news public-announcement-preview" role="button" tabindex="0" data-public-announcement-id="'+escapeHTML(item.id_pengumuman||'')+'"><img src="assets/img/news'+(((hP.match(/rt-news/g)||[]).length%3)+1)+'.png" alt=""><div style="min-width:0"><b>'+escapeHTML(item.judul)+'</b><p>'+escapeHTML(item.isi_pengumuman)+'</p><small><i class="far fa-calendar me-1"></i>'+escapeHTML(item.tanggal||'')+'</small></div><span class="go"><i class="fas fa-chevron-right"></i></span></div>';
               });
               pContainer.innerHTML = hP;
             } else { pContainer.innerHTML = '<div class="text-center text-muted small py-4">Belum ada pengumuman terbaru.</div>'; }
@@ -1277,7 +1244,7 @@
         title: 'Login Diperlukan',
         text: 'Silakan login terlebih dahulu untuk melihat seluruh data.',
         confirmButtonText: 'Login Sekarang',
-        confirmButtonColor: '#087f73',
+        confirmButtonColor: '#0d6efd',
         showCancelButton: true,
         cancelButtonText: 'Nanti'
       }).then(function(r) {
@@ -1330,7 +1297,7 @@
         Swal.fire({
           icon: 'info', title: 'Login Diperlukan',
           text: 'Silakan login terlebih dahulu (sebagai Warga/Pengurus) untuk mengonfirmasi kehadiran agenda.',
-          confirmButtonText: 'Login Sekarang', confirmButtonColor: '#087f73'
+          confirmButtonText: 'Login Sekarang', confirmButtonColor: '#0d6efd'
         }).then(function(r) { if (r.isConfirmed) scrollOrFocusLogin(); });
         return;
       }
@@ -1374,7 +1341,7 @@
         showCancelButton: true,
         confirmButtonText: 'Login Sekarang',
         cancelButtonText: 'Batal',
-        confirmButtonColor: '#087f73'
+        confirmButtonColor: '#0d6efd'
       }).then(function(r) {
         if (r.isConfirmed) scrollOrFocusLogin();
       });
