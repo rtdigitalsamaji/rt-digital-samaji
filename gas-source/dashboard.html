@@ -4,7 +4,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0d6efd">
+    <meta name="theme-color" content="#087f73">
     <title>Sistem Informasi & Keuangan RT Digital</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -218,6 +218,8 @@
         .mobile-card-table tbody td img{max-width:120px!important;max-height:100px!important;}
         #securityJadwalDesktopWrap{display:none!important;}
       }
+
+
 
     </style>
     <script>
@@ -9160,11 +9162,141 @@
     function swapDashboardCards(){var page=document.getElementById('page-dashboard');if(!page)return;var age=Array.from(page.querySelectorAll('.card')).find(function(c){var h=c.querySelector('.card-header');return h&&h.textContent.indexOf('Rentang Usia Warga')>=0;});var asset=Array.from(page.querySelectorAll('.card')).find(function(c){var h=c.querySelector('.card-header');return h&&h.textContent.indexOf('Daftar Inventaris Aset')>=0;});if(!age||!asset)return;var a=age.parentElement,b=asset.parentElement;if(!a||!b||a.className.indexOf('col-xl-6')>=0)return;var ac=a.className;a.className=b.className;b.className=ac;var markerA=document.createComment('rt-age-slot'),markerB=document.createComment('rt-asset-slot');a.parentNode.insertBefore(markerA,a);b.parentNode.insertBefore(markerB,b);markerA.parentNode.replaceChild(b,markerA);markerB.parentNode.replaceChild(a,markerB);}
     var dashObserveTarget=byId('page-dashboard');if(dashObserveTarget&&window.MutationObserver){var dashCardObserver=new MutationObserver(function(){setTimeout(swapDashboardCards,30);});dashCardObserver.observe(dashObserveTarget,{childList:true,subtree:true});}document.addEventListener('DOMContentLoaded',function(){setTimeout(swapDashboardCards,400);});
     // Keep mobile browser / Android status bar aligned with the blue brand header.
-    var theme=document.querySelector('meta[name="theme-color"]');if(!theme){theme=document.createElement('meta');theme.name='theme-color';document.head.appendChild(theme);}theme.content='#0d6efd';
+    var theme=document.querySelector('meta[name="theme-color"]');if(!theme){theme=document.createElement('meta');theme.name='theme-color';document.head.appendChild(theme);}theme.content='#087f73';
   })();
 
 </script>
-  </body>
+  <style id="rtDigitalTealClayFinalSkin">
+    /* =========================================================
+       RT DIGITAL — TEAL CLAY / SEMI-3D VISUAL REFRESH
+       Visual-only layer: existing actions, handlers and workflows stay intact.
+       ========================================================= */
+    :root{
+      --primary-color:#087f73;--primary-hover:#066b62;--secondary-color:#123c3a;
+      --light-bg:#edf3f8;--card-bg:#ffffff;--border-color:#dce6eb;
+      --text-main:#263b45;--rt-teal:#087f73;--rt-teal-dark:#07594f;
+      --rt-mint:#d9f2ec;--rt-pale:#f5fafb;--rt-shadow:0 10px 28px rgba(20,70,75,.09);
+    }
+    html,body{background:#edf3f8;color:#243b43}
+    body{background:linear-gradient(180deg,#eaf1f7 0%,#f4f8fb 58%,#edf3f8 100%)}
+    .content-body{padding:clamp(14px,2.1vw,28px)}
+    .main-content{background:transparent}
+    .main-header{
+      min-height:78px;padding:.85rem clamp(14px,2.1vw,28px);
+      background:linear-gradient(112deg,#07594f 0%,#087f73 55%,#119b8c 100%);
+      border:0;box-shadow:0 7px 22px rgba(5,80,72,.18);color:#fff
+    }
+    #headerTitle,.main-header .text-dark,.main-header .fw-bold,.main-header .notif-bell-btn{color:#fff!important}
+    #headerLogoFallback{background:rgba(255,255,255,.16)!important;color:#fff!important}
+    .main-header .badge{background:rgba(255,255,255,.18)!important;color:#eafffb!important}
+    #displayUserBtn .avatar{background:linear-gradient(145deg,#32b7a7,#087f73)!important;box-shadow:0 5px 12px rgba(0,0,0,.16)}
+    .notif-bell-btn:hover{background:rgba(255,255,255,.14)!important;color:#fff!important}
+    .notif-panel{color:#263b45}
+
+    /* Navigation: calm white rail with teal selection */
+    .sidebar{--sb-bg:#fbfefe;--sb-text:#536a70;--sb-text-strong:#123c3a;--sb-muted:#8ba1a4;
+      --sb-hover:#eef8f6;--sb-active-bg:#dff4ef;--sb-active-text:#087f73;--sb-active-icon:#087f73;
+      --sb-border:#e4eeed;--sb-input-bg:#f0f6f5;--sb-tile-bg:#e2f4ef;--sb-seg-bg:#edf5f3;
+      --sb-seg-active:#fff;--sb-seg-active-text:#07594f;box-shadow:3px 0 18px rgba(24,67,70,.045)}
+    .sb-logo-tile{border-radius:13px;background:linear-gradient(145deg,#e5f7f2,#fff);box-shadow:0 4px 10px rgba(8,127,115,.12)}
+    .sb-logo-tile .fa-city{color:#087f73}
+    .nav-item-custom{border-radius:14px;padding:.68rem .82rem;font-weight:600;transition:transform .18s,background .18s}
+    .nav-item-custom:hover{transform:translateX(2px)}
+    .nav-item-custom i{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;
+      background:linear-gradient(145deg,#e7f8f3,#f8fffd);color:#087f73!important;
+      filter:drop-shadow(0 3px 2px rgba(8,92,83,.2));text-shadow:0 1px 0 rgba(255,255,255,.7);font-size:1.03rem}
+    .nav-item-custom.active i{background:linear-gradient(145deg,#bce9df,#eafff8);color:#087f73!important}
+    .sb-search input{border:1px solid #e0eeeb}
+    .sb-footer{border-top-color:#e4eeed}
+
+    /* Mobile bottom navigation */
+    .mbb{background:rgba(255,255,255,.96);border-top:1px solid #e0e9ed;
+      box-shadow:0 -8px 24px rgba(25,67,74,.09);backdrop-filter:blur(16px);padding-top:8px}
+    .mbb-item{color:#71828e;font-size:.69rem;gap:4px;padding:7px 2px}
+    .mbb-item i{font-size:1.22rem;filter:drop-shadow(0 2px 1px rgba(15,75,76,.16))}
+    .mbb-item.active{color:#087f73;background:linear-gradient(145deg,#dff5ef,#edfdfa);border-radius:15px}
+
+    /* Shared page surfaces */
+    .page-view .card,.page-view .modal-content{border-radius:18px!important;border-color:#e2ebee!important;box-shadow:var(--rt-shadow)}
+    .page-view .card-header{border-bottom-color:#e6efef}
+    .page-view .card-body{border-radius:inherit}
+    .page-view .table-responsive{border-radius:14px}
+    .page-view .table thead th{background:#eff8f6;color:#315c5a;border-bottom-color:#dcebe7}
+    .page-view .form-control,.page-view .form-select{border-color:#dce7e9;border-radius:11px}
+    .page-view .form-control:focus,.page-view .form-select:focus{border-color:#66bdb0;box-shadow:0 0 0 .2rem rgba(8,127,115,.12)}
+    .page-view h5.fw-bold,.page-view h4.fw-bold{letter-spacing:-.02em}
+    .page-view h5 i,.page-view h4 i,.page-view h3 i{color:#0b9183!important;filter:drop-shadow(0 2px 2px rgba(8,92,83,.18))}
+    .stat-card{border-radius:18px!important;box-shadow:var(--rt-shadow)!important}
+    .stat-card> .card-body>div:last-child{border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 4px 9px rgba(15,80,75,.08)}
+    .kas-summary-card{border-radius:20px;padding:20px;box-shadow:0 10px 22px rgba(4,93,83,.16)}
+    .kas-summary-card.saldo{background:linear-gradient(125deg,#07594f 0%,#087f73 62%,#14a394 100%)}
+    .kas-summary-card.masuk{background:linear-gradient(125deg,#087f73,#24a88f)}
+    .kas-summary-card.keluar{background:linear-gradient(125deg,#a84c4c,#d36a64)}
+
+    /* Menu utama tiles: colorful, softly raised semi-3D icons */
+    #page-menu-utama{padding-top:2px}
+    #menuUtamaShortcuts{row-gap:18px!important}
+    #menuUtamaShortcuts>div{display:flex}
+    #menuUtamaShortcuts .btn{
+      min-height:126px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+      border:1px solid rgba(255,255,255,.92)!important;border-radius:20px!important;
+      background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(242,249,250,.94))!important;
+      color:#20383f;font-weight:600;box-shadow:0 9px 22px rgba(26,70,79,.09),inset 0 1px 0 #fff!important;
+      transition:transform .18s,box-shadow .18s
+    }
+    #menuUtamaShortcuts .btn:hover{transform:translateY(-3px);box-shadow:0 14px 26px rgba(26,70,79,.14),inset 0 1px 0 #fff!important}
+    #menuUtamaShortcuts .btn i{font-size:2.15rem!important;line-height:1.1;margin:0!important;
+      background:linear-gradient(145deg,#f7c65b 0%,#23b59f 42%,#087f73 78%,#07594f 100%);
+      -webkit-background-clip:text;background-clip:text;color:transparent!important;
+      filter:drop-shadow(0 4px 2px rgba(5,83,75,.24));text-shadow:0 1px 0 rgba(255,255,255,.4)}
+    #menuUtamaRoleCard .card{border:1px solid #e0eeeb!important;background:linear-gradient(120deg,#fff,#f2faf8)}
+    #menuUtamaRoleCard .card-body{padding:18px 20px}
+
+    /* Colorful semi-3D treatment for iconography across all modules */
+    .page-view .p-3.bg-success-subtle,.page-view .p-3.bg-info-subtle,.page-view .p-3.bg-primary-subtle,
+    .page-view .p-2.bg-success-subtle,.page-view .p-2.bg-info-subtle,.page-view .p-2.bg-primary-subtle,
+    .page-view .p-2\.5.bg-success-subtle,.page-view .p-2\.5.bg-info-subtle,.page-view .p-2\.5.bg-primary-subtle{
+      border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 5px 10px rgba(20,75,75,.09)
+    }
+    .page-view .card-body i.fa-lg,.page-view .card-body i.fa-xl{filter:drop-shadow(0 2px 2px rgba(10,75,70,.18))}
+    .page-view .nav-tabs .nav-link{border-radius:12px 12px 0 0;color:#58716f}
+    .page-view .nav-tabs .nav-link.active{color:#087f73;border-color:#dcebe7 #dcebe7 #fff;background:#f3faf8}
+    .page-view .badge{border-radius:999px;padding:.42em .72em}
+
+    @media(max-width:767.98px){
+      .main-header{min-height:66px;padding:.65rem .9rem}
+      .main-header img,.main-header #headerLogoFallback{width:38px!important;height:38px!important}
+      .content-body{padding:14px 12px 22px}
+      #menuUtamaShortcuts{margin-left:-6px;margin-right:-6px;row-gap:15px!important}
+      #menuUtamaShortcuts>div{padding-left:6px;padding-right:6px}
+      #menuUtamaShortcuts .btn{min-height:112px;padding:12px 6px!important;font-size:.78rem;line-height:1.25;border-radius:18px!important}
+      #menuUtamaShortcuts .btn i{font-size:2rem!important}
+      .kas-summary-card{padding:17px;border-radius:18px}
+      .page-view .card{border-radius:16px!important}
+      .mbb{padding-left:4px;padding-right:4px}
+    }
+    @media(min-width:768px){
+      .main-content{min-height:100vh}
+      #menuUtamaShortcuts>div{flex:0 0 25%;max-width:25%}
+    }
+
+
+/* Rev4 dynamic menu elements are injected after initial HTML parse. */
+.rt-menu-brand-header{background:linear-gradient(112deg,#07594f 0%,#087f73 58%,#16a394 100%)!important;box-shadow:0 9px 24px rgba(5,80,72,.18)!important;border-radius:20px!important}
+.rt-menu-brand-title{color:#fff!important}
+.rt-menu-brand-fallback{color:#087f73!important}
+.rt-menu-search input{background:rgba(255,255,255,.72)!important;border-color:#d7e5e9!important;box-shadow:0 5px 16px rgba(22,67,78,.06)!important}
+.rt-shortcut-btn{background:linear-gradient(145deg,#fff 0%,#f1f8f9 100%)!important;border:1px solid rgba(255,255,255,.95)!important;box-shadow:0 9px 20px rgba(26,70,79,.09),inset 0 1px 0 #fff!important;color:#20383f!important;border-radius:19px!important;min-height:110px!important}
+.rt-shortcut-btn i{border:0!important;border-radius:16px!important;background:linear-gradient(145deg,#dff8f1,#bfece1)!important;color:#087f73!important;box-shadow:inset 0 2px 2px rgba(255,255,255,.9),0 5px 9px rgba(8,92,83,.2)!important;filter:drop-shadow(0 3px 2px rgba(8,92,83,.16));text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.rt-shortcut-btn:nth-child(4n+1) i{background:linear-gradient(145deg,#e5f6f0,#b8e8dc)!important;color:#087f73!important}
+.rt-shortcut-btn:nth-child(4n+2) i{background:linear-gradient(145deg,#fff0d2,#f7d58c)!important;color:#b87918!important}
+.rt-shortcut-btn:nth-child(4n+3) i{background:linear-gradient(145deg,#dceeff,#b8d9f6)!important;color:#347bb0!important}
+.rt-shortcut-btn:nth-child(4n) i{background:linear-gradient(145deg,#fbe5df,#f2c2b5)!important;color:#b65f4b!important}
+.rt-role-card .card{background:linear-gradient(120deg,#fff,#f1faf7)!important;border:1px solid #deeeea!important;box-shadow:0 8px 22px rgba(20,70,75,.07)!important}
+.rt-article-card{border-color:#e1ecee!important;border-radius:18px!important;box-shadow:0 8px 22px rgba(20,70,75,.07)!important}
+@media(max-width:767.98px){.rt-shortcut-grid{gap:8px!important}.rt-shortcut-btn{min-height:104px!important;border-radius:17px!important}.rt-shortcut-btn i{width:44px!important;height:44px!important;font-size:1.18rem!important}.rt-menu-brand-header{padding:15px!important}}
+</style>
+</body>
 </html>
 
 <style>@media(max-width:767.98px){#kegiatanLingkunganTabs,#securityTabs{display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;gap:6px;-webkit-overflow-scrolling:touch}#kegiatanLingkunganTabs .nav-item,#securityTabs .nav-item{flex:0 0 auto}#kegiatanLingkunganTabs .nav-link,#securityTabs .nav-link{white-space:nowrap;font-size:.82rem;padding:.55rem .75rem}}</style>
