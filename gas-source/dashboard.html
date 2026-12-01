@@ -823,7 +823,13 @@
               </ul>
             </div>
           </div>
-          <div class="tab-content" id="layananWargaTabContent">
+          <div class="card border-0 shadow-sm rounded-3 mb-3"><div class="card-body p-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-primary btn-sm warga-svc-btn d-none" onclick="openWargaTicketForm('surat')"><i class="fa-solid fa-file-circle-plus me-1"></i>Tambah Permohonan Layanan</button><button type="button" class="btn btn-danger btn-sm warga-svc-btn d-none" onclick="openWargaTicketForm('aduan')"><i class="fa-solid fa-message me-1"></i>Tambah Pengaduan</button></div>
+              <select class="form-select form-select-sm" id="filterStatusLayananGabungan" style="width:auto;min-width:170px" onchange="renderLayananWargaTables()"><option value="">Semua Status</option><option value="Pending">Pending</option><option value="Diproses">Diproses</option><option value="Selesai">Selesai</option><option value="Ditolak">Ditolak</option></select>
+            </div><div id="layananWargaGabungan"></div>
+          </div></div>
+          <div class="tab-content d-none" id="layananWargaTabContent">
             <div class="tab-pane fade show active" id="tab-surat" role="tabpanel">
               <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap mb-2">
                 <button type="button" class="btn btn-primary btn-sm warga-svc-btn d-none" onclick="openWargaTicketForm('surat')"><i class="fa-solid fa-file-circle-plus me-1"></i>Tambah Permohonan Surat</button>
@@ -932,7 +938,13 @@
               </ul>
             </div>
           </div>
-          <div class="tab-content" id="agendaPengumumanTabContent">
+          <div class="card border-0 shadow-sm rounded-3 mb-3"><div class="card-body p-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary btn-sm" onclick="openAgendaModal()" id="btnBuatAgendaGabungan"><i class="fa-solid fa-plus me-1"></i>Buat Agenda</button><button class="btn btn-outline-primary btn-sm" onclick="openPrintDaftarHadirModal()" id="btnCetakDaftarHadirGabungan"><i class="fa-solid fa-print me-1"></i>Cetak Daftar Hadir</button><button class="btn btn-primary btn-sm" onclick="openPengumumanModal()" id="btnBuatPengumumanGabungan"><i class="fa-solid fa-plus me-1"></i>Buat Pengumuman</button></div>
+              <select class="form-select form-select-sm" id="filterStatusAgendaGabungan" style="width:auto;min-width:170px" onchange="renderAgendaPengumuman()"><option value="">Semua</option><option value="AKAN DATANG">Akan Datang</option><option value="SELESAI">Selesai</option><option value="BATAL">Batal</option></select>
+            </div><div id="agendaPengumumanGabungan"></div>
+          </div></div>
+          <div class="tab-content d-none" id="agendaPengumumanTabContent">
             <div class="tab-pane fade show active" id="tab-agenda" role="tabpanel">
               <div class="card border-0 shadow-sm rounded-3">
                 <div class="card-body p-4">
@@ -1310,7 +1322,7 @@
                 <div class="card-body px-4 pb-4">
                   <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
                     <table class="table table-sm table-hover align-middle mb-0">
-                      <thead class="table-light small"><tr><th>Nama</th><th>Jabatan</th><th>Deskripsi</th><th>Nomor HP</th><th class="text-center" style="width: 15%;">Aksi</th></tr></thead>
+                      <thead class="table-light small"><tr><th>Nama</th><th>Jabatan</th><th>Deskripsi</th><th>Nomor HP</th><th>TTD</th><th class="text-center" style="width: 15%;">Aksi</th></tr></thead>
                       <tbody id="pengurusTableBody"></tbody>
                     </table>
                   </div>
@@ -1771,10 +1783,10 @@
         <form id="agendaForm">
           <input type="hidden" id="agenda_id">
           <div class="modal-body">
-            <div class="mb-3"><label for="agenda_judul" class="form-label small fw-semibold">Judul Kegiatan</label><input type="text" class="form-control" id="agenda_judul" required></div>
-            <div class="mb-3"><label for="agenda_kategori" class="form-label small fw-semibold">Kategori</label><select class="form-select" id="agenda_kategori" required><option value="GORO">GORO (Kerja Bakti)</option><option value="RAPAT">RAPAT</option><option value="LAINNYA">LAINNYA</option></select></div>
+            <div class="row"><div class="col-md-6 mb-3"><label class="form-label small fw-semibold" for="agenda_no_surat">No. Surat</label><input class="form-control" id="agenda_no_surat" placeholder="Nomor surat"></div><div class="col-md-6 mb-3"><label class="form-label small fw-semibold" for="agenda_lampiran">Lampiran</label><input class="form-control" id="agenda_lampiran" placeholder="-"></div></div><div class="mb-3"><label for="agenda_judul" class="form-label small fw-semibold">Judul Kegiatan</label><input type="text" class="form-control" id="agenda_judul" required></div>
+            <div class="mb-3"><label for="agenda_body" class="form-label small fw-semibold">Body / Isi Surat</label><textarea class="form-control" id="agenda_body" rows="4" placeholder="Isi undangan atau keterangan agenda"></textarea></div><div class="mb-3"><label for="agenda_kategori" class="form-label small fw-semibold">Kategori</label><select class="form-select" id="agenda_kategori" required><option value="GORO">GORO (Kerja Bakti)</option><option value="RAPAT">RAPAT</option><option value="LAINNYA">LAINNYA</option></select></div>
             <div class="mb-3"><label for="agenda_tanggal_jam" class="form-label small fw-semibold">Tanggal & Jam</label><input type="datetime-local" class="form-control" id="agenda_tanggal_jam" required></div>
-            <div class="mb-3"><label for="agenda_lokasi" class="form-label small fw-semibold">Lokasi</label><input type="text" class="form-control" id="agenda_lokasi" required></div>
+            <div class="mb-3"><label for="agenda_foto_file" class="form-label small fw-semibold">Foto Agenda (Opsional)</label><input type="file" class="form-control" id="agenda_foto_file" accept="image/*"><div id="agenda_foto_existing" class="small text-muted mt-1"></div></div><div class="mb-3"><label for="agenda_lokasi" class="form-label small fw-semibold">Lokasi</label><input type="text" class="form-control" id="agenda_lokasi" required></div>
             <div class="mb-3"><label for="agenda_status" class="form-label small fw-semibold">Status</label><select class="form-select" id="agenda_status" required><option value="AKAN DATANG">AKAN DATANG</option><option value="TERJADWAL">TERJADWAL</option><option value="SELESAI">SELESAI</option><option value="BATAL">BATAL</option></select></div>
             <div class="mb-3"><label for="agenda_laporan_file" class="form-label small fw-semibold">Unggah Laporan (Opsional)</label><input type="file" class="form-control" id="agenda_laporan_file" accept="image/*,application/pdf"><div id="agenda_laporan_existing" class="mt-1 small text-muted"></div></div>
             <div class="mb-3"><label for="agenda_notulen_file" class="form-label small fw-semibold">Unggah Notulen (Opsional)</label><input type="file" class="form-control" id="agenda_notulen_file" accept="image/*,application/pdf"><div id="agenda_notulen_existing" class="mt-1 small text-muted"></div></div>
@@ -1797,8 +1809,8 @@
               <div class="col-md-6 mb-3"><label for="pengumuman_tanggal" class="form-label small fw-semibold">Tanggal Pengumuman</label><input type="date" class="form-control" id="pengumuman_tanggal" required></div>
               <div class="col-md-6 mb-3"><label for="pengumuman_tipe" class="form-label small fw-semibold">Tipe Pengumuman</label><select class="form-select" id="pengumuman_tipe" required><option value="INFO">INFO</option><option value="PENTING">PENTING</option></select></div>
             </div>
-            <div class="mb-3"><label for="pengumuman_judul" class="form-label small fw-semibold">Judul Pengumuman</label><input type="text" class="form-control" id="pengumuman_judul" required></div>
-            <div class="mb-3"><label for="pengumuman_isi" class="form-label small fw-semibold">Isi Pengumuman</label><textarea class="form-control" id="pengumuman_isi" rows="6" required></textarea></div>
+            <div class="row"><div class="col-md-6 mb-3"><label class="form-label small fw-semibold" for="pengumuman_no_surat">No. Surat</label><input class="form-control" id="pengumuman_no_surat" placeholder="Nomor surat"></div><div class="col-md-6 mb-3"><label class="form-label small fw-semibold" for="pengumuman_lampiran">Lampiran</label><input class="form-control" id="pengumuman_lampiran" placeholder="-"></div></div><div class="mb-3"><label for="pengumuman_judul" class="form-label small fw-semibold">Judul Pengumuman</label><input type="text" class="form-control" id="pengumuman_judul" required></div>
+            <div class="mb-3"><label for="pengumuman_foto_file" class="form-label small fw-semibold">Foto Pengumuman (Opsional)</label><input type="file" class="form-control" id="pengumuman_foto_file" accept="image/*"><div id="pengumuman_foto_existing" class="small text-muted mt-1"></div></div><div class="mb-3"><label for="pengumuman_isi" class="form-label small fw-semibold">Isi Pengumuman</label><textarea class="form-control" id="pengumuman_isi" rows="6" required></textarea></div>
           </div>
           <div class="modal-footer bg-light"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan Pengumuman</button></div>
         </form>
@@ -1903,7 +1915,7 @@
             <div class="mb-3"><label for="pengurus_nama" class="form-label small fw-semibold">Nama</label><input type="text" class="form-control" id="pengurus_nama" required></div>
             <div class="mb-3"><label for="pengurus_jabatan" class="form-label small fw-semibold">Jabatan</label><input type="text" class="form-control" id="pengurus_jabatan" placeholder="Contoh: Ketua RT, Bendahara" required></div>
             <div class="mb-3"><label for="pengurus_deskripsi" class="form-label small fw-semibold">Deskripsi</label><input type="text" class="form-control" id="pengurus_deskripsi" placeholder="Contoh: Hubungi untuk pembayaran iuran"></div>
-            <div class="mb-3"><label for="pengurus_no_hp" class="form-label small fw-semibold">Nomor HP</label><input type="tel" class="form-control" id="pengurus_no_hp" placeholder="Contoh: 081234567890" required></div>
+            <div class="mb-3"><label for="pengurus_signature_file" class="form-label small fw-semibold">Upload Tanda Tangan (PNG/JPG)</label><input type="file" class="form-control" id="pengurus_signature_file" accept="image/png,image/jpeg"><div id="pengurus_signature_existing" class="small text-muted mt-1"></div></div><div class="mb-3"><label for="pengurus_no_hp" class="form-label small fw-semibold">Nomor HP</label><input type="tel" class="form-control" id="pengurus_no_hp" placeholder="Contoh: 081234567890" required></div>
           </div>
           <div class="modal-footer bg-light"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan</button></div>
         </form>
@@ -4470,7 +4482,14 @@
     window.kirimBuktiKartuWa = function() {
       var m = window._currentKartuMeta || {}, num = formatWaLinkNumber(m.hp);
       if (!num) { Swal.fire({ title: 'Nomor WA tidak tersedia', text: 'Nomor HP warga belum terisi.', icon: 'info', didOpen: function(){ var c = Swal.getContainer(); if (c) c.style.zIndex = 20000; } }); return; }
-      var msg = fillWaMacro_(getWaMacroText_('KIRIM_BUKTI'), { NAMA: m.namaWarga, BLOK: m.blok, NOMOR: m.no, BULAN: m.bulan, TAHUN: m.tahun, KATEGORI: m.kategori });
+      var bulanKirim = String(m.bulan || '').trim();
+      if (!bulanKirim && m.bulanKey) {
+        var _waMonthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+        var _waMonthKeys = ['jan','feb','mar','apr','mei','jun','jul','agt','sep','okt','nov','des'];
+        var _waMonthIndex = _waMonthKeys.indexOf(String(m.bulanKey).toLowerCase());
+        if (_waMonthIndex >= 0) bulanKirim = _waMonthNames[_waMonthIndex];
+      }
+      var msg = fillWaMacro_(getWaMacroText_('KIRIM_BUKTI'), { NAMA: m.namaWarga, BLOK: m.blok, NOMOR: m.no, BULAN: bulanKirim, TAHUN: m.tahun, KATEGORI: m.kategori });
       window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(msg), '_blank');
     };
 
@@ -5011,7 +5030,8 @@
       }).catch(function(err) { hideFullPageLoading(); Swal.fire('Gagal', err.message || String(err), 'error'); });
     };
 
-    window.printKartuProjectData = function(data) {
+    window.printKartuProjectData = function(data, contactsLoaded) {
+      if (!contactsLoaded && (!dbKontakPengurus || !dbKontakPengurus.length)) { ensurePengurusForPrint_(function(){ window.printKartuProjectData(data, true); }); return; }
       if (!_brand) { _brand = { logo_url: '', perumahan: '', rt_name: '', kelurahan: '', kecamatan: '', nama_ketua: '', nama_bendahara: '' }; }
       var w = data.warga || {};
       var td = 'border:1px solid #000;padding:5px;';
@@ -5048,9 +5068,7 @@
         '<th style="' + th + 'width:12%;">BULAN</th><th style="' + th + 'width:16%;">NOMINAL</th><th style="' + th + 'width:19%;">TANGGAL PEMBAYARAN</th><th style="' + th + 'width:16%;">TOTAL</th><th style="' + th + 'width:21%;">KATEGORI</th><th style="' + th + 'width:16%;text-align:center;">STATUS</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
         '<div style="font-size:11px;line-height:1.5;margin-bottom:12px;">Pembayaran dapat dilakukan dengan cara transfer/tunai<br>Iuran dapat dicicil secara berkala setiap minggunya hingga pelunasan<br><b>Mari bersama berkontribusi membangun dan menjaga lingkungan</b></div>' +
         '<div style="border:1px solid #198754;background:#f0fdf4;padding:8px 10px;border-radius:6px;font-size:10px;line-height:1.5;margin-bottom:18px;-webkit-print-color-adjust:exact;"><div style="font-weight:700;color:#198754;margin-bottom:3px;">&#10004; BUKTI SAH</div>Setiap transaksi pembayaran tercatat ke dalam database. Kartu pembayaran ini diterbitkan melalui digital dan merupakan bukti transaksi yang sah.<br><span style="color:#555;">Ditandatangani secara elektronik pada: ' + escapeHTML(new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })) + '</span></div>' +
-        '<table style="width:100%;text-align:center;font-size:12px;"><tr><td style="width:50%;font-weight:bold;">KETUA RT</td><td style="width:50%;font-weight:bold;">BENDAHARA</td></tr><tr><td style="height:44px;"></td><td></td></tr>' +
-        '<tr><td style="font-weight:bold;">' + escapeHTML(_brand.nama_ketua || '...........................') + '<br><span style="font-size:10px;font-weight:normal;color:#555;">(Ditandatangani elektronik)</span></td>' +
-        '<td style="font-weight:bold;">' + escapeHTML(_brand.nama_bendahara || '...........................') + '<br><span style="font-size:10px;font-weight:normal;color:#555;">(Ditandatangani elektronik)</span></td></tr></table></div>';
+        buildClientSignatureBlock_(['Ketua RT','Bendahara']) + '</div>';
       document.getElementById('kartuIuranPreview').innerHTML = '<div style="background:#fff;max-width:800px;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,0.1);">' + bodyHtml + '</div>';
       bootstrap.Modal.getOrCreateInstance(document.getElementById('kartuIuranModal')).show();
       window._currentKartuIuranData = bodyHtml;
@@ -5293,6 +5311,8 @@
       currentLayananTab = t;
     };
 
+    window.showLayananDetail = function(id, kind){ var list=kind==='aduan'?dbPengaduanSaran:dbPermohonanSurat; var x=(list||[]).find(function(v){return String(v.id_tiket)===String(id)}); if(!x)return; var body=kind==='aduan'?x.detail_pengaduan:x.detail_permintaan; Swal.fire({title:kind==='aduan'?'Detail Pengaduan':'Detail Permohonan Layanan',html:'<div class="text-start"><div class="small text-muted mb-2">'+escapeHTML(x.id_tiket||'')+' · '+safeDate(x.tanggal)+'</div><h6>'+escapeHTML(kind==='aduan'?x.nama_pengadu:x.nama_pemohon)+'</h6><p style="white-space:pre-wrap">'+escapeHTML(body||'-')+'</p>'+(x.bukti_foto?'<a target="_blank" href="'+escapeHTML(x.bukti_foto)+'">Lihat foto lampiran</a>':'')+'</div>',width:650,confirmButtonText:'Tutup'}); };
+
     // ==================== KEGIATAN LINGKUNGAN (Pemeliharaan & Pembangunan) ====================
     var currentKegiatanTab = 'pemeliharaan';
     function initKegiatanFilters(prefix) {
@@ -5346,7 +5366,22 @@
     };
 
         // Cetak PDF kegiatan lingkungan: format header dan tabel mengikuti Halaman 2 Laporan Bulanan.
-    window.printKegiatanLingkunganPDF = function(jenis) {
+    function buildClientSignatureBlock_(roles) {
+      var list = roles.map(function(role) {
+        var norm = function(v){return String(v||'').toLowerCase().replace(/\s+/g,' ').trim();};
+        var person = (dbKontakPengurus||[]).find(function(p){var j=norm(p.jabatan);return j===norm(role)||(role==='Wakil RT' && /wakil\s*rt|koordinator/.test(j));});
+        var img = person && person.signature_url ? '<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:145px;max-height:65px;object-fit:contain;margin:4px auto;">' : '<div style="height:70px"></div>';
+        return '<td style="width:'+(100/roles.length)+'%;text-align:center;vertical-align:bottom;padding:10px 8px 0;font-size:11px"><b>'+escapeHTML(role)+'</b>'+img+'<b><u>'+escapeHTML(person?person.nama:'................................')+'</u></b></td>';
+      }).join('');
+      return '<table style="width:100%;border-collapse:collapse;margin-top:28px;page-break-inside:avoid"><tr>'+list+'</tr></table>';
+    }
+    function ensurePengurusForPrint_(cb) {
+      if (dbKontakPengurus && dbKontakPengurus.length) { cb(); return; }
+      fetchKontakPengurus(function(err){ if(err){Swal.fire('Gagal memuat pengurus','Data tanda tangan tidak dapat dimuat.','error');return;} cb(); });
+    }
+
+    window.printKegiatanLingkunganPDF = function(jenis, contactsLoaded) {
+      if (!contactsLoaded && (!dbKontakPengurus || !dbKontakPengurus.length)) { ensurePengurusForPrint_(function(){ window.printKegiatanLingkunganPDF(jenis, true); }); return; }
       var isPembangunan = jenis === 'pembangunan';
       var data = isPembangunan ? (dbPembangunan || []) : (dbPemeliharaan || []);
       var prefix = isPembangunan ? 'Pembangunan' : 'Pemeliharaan';
@@ -5373,7 +5408,7 @@
       });
       if (!rowsHtml) rowsHtml = '<tr><td colspan="5" style="border:1px solid #000;padding:12px;text-align:center;">Tidak ada kegiatan pada periode ini.</td></tr>';
       var tableHtml = '<table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#f8f9fa;font-weight:bold;"><th style="border:1px solid #000;padding:6px;text-align:center;width:30px;">No</th><th style="border:1px solid #000;padding:6px;text-align:left;">Tanggal</th><th style="border:1px solid #000;padding:6px;text-align:left;">Kegiatan / Keterangan</th><th style="border:1px solid #000;padding:6px;text-align:right;">Nominal</th><th style="border:1px solid #000;padding:6px;text-align:center;">Foto Bukti</th></tr></thead><tbody>' + rowsHtml + '<tr style="background:#f8f9fa;font-weight:bold;"><td colspan="3" style="border:1px solid #000;padding:6px;text-align:right;">TOTAL PENGELUARAN ' + (isPembangunan ? 'PEMBANGUNAN' : 'PEMELIHARAAN') + '</td><td style="border:1px solid #000;padding:6px;text-align:right;">' + fmtNum(total) + '</td><td style="border:1px solid #000;padding:6px;"></td></tr></tbody></table>';
-      var fullHtml = '<!doctype html><html><head><meta charset="utf-8"><title>' + title + '</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:Arial,sans-serif;font-size:12px;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{page-break-inside:avoid}img{max-width:100%}</style></head><body><div style="padding:20px;">' + headerHtml + '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:15px;text-decoration:underline;">' + title + '</div>' + tableHtml + '</div><script>window.onload=function(){setTimeout(function(){window.focus();window.print()},700)}<\/script></body></html>';
+      var fullHtml = '<!doctype html><html><head><meta charset="utf-8"><title>' + title + '</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:Arial,sans-serif;font-size:12px;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{page-break-inside:avoid}img{max-width:100%}</style></head><body><div style="padding:20px;">' + headerHtml + '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:15px;text-decoration:underline;">' + title + '</div>' + tableHtml + buildClientSignatureBlock_(['Wakil RT','Seksi Lingkungan']) + '</div><script>window.onload=function(){setTimeout(function(){window.focus();window.print()},700)}<\/script></body></html>';
       var printWin = null;
       try { printWin = window.open('', '_blank'); } catch (e) {}
       if (!printWin) { Swal.fire('Popup diblokir', 'Izinkan popup untuk mencetak laporan PDF.', 'warning'); return; }
@@ -5563,6 +5598,16 @@
     };
 
     window.renderLayananWargaTables = function() {
+      var combined = document.getElementById('layananWargaGabungan');
+      if (combined) {
+        var fs = document.getElementById('filterStatusLayananGabungan')?.value || '';
+        var all = [];
+        (dbPermohonanSurat || []).forEach(function(x){ all.push({kind:'surat',data:x,date:x.tanggal,status:x.status,title:x.nama_pemohon,detail:x.detail_permintaan,photo:x.bukti_penyelesaian,place:x.nik_no_rumah}); });
+        (dbPengaduanSaran || []).forEach(function(x){ all.push({kind:'aduan',data:x,date:x.tanggal,status:x.status,title:x.nama_pengadu,detail:x.detail_pengaduan,photo:x.bukti_foto,place:x.lokasi_kejadian}); });
+        all = all.filter(function(x){ return !fs || String(x.status||'').toLowerCase() === fs.toLowerCase(); }).sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')); });
+        if (!all.length) combined.innerHTML = '<div class="text-center text-muted py-4">Belum ada layanan atau pengaduan pada status ini.</div>';
+        else { var ch='<div class="row g-3 rt-article-grid">'; all.forEach(function(x){ var d=x.data, isA=x.kind==='aduan'; var badge=x.status==='Selesai'?'bg-success-subtle text-success':(x.status==='Diproses'?'bg-primary-subtle text-primary':(x.status==='Ditolak'?'bg-danger-subtle text-danger':'bg-warning-subtle text-warning')); var imageUrl=x.photo?getDirectDriveImageUrl(x.photo):''; var imageHtml=imageUrl?'<div class="rt-article-media"><img class="rt-article-image" src="'+escapeHTML(imageUrl)+'" data-full="'+escapeHTML(imageUrl)+'" onclick="openImagePopup(this.getAttribute(\'data-full\'))" alt="Lampiran layanan"></div>':''; var title=isA?'Pengaduan & Saran':'Permohonan Layanan'; var detail=String(x.detail||''); var short=detail.length>150?detail.substring(0,150)+'…':detail; var action=['Warga','Security'].indexOf(Auth.getRole())>=0?'<span class="small text-muted">Informasi warga</span>':(isA?'<button class="btn btn-sm btn-light border text-primary" onclick="openPengaduanLayananActionModal(\''+escapeHTML(d.id_tiket)+'\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengaduanLayanan(\''+escapeHTML(d.id_tiket)+'\')"><i class="fa-solid fa-trash"></i></button>':'<button class="btn btn-sm btn-light border text-primary" onclick="openSuratActionModal(\''+escapeHTML(d.id_tiket)+'\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteSurat(\''+escapeHTML(d.id_tiket)+'\')"><i class="fa-solid fa-trash"></i></button>'); ch+='<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">'+imageHtml+'<div class="d-flex justify-content-between gap-2 mb-2"><span class="badge bg-light text-dark border">'+title+'</span><span class="badge '+badge+'">'+escapeHTML(x.status||'-')+'</span></div><div class="small text-muted mb-1">'+safeDate(x.date)+' · '+escapeHTML(d.id_tiket||'')+'</div><h6 class="fw-bold">'+escapeHTML(x.title||'-')+'</h6><p class="small text-secondary mb-2">'+escapeHTML(short)+'</p><button class="btn btn-link btn-sm p-0 mb-2" onclick="showLayananDetail(\''+escapeHTML(d.id_tiket)+'\',\''+x.kind+'\')">Baca selengkapnya <i class="fa-solid fa-arrow-right"></i></button><div class="small text-muted mb-2">'+(isA?'Lokasi: ':'No. Rumah: ')+escapeHTML(x.place||'-')+'</div><div class="rt-article-actions">'+action+'</div></article></div>'; }); combined.innerHTML=ch+'</div>'; }
+      }
       var sc = document.getElementById('table-surat-container');
       var adc = document.getElementById('table-aduan-container');
       if (sc) {
@@ -5628,7 +5673,11 @@
     };
     window.switchAgendaPengumumanTab = function(t) { currentAgendaPengumumanTab = t; };
 
-    function renderAgendaPengumuman() { window.dbPengumuman = dbPengumuman || []; renderAgendaTable(); renderPengumumanTable(); }
+    function renderAgendaPengumuman() { window.dbPengumuman = dbPengumuman || []; renderAgendaTable(); renderPengumumanTable(); renderAgendaPengumumanCombined_(); }
+    function renderAgendaPengumumanCombined_(){ var c=document.getElementById('agendaPengumumanGabungan'); if(!c)return; var f=document.getElementById('filterStatusAgendaGabungan')?.value||''; var items=[]; (dbAgenda||[]).forEach(function(a){var st=String(a.status||'AKAN DATANG').toUpperCase(); if(st==='TERJADWAL')st='AKAN DATANG'; if(!f||st===f)items.push({kind:'agenda',date:a.tanggal_jam,title:a.judul_kegiatan,status:st,obj:a});}); (dbPengumuman||[]).forEach(function(p){items.push({kind:'pengumuman',date:p.tanggal,title:p.judul,status:'PENTING',obj:p});}); items.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));}); if(!items.length){c.innerHTML='<div class="text-center text-muted py-4">Belum ada agenda atau pengumuman.</div>';return;} var h='<div class="row g-3 rt-article-grid">'; items.forEach(function(it){var o=it.obj, isA=it.kind==='agenda', body=isA?('Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\n'+(o.kategori||'')):(o.isi_pengumuman||''), short=body.length>170?body.substring(0,170)+'…':body; var acts=''; if(['Warga','Security'].indexOf(Auth.getRole())<0){acts=isA?'<button class="btn btn-sm btn-light border text-primary" onclick="openAgendaModal(\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteAgenda(\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-trash"></i></button><button class="btn btn-sm btn-outline-danger" onclick="printAgendaPengumumanLetter(\'agenda\',\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>':'<button class="btn btn-sm btn-light border text-primary" onclick="openPengumumanModal(\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengumuman(\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-trash"></i></button><button class="btn btn-sm btn-outline-danger" onclick="printAgendaPengumumanLetter(\'pengumuman\',\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>'; } else if(isA){var attended=(dbKehadiranUser||[]).some(function(k){return String(k.id_agenda)===String(o.id_agenda)}); acts=attended?'<span class="badge bg-success-subtle text-success">Siap Hadir</span>':'<button class="btn btn-sm btn-outline-primary" onclick="confirmAgendaAttendance(\''+escapeHTML(o.id_agenda)+'\')">Siap Hadir</button>'; } var photoUrl=String(o.foto_url||'').trim(); var photoHtml=photoUrl?'<div class="rt-article-photo mb-3"><img src="'+escapeHTML(getDirectDriveImageUrl(photoUrl))+'" alt="'+escapeHTML(it.title||'Foto agenda/pengumuman')+'" loading="lazy" style="display:block;width:100%;height:190px;object-fit:cover;border-radius:12px" onerror="this.closest(\'.rt-article-photo\').style.display=\'none\'"></div>':''; h+='<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">'+photoHtml+'<div class="d-flex justify-content-between mb-2"><span class="badge '+(isA?'bg-primary-subtle text-primary':'bg-danger-subtle text-danger')+'">'+(isA?'AGENDA':'PENTING')+'</span><span class="small text-muted">'+safeDate(it.date)+'</span></div><h6 class="fw-bold">'+escapeHTML(it.title||'-')+'</h6><p class="small text-secondary" style="white-space:pre-wrap">'+escapeHTML(short)+'</p><button class="btn btn-link btn-sm p-0" onclick="showAgendaPengumumanDetail(\''+it.kind+'\',\''+escapeHTML(isA?o.id_agenda:o.id_pengumuman)+'\')">Baca selengkapnya <i class="fa-solid fa-arrow-right"></i></button><div class="rt-article-actions mt-3">'+acts+'</div></article></div>';}); c.innerHTML=h+'</div>'; }
+    window.showAgendaPengumumanDetail=function(kind,id){var a=kind==='agenda'?(dbAgenda||[]).find(function(x){return String(x.id_agenda)===String(id)}):(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)});if(!a)return;var title=kind==='agenda'?a.judul_kegiatan:a.judul;var body=kind==='agenda'?'Tanggal & Jam: '+(a.tanggal_jam||'-')+'\nLokasi: '+(a.lokasi||'-')+'\nStatus: '+(a.status||'-')+'\nKategori: '+(a.kategori||'-'):(a.isi_pengumuman||'');Swal.fire({title:escapeHTML(title),html:'<div class="text-start" style="white-space:pre-wrap">'+escapeHTML(body)+'</div>',width:650,confirmButtonText:'Tutup'});};
+    window.RT_DOCUMENT_SIGNATORY_MATRIX={kartu_iuran:['Ketua RT','Bendahara'],arus_kas_bulanan:['Ketua RT','Admin','Bendahara'],arus_kas_project:['Ketua RT','Admin','Bendahara'],pemeliharaan_lingkungan:['Wakil RT','Seksi Lingkungan'],pembangunan_lingkungan:['Wakil RT','Seksi Lingkungan'],rekap_iuran:['Admin','Bendahara'],pengumuman:['Ketua RT','Sekretaris'],agenda:['Ketua RT','Sekretaris']};
+    window.printAgendaPengumumanLetter=function(kind,id,contactsLoaded){if(!contactsLoaded&&(!dbKontakPengurus||!dbKontakPengurus.length)){fetchKontakPengurus(function(){window.printAgendaPengumumanLetter(kind,id,true);});return;}var o=kind==='agenda'?(dbAgenda||[]).find(function(x){return String(x.id_agenda)===String(id)}):(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)});if(!o)return;var isA=kind==='agenda', title=isA?o.judul_kegiatan:o.judul, body=isA?('Dalam rangka '+(o.judul_kegiatan||'kegiatan lingkungan')+', dengan ini kami mengundang warga untuk hadir pada kegiatan berikut.\n\nHari/Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\nKategori: '+(o.kategori||'-')):(o.isi_pengumuman||'');var no=o.no_surat||'';var lamp=o.lampiran||'-';var roles=window.RT_DOCUMENT_SIGNATORY_MATRIX[kind]||['Ketua RT','Sekretaris'];var signHtml=roles.map(function(role){var person=(dbKontakPengurus||[]).find(function(p){return String(p.jabatan||'').toLowerCase().replace(/\s+/g,' ').trim()===role.toLowerCase();});return '<div class="sign">'+escapeHTML(role)+'<br>'+(person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" style="display:block;max-width:150px;max-height:75px;margin:8px auto;object-fit:contain">':'<br><br><br>')+'<b><u>'+(person?escapeHTML(person.nama):'________________')+'</u></b></div>';}).join('');var w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak surat.','warning');return;}w.document.write('<!doctype html><html><head><title>'+escapeHTML(title)+'</title><style>body{font:12pt Arial;margin:25mm 22mm;line-height:1.6;color:#111}.head{text-align:center;border-bottom:3px double #111;padding-bottom:12px;margin-bottom:25px}.head h2{font-size:16pt;margin:0}.meta{margin:20px 0}.body{white-space:pre-wrap;text-align:justify}.sign{margin:45px 0 0 auto;text-align:center;width:220px}</style></head><body><div class="head"><h2>'+escapeHTML((window._brand||{}).perumahan||'PENGURUS RT')+'</h2><div>'+escapeHTML((window._brand||{}).rt_name||'')+'</div></div><div style="text-align:right">'+escapeHTML((window._brand||{}).kota||'')+', '+new Date().toLocaleDateString('id-ID')+'</div><div class="meta">Nomor: '+escapeHTML(no||'-')+'<br>Perihal: '+escapeHTML(title)+'<br>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+escapeHTML(body)+'</div><div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap">'+signHtml+'</div><script>window.onload=function(){window.print();};<\/script></body></html>');w.document.close();};
     window.renderAgendaPengumuman = renderAgendaPengumuman;
 
     function renderAgendaTable() {
@@ -5733,20 +5782,21 @@
         window.openAgendaModal = function(id) {
       if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat membuat agenda.','warning'); return; }
       var form = document.getElementById('agendaForm'); form.reset();
-      document.getElementById('agenda_id').value = '';
-      document.getElementById('agenda_laporan_existing').innerHTML = '';
+      document.getElementById('agenda_id').value = ''; document.getElementById('agenda_no_surat').value=''; document.getElementById('agenda_lampiran').value=''; document.getElementById('agenda_body').value='';
+      document.getElementById('agenda_laporan_existing').innerHTML = ''; document.getElementById('agenda_foto_existing').innerHTML='';
       document.getElementById('agenda_notulen_existing').innerHTML = '';
       if (id) {
         var a = dbAgenda.find(function(x) { return x.id_agenda === id; });
         if (a) {
           document.getElementById('agenda_id').value = a.id_agenda;
-          document.getElementById('agenda_judul').value = a.judul_kegiatan;
+          document.getElementById('agenda_judul').value = a.judul_kegiatan; document.getElementById('agenda_no_surat').value=a.no_surat||''; document.getElementById('agenda_lampiran').value=a.lampiran||''; document.getElementById('agenda_body').value=a.body||'';
           document.getElementById('agenda_kategori').value = a.kategori;
           var agendaDateValue = String(a.tanggal_jam || '').replace(' ', 'T').substring(0,16);
           document.getElementById('agenda_tanggal_jam').value = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(agendaDateValue) ? agendaDateValue : '';
           if (!document.getElementById('agenda_tanggal_jam').value) document.getElementById('agenda_tanggal_jam').setAttribute('data-legacy-value', a.tanggal_jam || '');
           document.getElementById('agenda_lokasi').value = a.lokasi;
           document.getElementById('agenda_status').value = a.status;
+          if (a.foto_url) document.getElementById('agenda_foto_existing').innerHTML='<a target="_blank" href="'+escapeHTML(a.foto_url)+'">Lihat foto tersimpan</a>';
           if (a.url_laporan) document.getElementById('agenda_laporan_existing').innerHTML = '<a href="' + a.url_laporan + '" target="_blank">lihat</a>';
           if (a.url_notulen) document.getElementById('agenda_notulen_existing').innerHTML = '<a href="' + a.url_notulen + '" target="_blank">lihat</a>';
         }
@@ -5756,19 +5806,19 @@
 
     window.openPengumumanModal = function(id) {
       var form = document.getElementById('pengumumanForm'); form.reset();
-      document.getElementById('pengumuman_id').value = '';
+      document.getElementById('pengumuman_id').value = ''; document.getElementById('pengumuman_no_surat').value=''; document.getElementById('pengumuman_lampiran').value=''; document.getElementById('pengumuman_foto_existing').innerHTML='';
       if (id) {
         var p = dbPengumuman.find(function(x) { return x.id_pengumuman === id; });
         if (p) {
-          document.getElementById('pengumuman_id').value = p.id_pengumuman;
+          document.getElementById('pengumuman_id').value = p.id_pengumuman; if(p.foto_url)document.getElementById('pengumuman_foto_existing').innerHTML='<a target="_blank" href="'+escapeHTML(p.foto_url)+'">Lihat foto tersimpan</a>';
           document.getElementById('pengumuman_tanggal').value = safeDate(p.tanggal);
           document.getElementById('pengumuman_tipe').value = p.tipe;
-          document.getElementById('pengumuman_judul').value = p.judul;
+          document.getElementById('pengumuman_judul').value = p.judul; document.getElementById('pengumuman_no_surat').value=p.no_surat||''; document.getElementById('pengumuman_lampiran').value=p.lampiran||'';
           document.getElementById('pengumuman_isi').value = p.isi_pengumuman;
         }
       } else {
         document.getElementById('pengumuman_tanggal').value = new Date().toISOString().substring(0, 10);
-        document.getElementById('pengumuman_tipe').value = 'INFO';
+        document.getElementById('pengumuman_tipe').value = 'PENTING';
       }
       new bootstrap.Modal(document.getElementById('pengumumanModal')).show();
     };
@@ -6690,14 +6740,14 @@
 
     function renderPengurusSettingsTable() {
       var tb = document.getElementById('pengurusTableBody'); if (!tb) return;
-      if (dbKontakPengurus.length === 0) { tb.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Belum ada nomor pengurus.</td></tr>'; return; }
+      if (dbKontakPengurus.length === 0) { tb.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Belum ada nomor pengurus.</td></tr>'; return; }
       tb.innerHTML = dbKontakPengurus.map(function(p) {
-        return '<tr><td class="fw-semibold">' + escapeHTML(p.nama) + '</td><td>' + escapeHTML(p.jabatan) + '</td><td class="small text-muted">' + escapeHTML(p.deskripsi || '-') + '</td><td>' + escapeHTML(formatPhoneDisplay(p.no_hp)) + '</td><td class="text-center text-nowrap"><button class="btn btn-sm btn-light border text-primary me-1" onclick="openPengurusFormModal(\'' + escapeHTML(p.id_pengurus) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteKontakPengurus(\'' + escapeHTML(p.id_pengurus) + '\')"><i class="fa-solid fa-trash"></i></button></td></tr>';
+        return '<tr><td class="fw-semibold">' + escapeHTML(p.nama) + '</td><td>' + escapeHTML(p.jabatan) + '</td><td class="small text-muted">' + escapeHTML(p.deskripsi || '-') + '</td><td>' + escapeHTML(formatPhoneDisplay(p.no_hp)) + '</td><td>'+(p.signature_url?'<a target="_blank" href="'+escapeHTML(p.signature_url)+'">Lihat TTD</a>':'-')+'</td><td class="text-center text-nowrap"><button class="btn btn-sm btn-light border text-primary me-1" onclick="openPengurusFormModal(\'' + escapeHTML(p.id_pengurus) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteKontakPengurus(\'' + escapeHTML(p.id_pengurus) + '\')"><i class="fa-solid fa-trash"></i></button></td></tr>';
       }).join('');
     }
 
     window.openPengurusFormModal = function(id) {
-      document.getElementById('pengurusForm').reset();
+      document.getElementById('pengurusForm').reset(); document.getElementById('pengurus_signature_existing').innerHTML='';
       document.getElementById('pengurus_id').value = '';
       document.getElementById('pengurus_isEdit').value = 'false';
       document.getElementById('pengurusFormModalTitle').innerText = 'Tambah Pengurus';
@@ -6710,7 +6760,7 @@
           document.getElementById('pengurus_nama').value = p.nama || '';
           document.getElementById('pengurus_jabatan').value = p.jabatan || '';
           document.getElementById('pengurus_deskripsi').value = p.deskripsi || '';
-          document.getElementById('pengurus_no_hp').value = p.no_hp || '';
+          document.getElementById('pengurus_no_hp').value = p.no_hp || ''; if(p.signature_url)document.getElementById('pengurus_signature_existing').innerHTML='<a target="_blank" href="'+escapeHTML(p.signature_url)+'">Lihat tanda tangan tersimpan</a>';
         }
       }
       new bootstrap.Modal(document.getElementById('pengurusFormModal')).show();
@@ -6727,7 +6777,8 @@
       };
       if (!payload.nama || !payload.jabatan || !payload.no_hp) { Swal.fire('Peringatan', 'Nama, Jabatan, dan Nomor HP wajib diisi.', 'warning'); return; }
       showFullPageLoading('Menyimpan data pengurus...');
-      gasRun('saveKontakPengurus', Auth.getToken(), payload).then(function(res) {
+      var sigInput=document.getElementById('pengurus_signature_file'); var sigUpload=(sigInput.files&&sigInput.files.length)?uploadFileInput(sigInput,'Tanda Tangan Pengurus'):Promise.resolve('');
+      sigUpload.then(function(url){if(url)payload.signature_url=url;return gasRun('saveKontakPengurus', Auth.getToken(), payload);}).then(function(res) {
         hideFullPageLoading();
         if (handleSessionExpired(res)) return;
         if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak merespons. Muat ulang halaman.');
@@ -7088,11 +7139,13 @@
     function renderPendingPayments() {
       var c = document.getElementById('pendingPaymentsContainer'); if (!c) return;
       if (!pendingPayments.length) { c.innerHTML = '<div class="text-center py-5 text-muted">Tidak ada pembayaran yang menunggu verifikasi.</div>'; return; }
-      var h = '<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Tanggal</th><th>Warga</th><th>Periode</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>';
+      var h = '<div class="row g-3 rt-article-grid">';
       pendingPayments.forEach(function(x) {
-        h += '<tr><td>'+escapeHTML(x.tanggal||'-')+'</td><td><b>'+escapeHTML(x.nama_warga||'-')+'</b><div class="small text-muted">Blok '+escapeHTML(x.blok_rumah||'-')+' / '+escapeHTML(x.no_rumah||'-')+'</div></td><td>'+(x.sumber === 'PROJECT' ? '<span class="badge bg-info-subtle text-info-emphasis border me-1">'+escapeHTML(x.kategori||'Project')+'</span><br>' : '')+escapeHTML(x.bulan_iuran||'-')+' '+escapeHTML(x.tahun_iuran||'')+'</td><td>'+formatRupiah(x.kredit||0)+'</td><td><button class="btn btn-sm btn-success" onclick="openApprovePaymentModal(\''+x.id_trx_masuk+'\')"><i class="fa-solid fa-magnifying-glass me-1"></i>Cek Pembayaran</button></td></tr>';
+        var proof=x.bukti_pembayaran?getDirectDriveImageUrl(x.bukti_pembayaran):'';
+        var photo=proof?'<div class="rt-article-media"><img class="rt-article-image" src="'+escapeHTML(proof)+'" alt="Bukti pembayaran" data-full="'+escapeHTML(proof)+'" onclick="openImagePopup(this.getAttribute(\'data-full\'))"></div>':'<div class="bg-light rounded-3 d-flex align-items-center justify-content-center text-muted" style="height:130px"><i class="fa-regular fa-image fa-2x"></i><span class="small ms-2">Belum ada foto bukti</span></div>';
+        h += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">'+photo+'<div class="d-flex justify-content-between align-items-start gap-2 mt-2"><span class="badge '+(x.sumber==='PROJECT'?'bg-info-subtle text-info-emphasis':'bg-primary-subtle text-primary')+'">'+(x.sumber==='PROJECT'?'Project / Sosial':'Iuran Bulanan')+'</span><span class="small text-muted">'+escapeHTML(x.tanggal||'-')+'</span></div><h6 class="fw-bold mt-2 mb-1">'+escapeHTML(x.nama_warga||'-')+'</h6><div class="small text-muted mb-2">Blok '+escapeHTML(x.blok_rumah||'-')+' / No. '+escapeHTML(x.no_rumah||'-')+'</div><div class="d-flex justify-content-between align-items-center mb-3"><span class="small text-muted">'+(x.sumber==='PROJECT'?escapeHTML(x.kategori||'Project')+' · ':'')+escapeHTML(x.bulan_iuran||'-')+' '+escapeHTML(x.tahun_iuran||'')+'</span><b class="text-success">'+formatRupiah(x.kredit||0)+'</b></div><button class="btn btn-success btn-sm w-100" onclick="openApprovePaymentModal(\''+escapeHTML(x.id_trx_masuk)+'\')"><i class="fa-solid fa-magnifying-glass me-1"></i>Cek & Verifikasi Pembayaran</button></article></div>';
       });
-      c.innerHTML = h + '</tbody></table></div>';
+      c.innerHTML = h + '</div>';
     }
 
     window.openApprovePaymentModal = function(id) {
@@ -7450,7 +7503,8 @@
       }).catch(function(err) { Swal.fire('Gagal mencetak bukti', err.message || 'Data iuran tidak tersedia.', 'error'); });
     };
 
-    window.printKartuIuranData = function(data) {
+    window.printKartuIuranData = function(data, contactsLoaded) {
+    if (!contactsLoaded && (!dbKontakPengurus || !dbKontakPengurus.length)) { ensurePengurusForPrint_(function(){ window.printKartuIuranData(data, true); }); return; }
     if (!_brand) { _brand = { logo_url:'', perumahan:'', rt_name:'', kelurahan:'', kecamatan:'', nama_ketua:'', nama_bendahara:'' }; }
     var months = ['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'];
     var keys = ['jan','feb','mar','apr','mei','jun','jul','agt','sep','okt','nov','des'];
@@ -7561,14 +7615,7 @@
           'Setiap transaksi pembayaran tercatat ke dalam database. Kartu pembayaran ini diterbitkan melalui digital dan merupakan bukti transaksi yang sah.' +
           '<br><span style="font-size:10px;color:#555;">Ditandatangani secara elektronik pada: ' + escapeHTML(new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })) + ' &middot; Referensi: ' + escapeHTML(data.id_trx || data.referensi || '-') + '</span>' +
         '</div>' +
-        '<table style="width:100%;text-align:center;font-size:12px;margin-top:16px;">' +
-        '<tr><td style="width:50%;font-weight:bold;">KETUA RT</td><td style="width:50%;font-weight:bold;">BENDAHARA</td></tr>' +
-        '<tr><td style="height:50px;"></td><td></td></tr>' +
-        '<tr>' +
-          '<td style="font-weight:bold;">'+escapeHTML((_brand && _brand.nama_ketua) || '...........................')+'<br><span style="font-size:10px;font-weight:normal;color:#555;">(Ditandatangani elektronik)</span></td>' +
-          '<td style="font-weight:bold;">'+escapeHTML((_brand && _brand.nama_bendahara) || '...........................')+'<br><span style="font-size:10px;font-weight:normal;color:#555;">(Ditandatangani elektronik)</span></td>' +
-        '</tr>' +
-        '</table>' +
+        buildClientSignatureBlock_(['Ketua RT','Bendahara']) +
       '</div>';
 
     document.getElementById('kartuIuranPreview').innerHTML = '<div style="background:#fff;max-width:800px;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,0.1);">' + bodyHtml + '</div>';
@@ -7578,7 +7625,7 @@
     if (!_bulanKartu && data.bulan_highlight) { var _bi = keys.indexOf(data.bulan_highlight); if (_bi >= 0) _bulanKartu = months[_bi].charAt(0) + months[_bi].slice(1).toLowerCase(); }
     window._currentKartuMeta = { nama: data.nama_warga || 'Warga', tahun: data.tahun_iuran || '',
       namaWarga: data.nama_warga || '', hp: data.no_hp || '', blok: data.blok_rumah || '-', no: data.no_rumah || '-',
-      bulan: _bulanKartu, kategori: '' };
+      bulan: _bulanKartu, bulanKey: data.bulan_highlight || '', kategori: '' };
     updateKartuWaButton_();
   };
 
@@ -7632,7 +7679,7 @@
                 '<div class="small text-muted mt-2">Di HP, tekan lama pada gambar untuk menyimpan, atau gunakan tombol di bawah.</div>',
           width: 'min(94vw, 760px)', showCloseButton: true,
           showConfirmButton: true, confirmButtonText: '<i class="fa-solid fa-download me-1"></i> Simpan',
-          showDenyButton: true, denyButtonText: '<i class="fa-solid fa-share-nodes me-1"></i> Bagikan', denyButtonColor: '#198754',
+          showDenyButton: false, denyButtonText: '<i class="fa-solid fa-share-nodes me-1"></i> Bagikan', denyButtonColor: '#198754',
           didOpen: function() { var c = Swal.getContainer(); if (c) c.style.zIndex = '20000'; },
           preConfirm: function() {
             // APK: penyimpanan ditangani setelah dialog ini ditutup (lihat .then di bawah)
@@ -8299,29 +8346,29 @@
       if (e) e.preventDefault();
       var id = document.getElementById('agenda_id').value;
       var formData = {
-        id_agenda: id, isEdit: !!id,
+        id_agenda: id, isEdit: !!id, no_surat: document.getElementById('agenda_no_surat').value, lampiran: document.getElementById('agenda_lampiran').value, body: document.getElementById('agenda_body').value,
         judul_kegiatan: document.getElementById('agenda_judul').value,
         kategori: document.getElementById('agenda_kategori').value,
         tanggal_jam: document.getElementById('agenda_tanggal_jam').value.replace('T', ' '),
         lokasi: document.getElementById('agenda_lokasi').value,
         status: document.getElementById('agenda_status').value,
-        url_laporan: '', url_notulen: ''
+        url_laporan: '', url_notulen: '', foto_url: ''
       };
       var lapFile = document.getElementById('agenda_laporan_file');
-      var notFile = document.getElementById('agenda_notulen_file');
+      var notFile = document.getElementById('agenda_notulen_file'); var fotoFile=document.getElementById('agenda_foto_file');
       showFullPageLoading('Menyimpan agenda...');
       var uLap = (lapFile.files && lapFile.files.length) ? uploadFileInput(lapFile, 'Agenda') : Promise.resolve('');
-      var uNot = (notFile.files && notFile.files.length) ? uploadFileInput(notFile, 'Agenda') : Promise.resolve('');
-      Promise.all([uLap, uNot]).then(function(urls) {
+      var uNot = (notFile.files && notFile.files.length) ? uploadFileInput(notFile, 'Agenda') : Promise.resolve(''); var uFoto=(fotoFile.files&&fotoFile.files.length)?uploadFileInput(fotoFile,'Agenda'):Promise.resolve('');
+      Promise.all([uLap, uNot, uFoto]).then(function(urls) {
         if (urls[0]) formData.url_laporan = urls[0];
-        if (urls[1]) formData.url_notulen = urls[1];
+        if (urls[1]) formData.url_notulen = urls[1]; if(urls[2])formData.foto_url=urls[2];
         return gasRun('saveAgenda', Auth.getToken(), formData);
       }).then(function(res) {
         hideFullPageLoading();
         if (handleSessionExpired(res)) return;
         if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak merespons. Muat ulang halaman.');
         bootstrap.Modal.getInstance(document.getElementById('agendaModal')).hide();
-        Swal.fire('Berhasil', 'Agenda disimpan', 'success');
+        Swal.fire('Berhasil', 'Agenda disimpan.' + (res.no_surat ? '<br>Nomor surat: <b>' + escapeHTML(res.no_surat) + '</b>' : ''), 'success');
         refreshAgendaPengumumanData();
       }).catch(function(e) { hideFullPageLoading(); Swal.fire('Gagal', e.message, 'error'); });
     };
@@ -8330,19 +8377,20 @@
       if (e) e.preventDefault();
       var id = document.getElementById('pengumuman_id').value;
       var formData = {
-        id_pengumuman: id, isEdit: !!id,
+        id_pengumuman: id, isEdit: !!id, no_surat: document.getElementById('pengumuman_no_surat').value, lampiran: document.getElementById('pengumuman_lampiran').value,
         tanggal: document.getElementById('pengumuman_tanggal').value,
-        tipe: document.getElementById('pengumuman_tipe').value,
+        tipe: 'PENTING',
         judul: document.getElementById('pengumuman_judul').value,
-        isi_pengumuman: document.getElementById('pengumuman_isi').value
+        isi_pengumuman: document.getElementById('pengumuman_isi').value, foto_url: ''
       };
       showFullPageLoading('Menyimpan pengumuman...');
-      gasRun('savePengumuman', Auth.getToken(), formData).then(function(res) {
+      var fotoInput=document.getElementById('pengumuman_foto_file'); var oldPengumuman=(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)}); formData.foto_url=oldPengumuman&&oldPengumuman.foto_url?oldPengumuman.foto_url:''; var fotoUpload=(fotoInput.files&&fotoInput.files.length)?uploadFileInput(fotoInput,'Pengumuman'):Promise.resolve('');
+      fotoUpload.then(function(url){if(url)formData.foto_url=url;return gasRun('savePengumuman', Auth.getToken(), formData);}).then(function(res) {
         hideFullPageLoading();
         if (handleSessionExpired(res)) return;
         if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak merespons. Muat ulang halaman.');
         bootstrap.Modal.getInstance(document.getElementById('pengumumanModal')).hide();
-        Swal.fire('Berhasil', 'Pengumuman disimpan', 'success');
+        Swal.fire('Berhasil', 'Pengumuman disimpan.' + (res.no_surat ? '<br>Nomor surat: <b>' + escapeHTML(res.no_surat) + '</b>' : ''), 'success');
         refreshAgendaPengumumanData();
       }).catch(function(e) { hideFullPageLoading(); Swal.fire('Gagal', e.message, 'error'); });
     };
@@ -8827,15 +8875,16 @@
 
   .rt-menu-search-wrap{margin:-10px 0 18px;} .rt-menu-search{position:relative;} .rt-menu-search>i{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#6b7c93;z-index:2;}.rt-menu-search input{border:1px solid #dce6f3;border-radius:14px;padding:12px 14px 12px 42px;background:#fff;box-shadow:0 4px 14px rgba(15,50,100,.05);}
   .rt-menu-brand-header{background:linear-gradient(135deg,#0754a6 0%,#0d6efd 60%,#28a5dc 100%)!important;border-radius:20px!important;padding:17px!important;}.rt-menu-brand-logo,.rt-menu-brand-fallback{width:48px!important;height:48px!important;flex-basis:48px!important;}.rt-menu-greeting{font-size:1rem!important;}.rt-menu-tagline{font-size:.8rem!important;}
-  .rt-shortcut-btn{min-height:88px!important;border:0!important;box-shadow:none!important;background:transparent!important;gap:7px!important;font-size:.74rem!important;}.rt-shortcut-btn i{width:48px!important;height:48px!important;border:0!important;border-radius:16px!important;font-size:1.25rem!important;box-shadow:none!important;background:var(--shortcut-bg,#eff6ff)!important;}.rt-shortcut-btn span{line-height:1.25;min-height:2.4em;display:flex!important;align-items:center;justify-content:center;}
+  .rt-shortcut-btn{min-height:88px!important;border:1px solid #e7edf5!important;border-radius:16px!important;box-shadow:0 3px 12px rgba(20,45,85,.07)!important;background:#fff!important;gap:7px!important;font-size:.74rem!important;}.rt-shortcut-btn i{width:48px!important;height:48px!important;border:0!important;border-radius:16px!important;font-size:1.25rem!important;box-shadow:none!important;background:var(--shortcut-bg,#eff6ff)!important;}.rt-shortcut-btn span{line-height:1.25;min-height:2.4em;display:flex!important;align-items:center;justify-content:center;}
   .rt-role-card .kas-summary-card{min-height:0!important;height:auto!important;padding:13px 15px!important;gap:5px!important;border-radius:17px!important;}.rt-role-card .kas-summary-card .value{font-size:1.35rem!important;}.rt-role-card .kas-summary-card .label{font-size:.68rem!important;letter-spacing:.02em;}.rt-role-card .kas-summary-card .kas-sub{font-size:.76rem!important;margin-top:3px!important;}.rt-role-card .rt-warga-card #rtWargaNominal{font-size:1.15rem!important;}.rt-role-card .rt-warga-card #rtWargaBulan{font-size:.95rem!important;}
   .rt-pull-refresh-hint{position:fixed;top:12px;left:50%;transform:translate(-50%,-8px);z-index:3000;background:#0d6efd;color:#fff;border-radius:999px;padding:8px 16px;font-size:.78rem;font-weight:700;box-shadow:0 6px 18px rgba(13,110,253,.22);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;}.rt-pull-refresh-hint.show{opacity:1;transform:translate(-50%,0);}.rt-announcement-card{cursor:pointer;}.rt-announcement-card:focus-visible{outline:2px solid #0d6efd;outline-offset:3px;}.rt-announcement-card .rt-article-body{white-space:pre-wrap;overflow-wrap:anywhere;}.rt-article-card{cursor:pointer;}.rt-article-card .rt-article-actions,.rt-article-card button,.rt-article-card a{cursor:pointer;}
-  @media(max-width:767.98px){.rt-shortcut-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;}.rt-shortcut-btn{min-height:80px!important;padding:7px 2px!important;font-size:.67rem!important;}.rt-shortcut-btn i{width:42px!important;height:42px!important;font-size:1.1rem!important;}.rt-menu-brand-header{padding:14px!important;}}
+  @media(max-width:767.98px){.rt-shortcut-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;}.rt-shortcut-btn{min-height:80px!important;padding:9px 3px!important;font-size:.67rem!important;}.rt-shortcut-btn i{width:42px!important;height:42px!important;font-size:1.1rem!important;}.rt-menu-brand-header{padding:14px!important;}}
 </style>
 <script id="rtDigitalImprovementPatch">
 (function(){
   'use strict';
   function byId(id){return document.getElementById(id);}
+  window.byId = window.byId || byId;
   function esc(v){return typeof escapeHTML==='function'?escapeHTML(v==null?'':String(v)):String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function greeting(){var h=new Date().getHours();return h>=4&&h<11?'Pagi':h>=11&&h<15?'Siang':h>=15&&h<18?'Sore':'Malam';}
   function formatDisplayName(value){
