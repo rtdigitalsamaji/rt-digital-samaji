@@ -6,11 +6,11 @@
 <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <script src="config.js"></script>
-<script src="assets/gas-bridge.js?v=a2783da4"></script>
+<script src="assets/gas-bridge.js?v=3bb9e314"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
 <script src="assets/web-pdf.js?v=2cfca6b9"></script>
 <script src="assets/native-shim.js?v=a688be27"></script>
-<script src="assets/pwa.js?v=64457388"></script>
+<script src="assets/pwa.js?v=3a13298d"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8552,14 +8552,15 @@
   .rt-menu-brand-title{font-size:1.35rem;line-height:1.2;font-weight:800;letter-spacing:.1px;}
   .rt-menu-greeting{font-size:1rem;font-weight:700;margin-top:5px;}
   .rt-menu-tagline{font-size:.78rem;color:rgba(255,255,255,.82);margin-top:2px;}
-  .rt-shortcut-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:0!important;}
+  .rt-shortcut-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0!important;}
   .rt-shortcut-grid>[class*=col-]{width:auto;max-width:none;padding:0!important;}
-  .rt-shortcut-btn{background:#fff!important;border:1px solid #e5eaf2!important;box-shadow:0 3px 12px rgba(15,23,42,.055)!important;border-radius:16px;color:#1f2937;font-size:.78rem;font-weight:700;min-height:108px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:12px 5px!important;line-height:1.2;}
-  .rt-shortcut-btn i{width:43px;height:43px;border:1px solid currentColor;border-radius:14px;display:flex!important;align-items:center;justify-content:center;margin:0!important;background:rgba(15,23,42,.025);font-size:1.12rem;}
+  .rt-shortcut-btn{position:relative;background:#fff!important;border:1px solid #edf0f5!important;box-shadow:0 5px 16px rgba(31,50,81,.065)!important;border-radius:19px;color:#263247;font-size:.78rem;font-weight:700;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px 5px!important;line-height:1.22;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;}
+  .rt-shortcut-btn i{width:48px;height:48px;border:1px solid var(--shortcut-border,rgba(37,99,235,.13));border-radius:16px;display:flex!important;align-items:center;justify-content:center;margin:0!important;background:var(--shortcut-bg,#eff6ff);color:var(--shortcut-color,#2563eb)!important;font-size:1.22rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);}
   .rt-shortcut-btn span{display:block;max-width:100%;text-align:center;overflow-wrap:anywhere;}
-  .rt-shortcut-btn:focus-visible{outline:2px solid #4776f5;outline-offset:2px;}
+  .rt-shortcut-btn:focus-visible{outline:2px solid #4776f5;outline-offset:3px;}
   .rt-shortcut-btn:active{transform:scale(.97);}
-  @media(max-width:380px){.rt-shortcut-grid{gap:7px}.rt-shortcut-btn{min-height:96px;font-size:.7rem}.rt-shortcut-btn i{width:38px;height:38px}}
+  @media(hover:hover){.rt-shortcut-btn:hover{transform:translateY(-2px);border-color:#d8e4f7!important;box-shadow:0 8px 20px rgba(31,50,81,.1)!important;}}
+  @media(max-width:380px){.rt-shortcut-grid{gap:8px}.rt-shortcut-btn{min-height:100px;font-size:.7rem;border-radius:16px}.rt-shortcut-btn i{width:42px;height:42px;border-radius:14px;font-size:1.08rem}}
   .rt-role-card { border:0!important; border-radius:14px!important; overflow:hidden; }
   .rt-role-card .card-body { padding:12px!important; }
   .rt-role-card .kas-summary-card { height:auto!important; min-height:0!important; box-sizing:border-box; display:flex; flex-direction:column; gap:8px; padding:16px!important; }
@@ -8693,21 +8694,58 @@
     }
     var grid=byId('menuUtamaShortcuts');if(!grid)return;
     grid.classList.add('rt-shortcut-grid');grid.innerHTML='';
-    var colors=['#2563eb','#059669','#0ea5e9','#f59e0b','#8b5cf6','#ec4899','#14b8a6','#64748b','#d97706','#4f46e5','#0891b2','#65a30d'];
+    var palette=[
+      {icon:'fa-house-chimney',color:'#2563eb',bg:'#eff6ff'},
+      {icon:'fa-chart-pie',color:'#0d9488',bg:'#e8faf6'},
+      {icon:'fa-users',color:'#7c3aed',bg:'#f3edff'},
+      {icon:'fa-wallet',color:'#059669',bg:'#e9f9ef'},
+      {icon:'fa-receipt',color:'#ea580c',bg:'#fff2e8'},
+      {icon:'fa-circle-check',color:'#16a34a',bg:'#edfaef'},
+      {icon:'fa-boxes-stacked',color:'#d97706',bg:'#fff7e6'},
+      {icon:'fa-handshake-angle',color:'#0891b2',bg:'#e8f8fc'},
+      {icon:'fa-calendar-days',color:'#db2777',bg:'#fff0f6'},
+      {icon:'fa-store',color:'#8b5cf6',bg:'#f4efff'},
+      {icon:'fa-shield-halved',color:'#2563eb',bg:'#edf4ff'},
+      {icon:'fa-user-gear',color:'#64748b',bg:'#f1f5f9'},
+      {icon:'fa-layer-group',color:'#0f766e',bg:'#e8f8f5'}
+    ];
+    var iconByLabel={
+      'Portal Informasi':'fa-house-chimney','Dashboard':'fa-chart-pie','Data Warga':'fa-users',
+      'Arus Kas':'fa-wallet','Keuangan':'fa-wallet','Rekap Iuran':'fa-receipt',
+      'Rekap Iuran Project/Sosial':'fa-hand-holding-heart','Verifikasi Pembayaran':'fa-circle-check',
+      'Aset & Inventaris':'fa-boxes-stacked','Layanan Warga':'fa-handshake-angle',
+      'Kegiatan Lingkungan':'fa-people-group','Agenda & Pengumuman':'fa-calendar-days',
+      'Daftar UMKM':'fa-store','Security On Duty':'fa-shield-halved',
+      'Data User & Audit':'fa-user-gear','Pengaturan':'fa-sliders','Pengaturan Data':'fa-sliders'
+    };
+    var colorByIcon={
+      'fa-house-chimney':['#2563eb','#eff6ff'],'fa-chart-pie':['#0d9488','#e8faf6'],
+      'fa-users':['#7c3aed','#f3edff'],'fa-wallet':['#059669','#e9f9ef'],
+      'fa-receipt':['#ea580c','#fff2e8'],'fa-hand-holding-heart':['#db2777','#fff0f6'],
+      'fa-circle-check':['#16a34a','#edfaef'],'fa-boxes-stacked':['#d97706','#fff7e6'],
+      'fa-handshake-angle':['#0891b2','#e8f8fc'],'fa-people-group':['#7c3aed','#f3edff'],
+      'fa-calendar-days':['#db2777','#fff0f6'],'fa-store':['#8b5cf6','#f4efff'],
+      'fa-shield-halved':['#2563eb','#edf4ff'],'fa-user-gear':['#64748b','#f1f5f9'],
+      'fa-sliders':['#0f766e','#e8f8f5']
+    };
+    function addShortcut(item,label,iconName,action){
+      var pair=colorByIcon[iconName]||['#2563eb','#eff6ff'];
+      var btn=document.createElement('button');btn.type='button';btn.className='rt-shortcut-btn w-100 p-3 h-100';
+      btn.style.setProperty('--shortcut-color',pair[0]);btn.style.setProperty('--shortcut-bg',pair[1]);btn.style.setProperty('--shortcut-border',pair[0]+'24');
+      btn.innerHTML='<i class="fa-solid '+iconName+'" aria-hidden="true"></i><span>'+esc(label)+'</span>';
+      btn.addEventListener('click',action);item.appendChild(btn);grid.appendChild(item);
+    }
     var portal=document.createElement('div');portal.className='col-6 col-md-4';
-    portal.innerHTML='<button type="button" class="rt-shortcut-btn w-100 p-3 h-100" onclick="(function(){var s=document.getElementById(\'appSidebar\');if(s&&window.innerWidth<=991.98){if(typeof toggleMobileSidebar===\'function\')toggleMobileSidebar();}else if(s){s.classList.toggle(\'active\');}})()"><i class="fa-solid fa-layer-group fa-lg d-block mb-2" style="color:#64748b"></i><span>Semua Menu</span></button>';
-    grid.appendChild(portal);
+    addShortcut(portal,'Semua Menu','fa-layer-group',function(){var s=document.getElementById('appSidebar');if(s&&window.innerWidth<=991.98){if(typeof toggleMobileSidebar==='function')toggleMobileSidebar();}else if(s){s.classList.toggle('active');}});
     var navs=Array.prototype.slice.call(document.querySelectorAll('#appSidebar .sidebar-menu .nav-item-custom'));
-    var idx=0;
     navs.forEach(function(a){
       if(a.id==='navRekapProject'||a.style.display==='none'||a.classList.contains('sb-hide')||a.offsetParent===null)return;
       var onclick=a.getAttribute('onclick')||'';var match=onclick.match(/showPage\('([^']+)'/);if(!match)return;
-      var label=(a.querySelector('span')||{}).textContent||'Menu';var icon=(a.querySelector('i')||{}).className||'fa-solid fa-circle';
+      var label=(a.querySelector('span')||{}).textContent||'Menu';
       if(label==='Beranda'||label==='Menu Utama')return;
       var item=document.createElement('div');item.className='col-6 col-md-4';
-      var btn=document.createElement('button');btn.type='button';btn.className='rt-shortcut-btn w-100 p-3 h-100';
-      btn.innerHTML='<i class="'+esc(icon)+' fa-lg d-block mb-2" style="color:'+colors[idx++%colors.length]+'"></i><span>'+esc(label)+'</span>';
-      btn.addEventListener('click',function(){if(typeof showPage==='function')showPage(match[1],a);});item.appendChild(btn);grid.appendChild(item);
+      var iconName=iconByLabel[label]||(palette[0].icon);
+      addShortcut(item,label,iconName,function(){if(typeof showPage==='function')showPage(match[1],a);});
     });
   }
 

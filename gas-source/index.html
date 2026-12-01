@@ -130,6 +130,8 @@
       margin-bottom: 12px; 
     }
   </style>
+
+<style>@media (display-mode: standalone){#rtPwaPortalCard{display:none!important}}</style>
 </head>
 <body>
 
@@ -1457,6 +1459,22 @@
       </div>
     </div>
   </div>
+  <script>
+    // Sembunyikan kartu instalasi/notifikasi jika aplikasi sudah terpasang atau izin notifikasi aktif.
+    (function() {
+      function hidePwaCardIfNeeded() {
+        var card = document.getElementById('rtPwaPortalCard');
+        var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        var granted = ('Notification' in window && Notification.permission === 'granted');
+        var activeLabel = document.getElementById('rtPwaNotifyBtn');
+        var alreadyActive = !!(activeLabel && /notifikasi aktif/i.test(activeLabel.textContent || ''));
+        if (card && (standalone || granted || alreadyActive)) { card.classList.add('d-none'); card.style.setProperty('display', 'none', 'important'); }
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hidePwaCardIfNeeded);
+      else hidePwaCardIfNeeded();
+      window.addEventListener('appinstalled', hidePwaCardIfNeeded);
+    })();
+  </script>
   <script>
     (function() {
       var SECTIONS = ['publicHome', 'sectionKegiatan', 'sectionKeuangan', 'sectionUMKM'];

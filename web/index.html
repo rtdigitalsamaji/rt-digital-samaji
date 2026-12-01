@@ -7,11 +7,11 @@
 <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <script src="config.js"></script>
-<script src="assets/gas-bridge.js?v=a2783da4"></script>
+<script src="assets/gas-bridge.js?v=3bb9e314"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
 <script src="assets/web-pdf.js?v=2cfca6b9"></script>
 <script src="assets/native-shim.js?v=a688be27"></script>
-<script src="assets/pwa.js?v=64457388"></script>
+<script src="assets/pwa.js?v=3a13298d"></script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -142,6 +142,8 @@
       margin-bottom: 12px; 
     }
   </style>
+
+<style>@media (display-mode: standalone){#rtPwaPortalCard{display:none!important}}</style>
 </head>
 <body>
 
@@ -1469,6 +1471,22 @@
       </div>
     </div>
   </div>
+  <script>
+    // Sembunyikan kartu instalasi/notifikasi jika aplikasi sudah terpasang atau izin notifikasi aktif.
+    (function() {
+      function hidePwaCardIfNeeded() {
+        var card = document.getElementById('rtPwaPortalCard');
+        var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        var granted = ('Notification' in window && Notification.permission === 'granted');
+        var activeLabel = document.getElementById('rtPwaNotifyBtn');
+        var alreadyActive = !!(activeLabel && /notifikasi aktif/i.test(activeLabel.textContent || ''));
+        if (card && (standalone || granted || alreadyActive)) { card.classList.add('d-none'); card.style.setProperty('display', 'none', 'important'); }
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hidePwaCardIfNeeded);
+      else hidePwaCardIfNeeded();
+      window.addEventListener('appinstalled', hidePwaCardIfNeeded);
+    })();
+  </script>
   <script>
     (function() {
       var SECTIONS = ['publicHome', 'sectionKegiatan', 'sectionKeuangan', 'sectionUMKM'];

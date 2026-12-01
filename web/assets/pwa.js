@@ -27,6 +27,17 @@
     return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
       window.navigator.standalone === true;
   }
+  function hidePortalCardIfNotNeeded() {
+    var card = byId('rtPwaPortalCard');
+    if (!card) return false;
+    var permissionGranted = ('Notification' in window && Notification.permission === 'granted');
+    if (isStandalone() || permissionGranted) {
+      card.classList.add('d-none');
+      card.style.setProperty('display', 'none', 'important');
+      return true;
+    }
+    return false;
+  }
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       var existing = document.querySelector('script[data-rt-firebase="' + src + '"]');
@@ -98,6 +109,7 @@
         status(registered ? 'Notifikasi berhasil diaktifkan di perangkat ini.' : 'Izin aktif. Token akan didaftarkan setelah Anda login.');
         var btn = byId('rtPwaNotifyBtn');
         if (btn) btn.innerHTML = '<i class="fa-solid fa-bell me-2"></i>Notifikasi Aktif';
+        hidePortalCardIfNotNeeded();
         return true;
       });
     });
@@ -119,16 +131,17 @@
     deferredInstallPrompt = null;
     var btn = byId('rtPwaInstallBtn');
     if (btn) btn.classList.add('d-none');
-    var card = byId('rtPwaInstallCard');
-    if (card) card.classList.add('d-none');
+    var card = byId('rtPwaPortalCard');
+    if (card) { card.classList.add('d-none'); card.style.setProperty('display', 'none', 'important'); }
     status('RT Digital berhasil dipasang di perangkat.');
   });
 
   document.addEventListener('DOMContentLoaded', function () {
+    var portalAlreadyHidden = hidePortalCardIfNotNeeded();
     var installBtn = byId('rtPwaInstallBtn');
     var notifyBtn = byId('rtPwaNotifyBtn');
     if (installBtn) {
-      if (isStandalone()) {
+      if (isStandalone() || portalAlreadyHidden) {
         installBtn.classList.add('d-none');
         var installCard = byId('rtPwaInstallCard');
         if (installCard) installCard.classList.add('d-none');

@@ -8,7 +8,7 @@
   var CFG = global.RT_CONFIG || {};
   var API_URL = CFG.API_URL || '/api';
   var TIMEOUT_MS = 150000;
-  var READ_ONLY_RE = /^(get|check|preview|ambil|arusKasGet|musholaGet)/;
+  var READ_ONLY_RE = /^(get|check|preview|ambil|arusKasGet)/;
   // Cache memori singkat untuk daftar referensi yang sering dibuka ulang saat pindah menu.
   // Data transaksi/keuangan, verifikasi, sesi, dan status iuran sengaja tidak di-cache.
   var CACHEABLE_READS = /^(getWargaData|getAsetData|getUmkmData|getAgendaAttendance|getKontakPengurus|getBroadcastTemplates|getMappingKodeData|getProjectCategories|getProjectCategoryOptions|getSecurityJadwal|getSecurityPetugas|getSecurityAbsensi|getWaMacros|getSettingsData|getPengaturanLaporan|getDashboardData|getPublicFinancialAndAssetData|getCeklistIuranData|getPendingPayments|getRekapProject)$/;
