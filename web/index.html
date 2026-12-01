@@ -9,9 +9,9 @@
 <script src="config.js"></script>
 <script src="assets/gas-bridge.js?v=3bb9e314"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
-<script src="assets/web-pdf.js?v=2cfca6b9"></script>
+<script src="assets/web-pdf.js?v=58385762"></script>
 <script src="assets/native-shim.js?v=a688be27"></script>
-<script src="assets/pwa.js?v=3a13298d"></script>
+<script src="assets/pwa.js?v=ffd0c378"></script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -151,6 +151,18 @@
 <style>@media (display-mode: standalone){#rtPwaPortalCard{display:none!important}}</style>
 </head>
 <body>
+  <style>@keyframes rtSplashFadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}#rtInstallSplash button{transition:transform .18s ease,box-shadow .18s ease}#rtInstallSplash button:active{transform:scale(.98)}</style>
+  <div id="rtInstallSplash" role="dialog" aria-modal="true" aria-labelledby="rtInstallSplashTitle" style="display:flex;position:fixed;inset:0;animation:rtSplashFadeIn .45s ease both;z-index:99999;background:linear-gradient(145deg,#063b79,#0d6efd 62%,#38a5df);color:#fff;align-items:center;justify-content:center;padding:24px;text-align:center;">
+    <div style="width:min(100%,430px);margin:auto;">
+      <img src="assets/icons/icon-192.png" alt="RT Digital" style="width:92px;height:92px;border-radius:24px;background:#fff;padding:10px;object-fit:contain;box-shadow:0 12px 35px rgba(0,0,0,.2);">
+      <div class="small fw-bold mt-4" style="letter-spacing:.16em;opacity:.82;">PORTAL WARGA</div>
+      <h1 id="rtInstallSplashTitle" class="fw-bold mt-2 mb-2">RT Digital Samaji</h1>
+      <p style="color:rgba(255,255,255,.88);line-height:1.6;">Pasang RT Digital ke layar utama agar akses informasi, layanan, dan notifikasi warga lebih mudah.</p>
+      <button type="button" id="rtSplashInstallBtn" class="btn btn-light w-100 fw-bold py-3 mt-3" style="border-radius:14px;color:#0754a6;">INSTALL APLIKASI</button>
+      <button type="button" id="rtSplashContinueBtn" class="btn btn-outline-light w-100 fw-bold py-3 mt-2 d-none" style="border-radius:14px;">LANJUTKAN</button>
+      <div id="rtSplashHelp" class="small mt-3" style="min-height:42px;color:rgba(255,255,255,.88);" aria-live="polite">Gunakan browser Chrome atau Edge, lalu pilih Install aplikasi.</div>
+    </div>
+  </div>
 
   <!-- Navigation Bar -->
   <nav class="navbar navbar-expand-lg navbar-light navbar-custom sticky-top shadow-sm">
@@ -266,7 +278,7 @@
                 </div>
               </div>
               <button type="submit" class="btn btn-primary w-100 py-2 rounded-3 fw-bold mt-2 shadow-sm" id="btnPublicLogin">
-                <i class="fas fa-sign-in-alt me-2"></i>Masuk ke Portal
+                <i class="fas fa-sign-in-alt me-2"></i>Masuk ke Dashboard
               </button>
             </form>
           </div>
@@ -1027,7 +1039,7 @@
             if (_publicPengumumanData.length > 0) {
               var hP = '';
               _publicPengumumanData.slice(0, 2).forEach(function(item) {
-                hP += '<div class="mb-2 p-3 bg-light rounded-3 text-start public-announcement-preview" role="button" tabindex="0" data-public-announcement-id="' + escapeHTML(item.id_pengumuman || '') + '"><strong class="d-block text-dark" style="font-size:0.88rem;">' + escapeHTML(item.judul) + '</strong><span class="tiny text-muted d-block mt-1" style="white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">' + escapeHTML(item.isi_pengumuman) + '</span><span class="small text-primary fw-semibold d-block mt-2">Baca selengkapnya <i class="fa-solid fa-arrow-right ms-1"></i></span></div>';
+                hP += '<div class="mb-2 p-3 bg-light rounded-3 text-start public-announcement-preview" role="button" tabindex="0" data-public-announcement-id="' + escapeHTML(item.id_pengumuman || '') + '"><strong class="d-block text-dark" style="font-size:0.88rem;">' + escapeHTML(item.judul) + '</strong><span class="tiny text-muted d-block mt-1" style="white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-height:4.5em;">' + escapeHTML(item.isi_pengumuman) + '</span><span class="small text-primary fw-semibold d-block mt-2">Baca selengkapnya <i class="fa-solid fa-arrow-right ms-1"></i></span></div>';
               });
               pContainer.innerHTML = hP;
             } else { pContainer.innerHTML = '<div class="text-center text-muted small py-4">Belum ada pengumuman terbaru.</div>'; }
@@ -1503,6 +1515,9 @@
       else hidePwaCardIfNeeded();
       window.addEventListener('appinstalled', hidePwaCardIfNeeded);
     })();
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded',function(){if(!window.RT_PWA_SPLASH_MANAGED){var s=document.getElementById('rtInstallSplash');if(s)s.style.display='none';document.body.style.overflow='';}});
   </script>
   <script>
     (function() {

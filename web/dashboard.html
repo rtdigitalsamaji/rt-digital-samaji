@@ -8,9 +8,9 @@
 <script src="config.js"></script>
 <script src="assets/gas-bridge.js?v=3bb9e314"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
-<script src="assets/web-pdf.js?v=2cfca6b9"></script>
+<script src="assets/web-pdf.js?v=58385762"></script>
 <script src="assets/native-shim.js?v=a688be27"></script>
-<script src="assets/pwa.js?v=3a13298d"></script>
+<script src="assets/pwa.js?v=ffd0c378"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -380,7 +380,7 @@
       <header class="main-header">
         <div class="d-flex align-items-center gap-3">
           
-          <h5 class="fw-bold mb-0 text-dark" id="headerTitle">Dashboard</h5>
+          <img id="headerLogoImg" src="" alt="Logo RT Digital" onerror="this.style.display='none';var f=document.getElementById('headerLogoFallback');if(f)f.style.display='flex';" style="width:46px;height:46px;object-fit:contain;border-radius:10px;display:none"><span id="headerLogoFallback" style="width:46px;height:46px;border-radius:10px;background:#eaf2ff;color:#0d6efd;display:flex;align-items:center;justify-content:center;font-size:1.35rem"><i class="fa-solid fa-house-chimney"></i></span><h5 class="fw-bold mb-0 text-dark" id="headerTitle">RT Digital</h5>
         </div>
         <div class="d-flex align-items-center gap-2">
           <div id="notifBellContainer">
@@ -418,7 +418,7 @@
 
         <!-- ==================== PAGE: DASHBOARD ==================== -->
         <div id="page-menu-utama" class="page-view d-none">
-        <div class="mb-4"><h4 class="fw-bold mb-1">Menu Utama</h4><p class="text-muted small mb-0">Pintasan layanan dan informasi lingkungan</p></div>
+        <div class="mb-4"></div>
         <div id="menuUtamaRoleCard" class="mb-4"></div>
         <div class="row g-3" id="menuUtamaShortcuts">
           <div class="col-6 col-md-4"><button class="btn btn-light border shadow-sm w-100 p-3 h-100" onclick="showPage('dashboard')"><i class="fa-solid fa-house fa-lg d-block mb-2 text-primary"></i>Portal Informasi</button></div>
@@ -894,8 +894,9 @@
               <div class="card border-0 shadow-sm rounded-3">
                 <div class="card-body p-4">
                   <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                    <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-screwdriver-wrench text-primary me-2"></i>Pemeliharaan Lingkungan (dari Kas Keluar)</h6>
-                    <div class="d-flex gap-2">
+                    <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-screwdriver-wrench text-primary me-2"></i>Pemeliharaan Lingkungan</h6>
+                    <div class="d-flex gap-2 flex-wrap">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="openDokumentasiKegiatan('pemeliharaan')"><i class="fa-solid fa-plus me-1"></i>Tambah Dokumentasi</button>
                       <select class="form-select form-select-sm" id="filterPemeliharaanBulan" style="width:auto;" onchange="fetchPemeliharaanLingkungan()">
                         <option value="01">Januari</option><option value="02">Februari</option><option value="03">Maret</option><option value="04">April</option><option value="05">Mei</option><option value="06">Juni</option><option value="07">Juli</option><option value="08">Agustus</option><option value="09">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
                       </select>
@@ -911,8 +912,9 @@
               <div class="card border-0 shadow-sm rounded-3">
                 <div class="card-body p-4">
                   <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                    <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-helmet-safety text-primary me-2"></i>Pembangunan Lingkungan (dari Kas Keluar Project)</h6>
-                    <div class="d-flex gap-2">
+                    <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-helmet-safety text-primary me-2"></i>Pembangunan Lingkungan</h6>
+                    <div class="d-flex gap-2 flex-wrap">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="openDokumentasiKegiatan('pembangunan')"><i class="fa-solid fa-plus me-1"></i>Tambah Dokumentasi</button>
                       <select class="form-select form-select-sm" id="filterPembangunanBulan" style="width:auto;" onchange="fetchPembangunanLingkungan()">
                         <option value="01">Januari</option><option value="02">Februari</option><option value="03">Maret</option><option value="04">April</option><option value="05">Mei</option><option value="06">Juni</option><option value="07">Juli</option><option value="08">Agustus</option><option value="09">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
                       </select>
@@ -934,7 +936,7 @@
               <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
                 <h5 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-calendar-check text-primary me-2"></i>Agenda & Pengumuman Warga</h5>
               </div>
-              <ul class="nav nav-tabs border-bottom-0 mt-3" id="agendaPengumumanTabs" role="tablist">
+              <ul class="nav nav-tabs border-bottom-0 mt-3 d-none" id="agendaPengumumanTabs" role="tablist">
                 <li class="nav-item" role="presentation">
                   <button class="nav-link active fw-semibold text-secondary d-flex align-items-center gap-2" id="tab-agenda-btn" data-bs-toggle="tab" data-bs-target="#tab-agenda" type="button" role="tab" onclick="switchAgendaPengumumanTab('agenda')">
                     📅 Agenda Kegiatan
@@ -1067,6 +1069,7 @@
           <div class="tab-content" id="securityTabContent">
             <div class="tab-pane fade show active" id="tab-security-jadwal" role="tabpanel">
               <div id="securitySelfAbsenContainer" class="mb-3"></div>
+              <div class="card border-0 shadow-sm rounded-3 mb-3" id="securityShiftManagerCard"><div class="card-body p-3"><div class="d-flex justify-content-between align-items-center gap-2 flex-wrap"><div><div class="fw-bold">Pengaturan Kode Shift</div><div class="small text-muted">Tambah kode shift dan atur jam mulai/selesai.</div></div><button type="button" class="btn btn-outline-primary btn-sm" onclick="openSecurityShiftManager()"><i class="fa-solid fa-clock me-1"></i>Kelola Shift</button></div><div id="securityShiftOptionsList" class="d-flex flex-wrap gap-2 mt-3"></div></div></div>
               <div class="card border-0 shadow-sm rounded-3">
                 <div class="card-body p-4">
                   <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -1126,7 +1129,7 @@
                     </div>
                   </div>
                   <div class="alert alert-info py-2 px-3 small mb-3">
-                    <strong>Kode Shift:</strong> P = 08.00 - 20.00 (Pagi) &nbsp;|&nbsp; M = 20.00 - 08.00 (Malam)
+                    <strong>Kode Shift:</strong> Jam kerja mengikuti pengaturan pada tab Jadwal Shift.
                   </div>
                   <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
@@ -1417,8 +1420,8 @@
                   <p class="text-muted small mb-0 mt-1">Logo Universal berlaku untuk hero halaman depan dan header semua cetak PDF. Logo menu dan ikon tab di bawah bersifat opsional; jika kosong, keduanya memakai Logo Universal.</p>
                 </div>
                 <div class="card-body px-4 pb-4">
-                  <div class="row g-4">
-                    <div class="col-12 col-lg-4">
+                  <div class="d-flex flex-column gap-3">
+                    <div class="col-12">
                       <div class="border rounded-3 p-3 bg-light-subtle h-100">
                         <span class="fw-bold text-dark small d-block mb-3 border-bottom pb-2"><i class="fa-solid fa-upload text-primary me-2"></i>Logo Universal</span>
                         <div class="text-center mb-3">
@@ -1429,8 +1432,8 @@
                         <p class="text-muted small mt-2 mb-0" style="font-size:0.72rem;">Format JPG/PNG, maks 10MB. Disarankan rasio 1:1 (persegi).</p>
                       </div>
                     </div>
-                    <div class="col-12 col-lg-8">
-                      <div class="border rounded-3 p-3 bg-light-subtle h-100">
+                    <div class="col-12">
+                      <div class="border rounded-3 p-3 bg-light-subtle">
                         <span class="fw-bold text-dark small d-block mb-3 border-bottom pb-2"><i class="fa-solid fa-font text-primary me-2"></i>Teks & Identitas</span>
                         <div class="row g-3">
                           <div class="col-12 col-md-6"><label class="form-label small fw-semibold">Teks Navbar Halaman Depan</label><input type="text" class="form-control" id="settingsBrandIndexTitle" placeholder=""></div>
@@ -1448,8 +1451,8 @@
                       </div>
                     </div>
                   </div>
-                  <div class="row g-4 mt-1">
-                    <div class="col-12 col-md-6">
+                  <div class="d-flex flex-column gap-3 mt-1">
+                    <div class="col-12">
                       <div class="border rounded-3 p-3 bg-light-subtle h-100">
                         <span class="fw-bold text-dark small d-block mb-3 border-bottom pb-2"><i class="fa-solid fa-table-columns text-primary me-2"></i>Logo Menu (Sidebar)</span>
                         <div class="text-center mb-3"><div class="branding-preview-logo sq mx-auto" id="brandingMenuLogoPreview"><i class="fa-solid fa-city"></i></div></div>
@@ -1461,8 +1464,8 @@
                         <p class="text-muted small mt-2 mb-0" style="font-size:0.72rem;">Tampil kecil di sebelah teks sidebar. Gambar otomatis diperkecil menjadi PNG persegi 256 px. Kosong = memakai Logo Universal, lalu ikon kota.</p>
                       </div>
                     </div>
-                    <div class="col-12 col-md-6">
-                      <div class="border rounded-3 p-3 bg-light-subtle h-100">
+                    <div class="col-12">
+                      <div class="border rounded-3 p-3 bg-light-subtle">
                         <span class="fw-bold text-dark small d-block mb-3 border-bottom pb-2"><i class="fa-solid fa-window-maximize text-primary me-2"></i>Ikon Tab Browser</span>
                         <div class="text-center mb-3"><div class="branding-preview-logo sq mx-auto" id="brandingFaviconPreview"><i class="fa-solid fa-globe"></i></div></div>
                         <input type="file" class="form-control form-control-sm mb-2" id="brandingFaviconFile" accept="image/png,image/jpeg,image/webp,image/gif" onchange="previewBrandIcon('tab', event)">
@@ -1867,6 +1870,12 @@
     </div>
   </div>
 
+  <!-- Modal: Kelola Kode Shift -->
+  <div class="modal fade" id="securityShiftManagerModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content border-0 shadow"><div class="modal-header"><h5 class="modal-title fw-bold">Kelola Kode Shift</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="securityShiftForm" class="row g-2 align-items-end"><div class="col-12 col-sm-2"><label class="form-label small">Kode</label><input id="securityShiftCode" class="form-control text-uppercase" maxlength="6" required></div><div class="col-6 col-sm-3"><label class="form-label small">Jam Mulai</label><input id="securityShiftStart" type="time" class="form-control"></div><div class="col-6 col-sm-3"><label class="form-label small">Jam Selesai</label><input id="securityShiftEnd" type="time" class="form-control"></div><div class="col-12 col-sm-2"><label class="form-label small">Keterangan</label><input id="securityShiftNote" class="form-control" maxlength="80"></div><div class="col-12 col-sm-2"><button class="btn btn-primary w-100" type="submit">Simpan</button></div></form><div class="table-responsive mt-3"><table class="table table-sm align-middle"><thead><tr><th>Kode</th><th>Jam</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody id="securityShiftManagerBody"></tbody></table></div></div></div></div></div>
+
+  <!-- Modal: Dokumentasi Kegiatan Lingkungan -->
+  <div class="modal fade" id="dokumentasiKegiatanModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow"><div class="modal-header"><h5 class="modal-title fw-bold" id="dokumentasiKegiatanTitle">Tambah Dokumentasi Kegiatan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><form id="dokumentasiKegiatanForm"><input type="hidden" id="dokumentasiKegiatanId"><div class="modal-body"><div class="mb-3"><label class="form-label small fw-semibold">Jenis Kegiatan</label><select id="dokumentasiKegiatanJenis" class="form-select" required><option value="pemeliharaan">Pemeliharaan Lingkungan</option><option value="pembangunan">Pembangunan Lingkungan</option></select></div><div class="mb-3"><label class="form-label small fw-semibold">Tanggal</label><input type="date" id="dokumentasiKegiatanTanggal" class="form-control" required></div><div class="mb-3"><label class="form-label small fw-semibold">Keterangan Kegiatan</label><textarea id="dokumentasiKegiatanKeterangan" class="form-control" rows="3" required></textarea></div><div class="mb-2"><label class="form-label small fw-semibold">Foto Dokumentasi</label><input type="file" id="dokumentasiKegiatanFoto" class="form-control" accept="image/*" required><div id="dokumentasiKegiatanFotoExisting" class="small text-muted mt-1"></div></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan Dokumentasi</button></div></form></div></div></div>
+
   <!-- Modal: Security Jadwal -->
   <div class="modal fade" id="securityJadwalModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -1882,10 +1891,10 @@
               <select class="form-select" id="sec_jadwal_petugas" required onchange="syncSecurityNama()"></select> <!-- TAMBAHKAN onchange -->
             </div>
             <div class="mb-3"><label for="sec_jadwal_tanggal" class="form-label small fw-semibold">Tanggal</label><input type="date" class="form-control" id="sec_jadwal_tanggal" required></div>
-            <div class="mb-3"><label for="sec_jadwal_shift" class="form-label small fw-semibold">Kode Shift</label><select class="form-select" id="sec_jadwal_shift" required onchange="updateShiftJam()"><option value="S">S</option><option value="M">M</option><option value="O">O</option></select></div>
+            <div class="mb-3"><label for="sec_jadwal_shift" class="form-label small fw-semibold">Kode Shift</label><select class="form-select" id="sec_jadwal_shift" required onchange="updateShiftJam()"></select></div>
             <div class="row g-3 mb-3">
-              <div class="col-6"><label for="sec_jadwal_jam_mulai" class="form-label small fw-semibold">Jam Mulai</label><input type="text" class="form-control" id="sec_jadwal_jam_mulai" placeholder="09:00"></div>
-              <div class="col-6"><label for="sec_jadwal_jam_selesai" class="form-label small fw-semibold">Jam Selesai</label><input type="text" class="form-control" id="sec_jadwal_jam_selesai" placeholder="21:00"></div>
+              <div class="col-6"><label for="sec_jadwal_jam_mulai" class="form-label small fw-semibold">Jam Mulai</label><input type="text" class="form-control" id="sec_jadwal_jam_mulai" placeholder="09:00" readonly></div>
+              <div class="col-6"><label for="sec_jadwal_jam_selesai" class="form-label small fw-semibold">Jam Selesai</label><input type="text" class="form-control" id="sec_jadwal_jam_selesai" placeholder="21:00" readonly></div>
             </div>
             <div class="mb-3"><label for="sec_jadwal_keterangan" class="form-label small fw-semibold">Keterangan</label><input type="text" class="form-control" id="sec_jadwal_keterangan"></div>
           </div>
@@ -2262,6 +2271,7 @@
     var dbSecurityPetugas = [];
     var dbSecurityJadwal = [];
     var dbSecurityAbsensi = [];
+    var dbSecurityShiftOptions = [];
     var dbMappingKode = [];
     var dbPemeliharaan = [];
     var dbPembangunan = [];
@@ -2701,6 +2711,8 @@
       var img = document.getElementById('sidebarLogoImg');
       var fb = document.getElementById('sidebarLogoFallback');
       var logoSrc = _brand.menu_logo_url || _brand.logo_url;
+      var headerImg=document.getElementById('headerLogoImg');
+      if(headerImg){var headerFb=document.getElementById('headerLogoFallback');if(logoSrc){headerImg.src=getDirectDriveImageUrl(logoSrc);headerImg.style.display='block';if(headerFb)headerFb.style.display='none';}else{headerImg.style.display='none';if(headerFb)headerFb.style.display='flex';}}
       if (img && logoSrc) {
         img.src = getDirectDriveImageUrl(logoSrc);
         img.setAttribute('referrerpolicy', 'no-referrer');
@@ -3027,11 +3039,7 @@
         if (target) target.classList.remove('d-none');
         if (pageName === 'menu-utama') { renderMenuUtamaRoleCard(); var mnu=document.querySelector('.sidebar-menu .nav-item-custom[onclick*="menu-utama"]'); if(mnu)mnu.classList.add('active'); }
 
-        var headerTitle = document.getElementById('headerTitle');
-        if (headerTitle) {
-          var titleMap = { 'menu-utama': 'RT Digital Samaji', 'dashboard': 'Portal Informasi', 'warga': 'Data Warga', 'arus-kas': 'Arus Kas', 'ceklist-iuran': 'Rekap Iuran', 'aset': 'Aset & Inventaris', 'layanan-warga': 'Layanan Warga', 'kegiatan-lingkungan': 'Kegiatan Lingkungan', 'agenda-pengumuman': 'Agenda & Pengumuman', 'umkm': 'Daftar UMKM', 'security': 'Security On Duty', 'users': 'Data User & Audit', 'verifikasi-pembayaran': 'Verifikasi Pembayaran', 'rekap-project': 'Rekap Iuran Project/Sosial', 'settings': 'Pengaturan Data' };
-          headerTitle.innerText = titleMap[pageName] || pageName;
-        }
+        var headerTitle = document.getElementById('headerTitle'); if (headerTitle) headerTitle.innerText = 'RT Digital';
 
         if (window.innerWidth < 992) {
           var s = document.querySelector('.sidebar'), o = document.querySelector('.sidebar-overlay');
@@ -3894,13 +3902,20 @@
         });
       });
 
-      // Baris SALDO AWAL bulanan ditampilkan sebagai baris informasi, bukan
-      // pemasukan/pengeluaran; saldo awal tidak memengaruhi total card.
+      // Saldo Awal selalu tampil untuk filter bulan/tahun aktif, meskipun sheet tidak
+      // memiliki baris penanda SALDO AWAL. Nilai diambil dari saldo terakhir sebelum
+      // tanggal 1, lalu dioverride oleh baris SALDO AWAL eksplisit bila tersedia.
       var openingRows = (window._cashOpeningByKind || {})[projectMode ? 'PROJECT' : 'BULANAN'] || [];
-      if (openingRows.length) {
-        var openingDate = String(openingRows[0].tanggal || '').slice(0,10), openingCash = 0, openingBank = 0;
-        openingRows.forEach(function(o) { if (String(o.metode || '').toUpperCase() === 'TUNAI') openingCash += Number(o.saldo) || 0; else openingBank += Number(o.saldo) || 0; });
-        combined.push({id:'SALDO-AWAL-GABUNGAN',tipe:'Saldo Awal',keterangan:'Saldo awal bulan',deskripsi:'',jumlah:0,tanggal:openingDate,bulan:getMonthFromDate(openingDate),tahun:openingDate.slice(0,4),kategori:'Saldo Awal',metode:'Bank + Tunai',bukti:'',saldo:openingCash+openingBank,saldoCash:openingCash,saldoBank:openingBank,book:'BOTH'});
+      if (filterBulan && filterTahun) {
+        var monthNamesOpening=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+        var openingMonthIndex=monthNamesOpening.indexOf(filterBulan);
+        if(openingMonthIndex>=0){
+          var openingDate=String(filterTahun)+'-'+('0'+(openingMonthIndex+1)).slice(-2)+'-01';
+          var openingBookIndex=window.kasBuildBookIndex(src.iuran.concat(src.keluar),function(r){return r.tanggal_bayar||r.tanggal_keluar;});
+          var openingBalance=window.kasBalanceAsOf(openingBookIndex,openingDate,true),openingCash=openingBalance.cash,openingBank=openingBalance.bank;
+          openingRows.forEach(function(o){if(String(o.tanggal||'').slice(0,7)!==openingDate.slice(0,7))return;if(String(o.metode||'').toUpperCase()==='TUNAI')openingCash=Number(o.saldo)||0;else openingBank=Number(o.saldo)||0;});
+          combined.push({id:'SALDO-AWAL-GABUNGAN-'+openingDate,tipe:'Saldo Awal',keterangan:'Saldo awal bulan',deskripsi:'',jumlah:0,tanggal:openingDate,bulan:filterBulan,tahun:String(filterTahun),kategori:'Saldo Awal',metode:'Bank + Tunai',bukti:'',saldo:openingCash+openingBank,saldoCash:openingCash,saldoBank:openingBank,book:'BOTH'});
+        }
       }
 
       // Mutasi adalah perpindahan antar akun, bukan pemasukan/pengeluaran.
@@ -3961,6 +3976,8 @@
             if (d.getTime() < cutoff.getTime()) saldoAwal += (x.tipe === 'Pemasukan' ? x.jumlah : (x.tipe === 'Pengeluaran' ? -x.jumlah : 0));
           });
         }
+        var openingEntry=combined.find(function(x){return x.tipe==='Saldo Awal'&&String(x.tahun)===String(filterTahun)&&x.bulan===filterBulan;});
+        if(openingEntry)saldoAwal=Number(openingEntry.saldo)||0;
       }
       
       // Hitung running balance per baris (dari yang terlama ke terbaru)
@@ -3978,7 +3995,7 @@
       if (bookIdx.TUNAI.length || bookIdx.BANK.length) {
         filtered.forEach(function(x) {
           var isOpen = x.tipe === 'Saldo Awal';
-          var b = window.kasBalanceAsOf(bookIdx, String(x.tanggal || '').slice(0, 10), isOpen);
+          var b = (isOpen && x.saldoCash !== undefined) ? {cash:Number(x.saldoCash)||0,bank:Number(x.saldoBank)||0} : window.kasBalanceAsOf(bookIdx, String(x.tanggal || '').slice(0, 10), isOpen);
           if (!isOpen && x.seq !== undefined && x.seq !== null && x.saldoSheet !== undefined && x.saldoSheet !== null && x.saldoSheet !== '' && isFinite(Number(x.saldoSheet))) {
             if (x.book === 'TUNAI') b.cash = Number(x.saldoSheet); else b.bank = Number(x.saldoSheet);
           }
@@ -4018,7 +4035,7 @@
         var jenisBadge = x.tipe === 'Pemasukan' ? 'bg-success text-white' : (x.tipe === 'Pengeluaran' ? 'bg-danger text-white' : 'bg-warning text-dark');
         var saldoFmt = (x.saldo !== undefined) ? x.saldo.toLocaleString('id-ID') : '-';
         html += '<tr>' +
-          '<td>' + (pg.start + i + 1) + '</td>' +
+          '<td>' + (x.tipe === 'Saldo Awal' ? '-' : (pg.start + i + 1)) + '</td>' +
           '<td>' + formatIndoDate(x.tanggal) + '</td>' +
           '<td><span class="badge bg-light text-dark border">' + escapeHTML(x.kategori) + '</span></td>' +
           '<td class="kas-ket">' + escapeHTML(x.keterangan) + '</td>' +
@@ -4033,7 +4050,7 @@
       var pgHtml = window.kasPagerHtml('arus', pg);
       var endingRow = filtered.find(function(x){return x.tipe!=='Saldo Awal';}) || filtered.find(function(x){return x.tipe==='Saldo Awal';});
       var endingBalance = endingRow ? Number(endingRow.saldo) || 0 : 0;
-      var footer = pg.end >= filtered.length ? '<tr class="table-light fw-bold"><td colspan="7" class="text-end">SALDO AKHIR</td><td class="text-end">' + endingBalance.toLocaleString('id-ID') + '</td><td colspan="' + (canDelArus ? 2 : 1) + '"></td></tr>' : '';
+      var footer = pg.end >= filtered.length ? '<tr class="table-light fw-bold"><td colspan="7" class="text-end">Saldo Akhir</td><td class="text-end">' + endingBalance.toLocaleString('id-ID') + '</td><td colspan="' + (canDelArus ? 2 : 1) + '"></td></tr>' : '';
       html = '<div class="d-none d-md-block">' + arusKasTableHtml(canDelArus, html, footer) + pgHtml.web + '</div>' +
         '<div class="d-md-none">' + cardsHtml + '<div class="kas-card bg-white rounded-3 shadow-sm p-3 mb-2 fw-bold d-flex justify-content-between"><span>Saldo Akhir</span><span>' + endingBalance.toLocaleString('id-ID') + '</span></div>' + pgHtml.mobile + '</div>';
       container.innerHTML = html;
@@ -5100,69 +5117,20 @@
     };
 
     window.renderPemeliharaanTable = function() {
-      var c = document.getElementById('pemeliharaanContainer'); if (!c) return;
-      if (!dbPemeliharaan.length) { c.innerHTML = '<div class="text-muted small py-3 text-center">Belum ada kegiatan pemeliharaan pada periode ini.</div>'; return; }
-      var h = '<div class="row g-3 rt-article-grid">';
-      dbPemeliharaan.forEach(function(x) {
-        var proof = x.bukti_pembayaran ? '<a href="' + escapeHTML(x.bukti_pembayaran) + '" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-receipt me-1"></i>Bukti transaksi</a>' : '';
-        var fotoUrl = x.bukti_kegiatan ? getDirectDriveImageUrl(x.bukti_kegiatan) : '';
-        var foto = fotoUrl ? '<img class="rt-article-image" src="' + escapeHTML(fotoUrl) + '" data-full="' + escapeHTML(fotoUrl) + '" onclick="openImagePopup(this.getAttribute(\'data-full\'))" alt="Bukti kegiatan">' : '';
-        var upload = !x.bukti_kegiatan && ['Admin','Bendahara','Staff'].indexOf(Auth.getRole()) >= 0 ? '<button type="button" class="btn btn-sm btn-outline-primary" onclick="pickBuktiKegiatan(\'' + escapeHTML(x.id_tiket) + '\')"><i class="fa-solid fa-upload me-1"></i>Upload bukti kegiatan</button>' : '';
-        h += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">' + (foto ? '<div class="rt-article-media">' + foto + '</div>' : '') + '<div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-light text-dark border">' + escapeHTML(x.kategori || 'Pemeliharaan') + '</span><span class="small text-muted">' + escapeHTML(x.tanggal || '-') + '</span></div><h6 class="fw-bold mb-2">' + escapeHTML(x.keterangan || 'Kegiatan pemeliharaan lingkungan') + '</h6><div class="small text-muted mb-3">Nominal: <b>' + formatRupiah(x.debit || 0) + '</b></div><div class="rt-article-actions">' + proof + upload + '</div></article></div>';
-      });
-      c.innerHTML = h + '</div>';
+      var c=document.getElementById('pemeliharaanContainer');if(!c)return;
+      if(!dbPemeliharaan.length){c.innerHTML='<div class="text-muted small py-3 text-center">Belum ada dokumentasi pemeliharaan pada periode ini.</div>';return;}
+      var canEdit=['Admin','Bendahara','Staff'].indexOf(Auth.getRole())>=0,h='<div class="row g-3 rt-article-grid">';
+      dbPemeliharaan.forEach(function(x){var foto=x.bukti_kegiatan?'<div class="rt-article-media"><img class="rt-article-image" src="'+escapeHTML(getDirectDriveImageUrl(x.bukti_kegiatan))+'" data-full="'+escapeHTML(getDirectDriveImageUrl(x.bukti_kegiatan))+'" alt="Foto kegiatan pemeliharaan"></div>':'';var acts=canEdit?'<button class="btn btn-sm btn-outline-primary" onclick="openDokumentasiKegiatan(\'pemeliharaan\',\''+escapeHTML(x.id_kegiatan||x.id_tiket)+'\')"><i class="fa-solid fa-pen me-1"></i>Edit</button><button class="btn btn-sm btn-outline-danger" onclick="deleteDokumentasiKegiatan(\''+escapeHTML(x.id_kegiatan||x.id_tiket)+'\',\'pemeliharaan\')"><i class="fa-solid fa-trash me-1"></i>Hapus</button>':'';h+='<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">'+foto+'<div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-light text-dark border">Pemeliharaan</span><span class="small text-muted">'+escapeHTML(x.tanggal||'-')+'</span></div><h6 class="fw-bold mb-2">'+escapeHTML(x.keterangan||'-')+'</h6><div class="rt-article-actions">'+acts+'</div></article></div>';});c.innerHTML=h+'</div>';
     };
 
-        // Cetak PDF kegiatan lingkungan: format header dan tabel mengikuti Halaman 2 Laporan Bulanan.
-    function buildClientSignatureBlock_(roles) {
-      var list = roles.map(function(role) {
-        var norm = function(v){return String(v||'').toLowerCase().replace(/\s+/g,' ').trim();};
-        var person = (dbKontakPengurus||[]).find(function(p){var j=norm(p.jabatan);return j===norm(role)||(role==='Wakil RT' && /wakil\s*rt|koordinator/.test(j));});
-        var img = person && person.signature_url ? '<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:145px;max-height:65px;object-fit:contain;margin:4px auto;">' : '<div style="height:70px"></div>';
-        return '<td style="width:'+(100/roles.length)+'%;text-align:center;vertical-align:bottom;padding:10px 8px 0;font-size:11px"><b>'+escapeHTML(role)+'</b>'+img+'<b><u>'+escapeHTML(person?person.nama:'................................')+'</u></b></td>';
-      }).join('');
-      return '<table style="width:100%;border-collapse:collapse;margin-top:28px;page-break-inside:avoid"><tr>'+list+'</tr></table>';
-    }
-    function ensurePengurusForPrint_(cb) {
-      if (dbKontakPengurus && dbKontakPengurus.length) { cb(); return; }
-      fetchKontakPengurus(function(err){ if(err){Swal.fire('Gagal memuat pengurus','Data tanda tangan tidak dapat dimuat.','error');return;} cb(); });
-    }
-
     window.printKegiatanLingkunganPDF = function(jenis, contactsLoaded) {
-      if (!contactsLoaded && (!dbKontakPengurus || !dbKontakPengurus.length)) { ensurePengurusForPrint_(function(){ window.printKegiatanLingkunganPDF(jenis, true); }); return; }
-      var isPembangunan = jenis === 'pembangunan';
-      var data = isPembangunan ? (dbPembangunan || []) : (dbPemeliharaan || []);
-      var prefix = isPembangunan ? 'Pembangunan' : 'Pemeliharaan';
-      var bulanEl = document.getElementById('filter' + prefix + 'Bulan');
-      var tahunEl = document.getElementById('filter' + prefix + 'Tahun');
-      var bulanNum = bulanEl ? bulanEl.value : ('0' + (new Date().getMonth() + 1)).slice(-2);
-      var tahun = tahunEl ? tahunEl.value : String(new Date().getFullYear());
-      var monthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-      var bulanNama = monthNames[Math.max(0, Math.min(11, parseInt(bulanNum, 10) - 1))];
-      var brand = window._brand || {};
-      var logoUrl = getDirectDriveImageUrl(brand.logo_url || '');
-      var logoHtml = logoUrl ? '<img src="' + escapeHTML(logoUrl) + '" referrerpolicy="no-referrer" style="width:70px;height:70px;object-fit:contain;margin-right:15px;">' : '';
-      var headerHtml = '<div style="display:flex;align-items:center;margin-bottom:20px;border-bottom:2px solid #000;padding-bottom:10px;">' + logoHtml + '<div><h2 style="margin:0;font-size:16px;font-weight:bold;">LAPORAN BULANAN KEUANGAN RT/RW</h2><p style="margin:2px 0;font-size:12px;">' + escapeHTML(brand.perumahan || '') + '</p><p style="margin:0;font-size:12px;">' + escapeHTML([brand.rt_name, brand.kelurahan, brand.kecamatan].filter(Boolean).join(' ')) + '</p></div></div>';
-      var title = 'LAPORAN KEGIATAN ' + (isPembangunan ? 'PEMBANGUNAN' : 'PEMELIHARAAN') + ' LINGKUNGAN BULAN ' + bulanNama.toUpperCase() + ' ' + escapeHTML(tahun);
-      var fmtNum = function(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
-      var total = 0;
-      var rowsHtml = '';
-      data.forEach(function(x, i) {
-        var nominal = Number(x.debit) || 0;
-        total += nominal;
-        var fotoUrl = getDirectDriveImageUrl(x.bukti_kegiatan || '');
-        var fotoHtml = fotoUrl ? '<img src="' + escapeHTML(fotoUrl) + '" referrerpolicy="no-referrer" style="max-height:200px;max-width:250px;object-fit:contain;border-radius:4px;">' : '-';
-        rowsHtml += '<tr><td style="border:1px solid #000;padding:6px;text-align:center;">' + (i + 1) + '</td><td style="border:1px solid #000;padding:6px;white-space:nowrap;">' + escapeHTML(x.tanggal || '-') + '</td><td style="border:1px solid #000;padding:6px;">' + escapeHTML(x.keterangan || '-') + '</td><td style="border:1px solid #000;padding:6px;text-align:right;white-space:nowrap;">' + fmtNum(nominal) + '</td><td style="border:1px solid #000;padding:6px;text-align:center;">' + fotoHtml + '</td></tr>';
-      });
-      if (!rowsHtml) rowsHtml = '<tr><td colspan="5" style="border:1px solid #000;padding:12px;text-align:center;">Tidak ada kegiatan pada periode ini.</td></tr>';
-      var tableHtml = '<table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#f8f9fa;font-weight:bold;"><th style="border:1px solid #000;padding:6px;text-align:center;width:30px;">No</th><th style="border:1px solid #000;padding:6px;text-align:left;">Tanggal</th><th style="border:1px solid #000;padding:6px;text-align:left;">Kegiatan / Keterangan</th><th style="border:1px solid #000;padding:6px;text-align:right;">Nominal</th><th style="border:1px solid #000;padding:6px;text-align:center;">Foto Bukti</th></tr></thead><tbody>' + rowsHtml + '<tr style="background:#f8f9fa;font-weight:bold;"><td colspan="3" style="border:1px solid #000;padding:6px;text-align:right;">TOTAL PENGELUARAN ' + (isPembangunan ? 'PEMBANGUNAN' : 'PEMELIHARAAN') + '</td><td style="border:1px solid #000;padding:6px;text-align:right;">' + fmtNum(total) + '</td><td style="border:1px solid #000;padding:6px;"></td></tr></tbody></table>';
-      var fullHtml = '<!doctype html><html><head><meta charset="utf-8"><title>' + title + '</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:Arial,sans-serif;font-size:12px;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{page-break-inside:avoid}img{max-width:100%}</style></head><body><div style="padding:20px;">' + headerHtml + '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:15px;text-decoration:underline;">' + title + '</div>' + tableHtml + buildClientSignatureBlock_(['Wakil RT','Seksi Lingkungan']) + '</div><script>window.onload=function(){setTimeout(function(){window.focus();window.print()},700)}<\/script></body></html>';
-      var printWin = null;
-      try { printWin = window.open('', '_blank'); } catch (e) {}
-      if (!printWin) { Swal.fire('Popup diblokir', 'Izinkan popup untuk mencetak laporan PDF.', 'warning'); return; }
-      printWin.document.open();
-      printWin.document.write(fullHtml);
-      printWin.document.close();
+      var isPembangunan=jenis==='pembangunan',data=isPembangunan?(dbPembangunan||[]):(dbPemeliharaan||[]),prefix=isPembangunan?'Pembangunan':'Pemeliharaan';
+      var b=document.getElementById('filter'+prefix+'Bulan'),t=document.getElementById('filter'+prefix+'Tahun'),bulan=b?b.value:'',tahun=t?t.value:String(new Date().getFullYear()),mn=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+      var title='DOKUMENTASI KEGIATAN '+prefix.toUpperCase()+' LINGKUNGAN '+(mn[Number(bulan)-1]||'')+' '+tahun,rows='';
+      data.forEach(function(x,i){var im=x.bukti_kegiatan?'<img src="'+escapeHTML(getDirectDriveImageUrl(x.bukti_kegiatan))+'" style="max-width:180px;max-height:120px;object-fit:contain">':'-';rows+='<tr><td>'+ (i+1)+'</td><td>'+escapeHTML(x.tanggal||'-')+'</td><td>'+escapeHTML(x.keterangan||'-')+'</td><td>'+im+'</td></tr>';});
+      if(!rows)rows='<tr><td colspan="4">Belum ada dokumentasi pada periode ini.</td></tr>';
+      var html='<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>@page{size:A4 portrait;margin:12mm}body{font:12px Arial;color:#111}table{width:100%;border-collapse:collapse}td,th{border:1px solid #333;padding:7px}tr{break-inside:avoid}</style></head><body><h2>'+escapeHTML((window._brand||{}).perumahan||'RT DIGITAL')+'</h2><p>'+escapeHTML((window._brand||{}).rt_name||'')+' · '+escapeHTML((window._brand||{}).kelurahan||'')+' · '+escapeHTML((window._brand||{}).kecamatan||'')+'</p><hr><h3>'+title+'</h3><table><thead><tr><th>No</th><th>Tanggal</th><th>Keterangan Kegiatan</th><th>Foto</th></tr></thead><tbody>'+rows+'</tbody></table></body></html>';
+      var w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak PDF.','warning');return;}w.document.write(html);w.document.close();
     };
 
     window.fetchPembangunanLingkungan = function(silent) {
@@ -5184,17 +5152,10 @@
     };
 
     window.renderPembangunanTable = function() {
-      var c = document.getElementById('pembangunanContainer'); if (!c) return;
-      if (!dbPembangunan.length) { c.innerHTML = '<div class="text-muted small py-3 text-center">Belum ada kegiatan pembangunan pada periode ini.</div>'; return; }
-      var h = '<div class="row g-3 rt-article-grid">';
-      dbPembangunan.forEach(function(x) {
-        var proof = x.bukti_pembayaran ? '<a href="' + escapeHTML(x.bukti_pembayaran) + '" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-receipt me-1"></i>Bukti transaksi</a>' : '';
-        var fotoUrl = x.bukti_kegiatan ? getDirectDriveImageUrl(x.bukti_kegiatan) : '';
-        var foto = fotoUrl ? '<img class="rt-article-image" src="' + escapeHTML(fotoUrl) + '" data-full="' + escapeHTML(fotoUrl) + '" onclick="openImagePopup(this.getAttribute(\'data-full\'))" alt="Bukti pembangunan">' : '';
-        var upload = !x.bukti_kegiatan && ['Admin','Bendahara','Staff'].indexOf(Auth.getRole()) >= 0 ? '<button type="button" class="btn btn-sm btn-outline-primary" onclick="pickBuktiKegiatan(\'' + escapeHTML(x.id_tiket) + '\')"><i class="fa-solid fa-upload me-1"></i>Upload bukti kegiatan</button>' : '';
-        h += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">' + (foto ? '<div class="rt-article-media">' + foto + '</div>' : '') + '<div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-light text-dark border">' + escapeHTML(x.kategori || 'Pembangunan') + '</span><span class="small text-muted">' + escapeHTML(x.tanggal || '-') + '</span></div><h6 class="fw-bold mb-2">' + escapeHTML(x.keterangan || 'Kegiatan pembangunan lingkungan') + '</h6><div class="small text-muted mb-3">Nominal: <b>' + formatRupiah(x.debit || 0) + '</b></div><div class="rt-article-actions">' + proof + upload + '</div></article></div>';
-      });
-      c.innerHTML = h + '</div>';
+      var c=document.getElementById('pembangunanContainer');if(!c)return;
+      if(!dbPembangunan.length){c.innerHTML='<div class="text-muted small py-3 text-center">Belum ada dokumentasi pembangunan pada periode ini.</div>';return;}
+      var canEdit=['Admin','Bendahara','Staff'].indexOf(Auth.getRole())>=0,h='<div class="row g-3 rt-article-grid">';
+      dbPembangunan.forEach(function(x){var foto=x.bukti_kegiatan?'<div class="rt-article-media"><img class="rt-article-image" src="'+escapeHTML(getDirectDriveImageUrl(x.bukti_kegiatan))+'" data-full="'+escapeHTML(getDirectDriveImageUrl(x.bukti_kegiatan))+'" alt="Foto kegiatan pembangunan"></div>':'';var acts=canEdit?'<button class="btn btn-sm btn-outline-primary" onclick="openDokumentasiKegiatan(\'pembangunan\',\''+escapeHTML(x.id_kegiatan||x.id_tiket)+'\')"><i class="fa-solid fa-pen me-1"></i>Edit</button><button class="btn btn-sm btn-outline-danger" onclick="deleteDokumentasiKegiatan(\''+escapeHTML(x.id_kegiatan||x.id_tiket)+'\',\'pembangunan\')"><i class="fa-solid fa-trash me-1"></i>Hapus</button>':'';h+='<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">'+foto+'<div class="d-flex justify-content-between align-items-center mb-2"><span class="badge bg-light text-dark border">Pembangunan</span><span class="small text-muted">'+escapeHTML(x.tanggal||'-')+'</span></div><h6 class="fw-bold mb-2">'+escapeHTML(x.keterangan||'-')+'</h6><div class="rt-article-actions">'+acts+'</div></article></div>';});c.innerHTML=h+'</div>';
     };
 
         // FIX Pemeliharaan: pilih berkas -> upload -> update kolom BUKTI_KEGIATAN di Kas Keluar (tanpa form lain)
@@ -5425,7 +5386,16 @@
     function renderAgendaPengumumanCombined_(){ var c=document.getElementById('agendaPengumumanGabungan'); if(!c)return; var f=document.getElementById('filterStatusAgendaGabungan')?.value||''; var items=[]; (dbAgenda||[]).forEach(function(a){var st=String(a.status||'AKAN DATANG').toUpperCase(); if(st==='TERJADWAL')st='AKAN DATANG'; if(!f||st===f)items.push({kind:'agenda',date:a.tanggal_jam,title:a.judul_kegiatan,status:st,obj:a});}); (dbPengumuman||[]).forEach(function(p){items.push({kind:'pengumuman',date:p.tanggal,title:p.judul,status:'PENTING',obj:p});}); items.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));}); if(!items.length){c.innerHTML='<div class="text-center text-muted py-4">Belum ada agenda atau pengumuman.</div>';return;} var h='<div class="row g-3 rt-article-grid">'; items.forEach(function(it){var o=it.obj, isA=it.kind==='agenda', body=isA?('Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\n'+(o.kategori||'')):(o.isi_pengumuman||''), short=body.length>170?body.substring(0,170)+'…':body; var acts=''; if(['Warga','Security'].indexOf(Auth.getRole())<0){acts=isA?'<button class="btn btn-sm btn-light border text-primary" onclick="openAgendaModal(\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteAgenda(\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-trash"></i></button><button class="btn btn-sm btn-outline-danger" onclick="printAgendaPengumumanLetter(\'agenda\',\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>':'<button class="btn btn-sm btn-light border text-primary" onclick="openPengumumanModal(\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengumuman(\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-trash"></i></button><button class="btn btn-sm btn-outline-danger" onclick="printAgendaPengumumanLetter(\'pengumuman\',\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>'; } else if(isA){var attended=(dbKehadiranUser||[]).some(function(k){return String(k.id_agenda)===String(o.id_agenda)}); acts=attended?'<span class="badge bg-success-subtle text-success">Siap Hadir</span>':'<button class="btn btn-sm btn-outline-primary" onclick="confirmAgendaAttendance(\''+escapeHTML(o.id_agenda)+'\')">Siap Hadir</button>'; } var photoUrl=String(o.foto_url||'').trim(); var photoHtml=photoUrl?'<div class="rt-article-photo mb-3"><img src="'+escapeHTML(getDirectDriveImageUrl(photoUrl))+'" alt="'+escapeHTML(it.title||'Foto agenda/pengumuman')+'" loading="lazy" style="display:block;width:100%;height:190px;object-fit:cover;border-radius:12px" onerror="this.closest(\'.rt-article-photo\').style.display=\'none\'"></div>':''; h+='<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">'+photoHtml+'<div class="d-flex justify-content-between mb-2"><span class="badge '+(isA?'bg-primary-subtle text-primary':'bg-danger-subtle text-danger')+'">'+(isA?'AGENDA':'PENTING')+'</span><span class="small text-muted">'+safeDate(it.date)+'</span></div><h6 class="fw-bold">'+escapeHTML(it.title||'-')+'</h6><p class="small text-secondary" style="white-space:pre-wrap">'+escapeHTML(short)+'</p><button class="btn btn-link btn-sm p-0" onclick="showAgendaPengumumanDetail(\''+it.kind+'\',\''+escapeHTML(isA?o.id_agenda:o.id_pengumuman)+'\')">Baca selengkapnya <i class="fa-solid fa-arrow-right"></i></button><div class="rt-article-actions mt-3">'+acts+'</div></article></div>';}); c.innerHTML=h+'</div>'; }
     window.showAgendaPengumumanDetail=function(kind,id){var a=kind==='agenda'?(dbAgenda||[]).find(function(x){return String(x.id_agenda)===String(id)}):(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)});if(!a)return;var title=kind==='agenda'?a.judul_kegiatan:a.judul;var body=kind==='agenda'?'Tanggal & Jam: '+(a.tanggal_jam||'-')+'\nLokasi: '+(a.lokasi||'-')+'\nStatus: '+(a.status||'-')+'\nKategori: '+(a.kategori||'-'):(a.isi_pengumuman||'');Swal.fire({title:escapeHTML(title),html:'<div class="text-start" style="white-space:pre-wrap">'+escapeHTML(body)+'</div>',width:650,confirmButtonText:'Tutup'});};
     window.RT_DOCUMENT_SIGNATORY_MATRIX={kartu_iuran:['Ketua RT','Bendahara'],arus_kas_bulanan:['Ketua RT','Admin','Bendahara'],arus_kas_project:['Ketua RT','Admin','Bendahara'],pemeliharaan_lingkungan:['Wakil RT','Seksi Lingkungan'],pembangunan_lingkungan:['Wakil RT','Seksi Lingkungan'],rekap_iuran:['Admin','Bendahara'],pengumuman:['Ketua RT','Sekretaris'],agenda:['Ketua RT','Sekretaris']};
-    window.printAgendaPengumumanLetter=function(kind,id,contactsLoaded){if(!contactsLoaded&&(!dbKontakPengurus||!dbKontakPengurus.length)){fetchKontakPengurus(function(){window.printAgendaPengumumanLetter(kind,id,true);});return;}var o=kind==='agenda'?(dbAgenda||[]).find(function(x){return String(x.id_agenda)===String(id)}):(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)});if(!o)return;var isA=kind==='agenda', title=isA?o.judul_kegiatan:o.judul, body=isA?('Dalam rangka '+(o.judul_kegiatan||'kegiatan lingkungan')+', dengan ini kami mengundang warga untuk hadir pada kegiatan berikut.\n\nHari/Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\nKategori: '+(o.kategori||'-')):(o.isi_pengumuman||'');var no=o.no_surat||'';var lamp=o.lampiran||'-';var roles=window.RT_DOCUMENT_SIGNATORY_MATRIX[kind]||['Ketua RT','Sekretaris'];var signHtml=roles.map(function(role){var person=(dbKontakPengurus||[]).find(function(p){return String(p.jabatan||'').toLowerCase().replace(/\s+/g,' ').trim()===role.toLowerCase();});return '<div class="sign">'+escapeHTML(role)+'<br>'+(person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" style="display:block;max-width:150px;max-height:75px;margin:8px auto;object-fit:contain">':'<br><br><br>')+'<b><u>'+(person?escapeHTML(person.nama):'________________')+'</u></b></div>';}).join('');var w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak surat.','warning');return;}w.document.write('<!doctype html><html><head><title>'+escapeHTML(title)+'</title><style>body{font:12pt Arial;margin:25mm 22mm;line-height:1.6;color:#111}.head{text-align:center;border-bottom:3px double #111;padding-bottom:12px;margin-bottom:25px}.head h2{font-size:16pt;margin:0}.meta{margin:20px 0}.body{white-space:pre-wrap;text-align:justify}.sign{margin:45px 0 0 auto;text-align:center;width:220px}</style></head><body><div class="head"><h2>'+escapeHTML((window._brand||{}).perumahan||'PENGURUS RT')+'</h2><div>'+escapeHTML((window._brand||{}).rt_name||'')+'</div></div><div style="text-align:right">'+escapeHTML((window._brand||{}).kota||'')+', '+new Date().toLocaleDateString('id-ID')+'</div><div class="meta">Nomor: '+escapeHTML(no||'-')+'<br>Perihal: '+escapeHTML(title)+'<br>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+escapeHTML(body)+'</div><div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap">'+signHtml+'</div><script>window.onload=function(){window.print();};<\/script></body></html>');w.document.close();};
+    window.printAgendaPengumumanLetter=function(kind,id,contactsLoaded){
+      if(!contactsLoaded&&(!dbKontakPengurus||!dbKontakPengurus.length)){fetchKontakPengurus(function(){window.printAgendaPengumumanLetter(kind,id,true);});return;}
+      var o=kind==='agenda'?(dbAgenda||[]).find(function(x){return String(x.id_agenda)===String(id)}):(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)});if(!o)return;
+      var isA=kind==='agenda',title=isA?o.judul_kegiatan:o.judul,body=isA?('Dalam rangka '+(o.judul_kegiatan||'kegiatan lingkungan')+', dengan ini kami mengundang warga untuk hadir pada kegiatan berikut.\n\nHari/Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\nKategori: '+(o.kategori||'-')):(o.isi_pengumuman||''),brand=window._brand||{};
+      var address=[brand.rt_name,brand.rw_name,brand.kelurahan,brand.kecamatan,'Kabupaten Bogor'].filter(Boolean).join(' · '),logo=brand.logo_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(brand.logo_url))+'" referrerpolicy="no-referrer" style="width:82px;height:82px;object-fit:contain;margin-right:18px">':'';
+      var roles=window.RT_DOCUMENT_SIGNATORY_MATRIX[kind]||['Ketua RT','Sekretaris'];
+      var signHtml=roles.map(function(role){var person=(dbKontakPengurus||[]).find(function(p){return String(p.jabatan||'').toLowerCase().replace(/\s+/g,' ').trim()===role.toLowerCase();});return '<div class="sign"><div>'+escapeHTML(role)+'</div>'+(person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:150px;max-height:75px;margin:8px auto;object-fit:contain">':'<div style="height:90px"></div>')+'<b><u>'+(person?escapeHTML(person.nama):'________________')+'</u></b></div>';}).join('');
+      var dateText=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak surat.','warning');return;}
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHTML(title)+'</title><style>@page{size:A4 portrait;margin:22mm}body{font:12pt Arial;margin:0;line-height:1.6;color:#111}.head{display:flex;align-items:center;justify-content:center;text-align:center;border-bottom:3px double #111;padding-bottom:12px;margin-bottom:22px}.head h2{font-size:16pt;margin:0}.head .addr{font-size:10pt}.meta{margin:16px 0}.body{white-space:pre-wrap;text-align:justify}.signatures{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;margin-top:48px}.sign{width:42%;text-align:center;margin:0}.date{margin:14px 0 4px}.meta div{margin:2px 0}</style></head><body><div class="head">'+logo+'<div><h2>'+escapeHTML(brand.perumahan||'PENGURUS RT')+'</h2><div>'+escapeHTML([brand.rt_name,brand.rw_name].filter(Boolean).join(' / '))+'</div><div class="addr">'+escapeHTML(address)+'</div></div></div><div class="date">'+escapeHTML(brand.kelurahan||'')+', '+escapeHTML(dateText)+'</div><div class="meta"><div>Nomor: '+escapeHTML(o.no_surat||'-')+'</div><div>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><div>Perihal: '+escapeHTML(title||'-')+'</div></div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+escapeHTML(body)+'</div><div class="signatures">'+signHtml+'</div></body></html>');w.document.close();
+    };
     window.renderAgendaPengumuman = renderAgendaPengumuman;
 
     function renderAgendaTable() {
@@ -5776,19 +5746,37 @@
       });
     };
 
+    // -------------------- Kode shift dinamis --------------------
+    function renderSecurityShiftOptions(){
+      var sel=document.getElementById('sec_jadwal_shift'),body=document.getElementById('securityShiftManagerBody'),chips=document.getElementById('securityShiftOptionsList');
+      if(sel){var old=sel.value;sel.innerHTML=(dbSecurityShiftOptions||[]).map(function(x){return '<option value="'+escapeHTML(x.kode_shift)+'" data-start="'+escapeHTML(x.jam_mulai||'')+'" data-end="'+escapeHTML(x.jam_selesai||'')+'">'+escapeHTML(x.kode_shift)+' · '+escapeHTML(x.keterangan||'')+'</option>';}).join('');if(old)sel.value=old;}
+      if(body)body.innerHTML=(dbSecurityShiftOptions||[]).map(function(x){return '<tr><td><b>'+escapeHTML(x.kode_shift)+'</b></td><td>'+escapeHTML(x.jam_mulai||'-')+' – '+escapeHTML(x.jam_selesai||'-')+'</td><td>'+escapeHTML(x.keterangan||'-')+'</td><td><button class="btn btn-sm btn-outline-primary" onclick="editSecurityShift(\''+escapeHTML(x.kode_shift)+'\')">Edit</button></td></tr>';}).join('');
+      if(chips)chips.innerHTML=(dbSecurityShiftOptions||[]).map(function(x){return '<span class="badge bg-light text-dark border">'+escapeHTML(x.kode_shift)+' · '+escapeHTML(x.jam_mulai||'Libur')+'–'+escapeHTML(x.jam_selesai||'')+'</span>';}).join('');
+    }
+    window.openSecurityShiftManager=function(){renderSecurityShiftOptions();document.getElementById('securityShiftForm').reset();document.getElementById('securityShiftCode').disabled=false;bootstrap.Modal.getOrCreateInstance(document.getElementById('securityShiftManagerModal')).show();};
+    window.editSecurityShift=function(code){var x=(dbSecurityShiftOptions||[]).find(function(v){return v.kode_shift===code;});if(!x)return;document.getElementById('securityShiftCode').value=x.kode_shift;document.getElementById('securityShiftCode').disabled=true;document.getElementById('securityShiftStart').value=x.jam_mulai||'';document.getElementById('securityShiftEnd').value=x.jam_selesai||'';document.getElementById('securityShiftNote').value=x.keterangan||'';};
+    window.updateShiftJam=function(){var s=document.getElementById('sec_jadwal_shift'),o=s&&s.options[s.selectedIndex];if(!o)return;document.getElementById('sec_jadwal_jam_mulai').value=o.dataset.start||'';document.getElementById('sec_jadwal_jam_selesai').value=o.dataset.end||'';};
+    document.addEventListener('submit',function(e){if(e.target&&e.target.id==='securityShiftForm'){e.preventDefault();var payload={kode_shift:document.getElementById('securityShiftCode').value,jam_mulai:document.getElementById('securityShiftStart').value,jam_selesai:document.getElementById('securityShiftEnd').value,keterangan:document.getElementById('securityShiftNote').value};gasRun('saveSecurityShift',Auth.getToken(),payload).then(function(r){if(!r||!r.success)throw new Error(r&&r.message||'Gagal menyimpan shift.');return gasRun('getSecurityShiftOptions',Auth.getToken());}).then(function(r){dbSecurityShiftOptions=r.data||[];renderSecurityShiftOptions();renderSecurityJadwal();Swal.fire('Berhasil','Kode shift disimpan.','success');}).catch(function(err){Swal.fire('Gagal',err.message,'error');});}});
+
+    // -------------------- Dokumentasi kegiatan (sheet khusus) --------------------
+    window.openDokumentasiKegiatan=function(jenis,id){var x=null;if(id){x=(jenis==='pembangunan'?dbPembangunan:dbPemeliharaan).find(function(v){return String(v.id_kegiatan||v.id_tiket)===String(id);});}var f=document.getElementById('dokumentasiKegiatanForm');f.reset();document.getElementById('dokumentasiKegiatanId').value=x?(x.id_kegiatan||x.id_tiket):'';document.getElementById('dokumentasiKegiatanJenis').value=jenis||'pemeliharaan';document.getElementById('dokumentasiKegiatanTanggal').value=x?x.tanggal:new Date().toISOString().slice(0,10);document.getElementById('dokumentasiKegiatanKeterangan').value=x?x.keterangan||'':'';document.getElementById('dokumentasiKegiatanFoto').required=!x;document.getElementById('dokumentasiKegiatanFotoExisting').innerHTML=x&&x.bukti_kegiatan?'<a target="_blank" href="'+escapeHTML(x.bukti_kegiatan)+'">Lihat foto tersimpan (unggah foto baru untuk mengganti)</a>':'';document.getElementById('dokumentasiKegiatanTitle').textContent=x?'Edit Dokumentasi Kegiatan':'Tambah Dokumentasi Kegiatan';bootstrap.Modal.getOrCreateInstance(document.getElementById('dokumentasiKegiatanModal')).show();};
+    document.addEventListener('submit',function(e){if(e.target&&e.target.id==='dokumentasiKegiatanForm'){e.preventDefault();var inp=document.getElementById('dokumentasiKegiatanFoto'),oldId=document.getElementById('dokumentasiKegiatanId').value;showFullPageLoading('Menyimpan dokumentasi kegiatan...');var upload=(inp.files&&inp.files.length)?uploadFileInput(inp,'Kegiatan Lingkungan').then(function(url){return url;}):Promise.resolve('');upload.then(function(url){var old=(document.getElementById('dokumentasiKegiatanFotoExisting').textContent||'');if(!url&&!oldId)throw new Error('Foto dokumentasi wajib diunggah.');var current=(oldId?(document.getElementById('dokumentasiKegiatanFotoExisting').querySelector('a')||{}).href:'')||'';return gasRun('saveDokumentasiKegiatan',Auth.getToken(),{id_kegiatan:oldId,jenis_kegiatan:document.getElementById('dokumentasiKegiatanJenis').value,tanggal:document.getElementById('dokumentasiKegiatanTanggal').value,keterangan:document.getElementById('dokumentasiKegiatanKeterangan').value,foto_url:url||current});}).then(function(r){hideFullPageLoading();if(!r||!r.success)throw new Error(r&&r.message||'Gagal menyimpan dokumentasi.');bootstrap.Modal.getInstance(document.getElementById('dokumentasiKegiatanModal')).hide();if(document.getElementById('dokumentasiKegiatanJenis').value==='pembangunan')fetchPembangunanLingkungan();else fetchPemeliharaanLingkungan();Swal.fire('Berhasil','Dokumentasi kegiatan disimpan.','success');}).catch(function(err){hideFullPageLoading();Swal.fire('Gagal',err.message,'error');});}});
+    window.deleteDokumentasiKegiatan=function(id,jenis){Swal.fire({title:'Hapus dokumentasi ini?',icon:'warning',showCancelButton:true,confirmButtonText:'Hapus'}).then(function(r){if(!r.isConfirmed)return;gasRun('deleteDokumentasiKegiatan',Auth.getToken(),id).then(function(x){if(!x||!x.success)throw new Error(x&&x.message||'Gagal menghapus.');if(jenis==='pembangunan')fetchPembangunanLingkungan();else fetchPemeliharaanLingkungan();}).catch(function(e){Swal.fire('Gagal',e.message,'error');});});};
+
     // ==================== SECURITY ====================
     window.fetchSecurityData = function() {
       var requestedPage = 'security';
       var secRole = Auth.getRole();
       var calls = secRole === 'Security'
-        ? [Promise.resolve({success:true,data:[]}), gasRun('getSecurityJadwal', Auth.getToken(), {}), Promise.resolve({success:true,data:[]})]
-        : [gasRun('getSecurityPetugas', Auth.getToken()), gasRun('getSecurityJadwal', Auth.getToken(), {}), gasRun('getSecurityAbsensi', Auth.getToken(), {})];
+        ? [Promise.resolve({success:true,data:[]}), gasRun('getSecurityJadwal', Auth.getToken(), {}), Promise.resolve({success:true,data:[]}), gasRun('getSecurityShiftOptions',Auth.getToken())]
+        : [gasRun('getSecurityPetugas', Auth.getToken()), gasRun('getSecurityJadwal', Auth.getToken(), {}), gasRun('getSecurityAbsensi', Auth.getToken(), {}), gasRun('getSecurityShiftOptions',Auth.getToken())];
       
       Promise.all(calls).then(function(rs) {
         rs = (rs || []).map(function(r) { return r || { success: true, data: [] }; });
         dbSecurityPetugas = (rs[0] && rs[0].data) || [];
         dbSecurityJadwal = (rs[1] && rs[1].data) || [];
         dbSecurityAbsensi = (rs[2] && rs[2].data) || [];
+        dbSecurityShiftOptions = (rs[3] && rs[3].data) || []; renderSecurityShiftOptions();
         var secNow = new Date(), secMonth = document.getElementById('filterSecurityBulan'), secYear = document.getElementById('filterSecurityTahun');
         if (secMonth && !secMonth.value) secMonth.value = ('0' + (secNow.getMonth()+1)).slice(-2);
         if (secYear) {
@@ -5834,18 +5822,18 @@
       if(!staff.length){tb.innerHTML='<tr><td colspan="'+(days+2)+'" class="text-center text-muted py-4">Belum ada data petugas security.</td></tr>';var emptyMobile=document.getElementById('securityJadwalMobileList'),emptyDesktop=document.getElementById('securityJadwalDesktopWrap');if(window.innerWidth<768&&emptyMobile&&emptyDesktop){emptyDesktop.classList.add('d-none');emptyMobile.classList.remove('d-none');emptyMobile.innerHTML='<div class="text-center text-muted py-4">Belum ada data petugas security.</div>';}return;}
       var by={};filtered.forEach(function(j){var day=Number(String(j.tanggal||'').substring(8,10)),key=String(j.id_security)+'|'+day;by[key]=j;});
       var canEdit=['Admin','Bendahara','Staff'].indexOf(Auth.getRole())!==-1;var mobileList=document.getElementById('securityJadwalMobileList'),desktopWrap=document.getElementById('securityJadwalDesktopWrap');
-      if(window.innerWidth<768&&mobileList&&desktopWrap){desktopWrap.classList.add('d-none');mobileList.classList.remove('d-none');var daily='';for(var dd=1;dd<=days;dd++){var entries=staff.map(function(p){return {p:p,j:by[String(p.id_security)+'|'+dd]};}).filter(function(o){return !!o.j||['Admin','Bendahara','Staff'].indexOf(Auth.getRole())>=0;});if(!entries.length)continue;daily+='<div class="card border-0 shadow-sm mb-2"><div class="card-header bg-light fw-bold">'+dd+' '+monthNames[mi]+' '+tahun+'</div><div class="card-body py-2">';entries.forEach(function(o){var code=o.j?String(o.j.shift_code||'').toUpperCase():'';daily+='<div class="d-flex align-items-center justify-content-between gap-2 border-bottom py-2"><div class="min-w-0"><div class="fw-semibold small">'+escapeHTML(o.p.nama||'-')+'</div><div class="text-muted" style="font-size:11px">'+escapeHTML(o.p.id_security||'')+'</div><div class="small text-muted">'+(code==='S'?'09:00–21:00':code==='M'?'21:00–09:00':code==='O'?'Libur':'-')+'</div></div>'+(canEdit?'<select class="form-select form-select-sm security-shift-select" style="max-width:100px" data-security="'+escapeHTML(o.p.id_security)+'" data-day="'+dd+'" onchange="markSecurityMatrixChanged(this)"><option value="" '+(!code?'selected':'')+'>-</option><option value="S" '+(code==='S'?'selected':'')+'>S</option><option value="M" '+(code==='M'?'selected':'')+'>M</option><option value="O" '+(code==='O'?'selected':'')+'>O</option></select>':'<span class="badge bg-secondary-subtle text-secondary">'+(code||'-')+'</span>')+'</div>';});daily+='</div></div>';}mobileList.innerHTML=daily||'<div class="text-center text-muted py-3">Belum ada jadwal untuk periode ini.</div>';}
+      if(window.innerWidth<768&&mobileList&&desktopWrap){desktopWrap.classList.add('d-none');mobileList.classList.remove('d-none');var daily='';for(var dd=1;dd<=days;dd++){var entries=staff.map(function(p){return {p:p,j:by[String(p.id_security)+'|'+dd]};}).filter(function(o){return !!o.j||['Admin','Bendahara','Staff'].indexOf(Auth.getRole())>=0;});if(!entries.length)continue;daily+='<div class="card border-0 shadow-sm mb-2"><div class="card-header bg-light fw-bold">'+dd+' '+monthNames[mi]+' '+tahun+'</div><div class="card-body py-2">';entries.forEach(function(o){var code=o.j?String(o.j.shift_code||'').toUpperCase():'';daily+='<div class="d-flex align-items-center justify-content-between gap-2 border-bottom py-2"><div class="min-w-0"><div class="fw-semibold small">'+escapeHTML(o.p.nama||'-')+'</div><div class="text-muted" style="font-size:11px">'+escapeHTML(o.p.id_security||'')+'</div><div class="small text-muted">'+(function(){var z=dbSecurityShiftOptions.find(function(v){return v.kode_shift===code;});return z?(z.jam_mulai&&z.jam_selesai?z.jam_mulai+'–'+z.jam_selesai:(z.keterangan||'Libur')):'-';})()+'</div></div>'+(canEdit?'<select class="form-select form-select-sm security-shift-select" style="max-width:100px" data-security="'+escapeHTML(o.p.id_security)+'" data-day="'+dd+'" onchange="markSecurityMatrixChanged(this)"><option value="" '+(!code?'selected':'')+'>-</option>'+dbSecurityShiftOptions.map(function(z){return '<option value="'+escapeHTML(z.kode_shift)+'" '+(code===z.kode_shift?'selected':'')+'>'+escapeHTML(z.kode_shift)+'</option>';}).join('')+'</select>':'<span class="badge bg-secondary-subtle text-secondary">'+(code||'-')+'</span>')+'</div>';});daily+='</div></div>';}mobileList.innerHTML=daily||'<div class="text-center text-muted py-3">Belum ada jadwal untuk periode ini.</div>';}
       else if(mobileList&&desktopWrap){desktopWrap.classList.remove('d-none');mobileList.classList.add('d-none');}
       var html='';
       staff.forEach(function(p){html+='<tr><th class="security-id-col fw-semibold">'+escapeHTML(p.id_security||'-')+'</th><th class="security-name-col fw-semibold">'+escapeHTML(p.nama||'-')+'</th>';
         for(var day=1;day<=days;day++){
           var item=by[String(p.id_security)+'|'+day], code=item?String(item.shift_code||'').toUpperCase():'';
-          if(canEdit){html+='<td><select class="form-select form-select-sm security-shift-select '+(code==='S'?'border-primary text-primary':code==='M'?'border-warning text-dark':code==='O'?'border-secondary text-secondary':'')+'" data-security="'+escapeHTML(p.id_security)+'" data-day="'+day+'" aria-label="'+escapeHTML(p.nama)+' tanggal '+day+'" onchange="markSecurityMatrixChanged(this)"><option value="" '+(!code?'selected':'')+'>-</option><option value="S" '+(code==='S'?'selected':'')+'>S</option><option value="M" '+(code==='M'?'selected':'')+'>M</option><option value="O" '+(code==='O'?'selected':'')+'>O</option></select></td>';}
-          else {var cls=code==='S'?'bg-primary-subtle text-primary':code==='M'?'bg-warning-subtle text-dark':code==='O'?'bg-secondary-subtle text-secondary':'text-muted';html+='<td><span class="badge '+cls+'">'+(code||'-')+'</span><div class="small text-muted">'+(code==='S'?'09–21':code==='M'?'21–09':code==='O'?'Libur':'-')+'</div></td>';}
+          if(canEdit){html+='<td><select class="form-select form-select-sm security-shift-select '+(code?'border-primary text-primary':'')+'" data-security="'+escapeHTML(p.id_security)+'" data-day="'+day+'" aria-label="'+escapeHTML(p.nama)+' tanggal '+day+'" onchange="markSecurityMatrixChanged(this)"><option value="" '+(!code?'selected':'')+'>-</option>'+dbSecurityShiftOptions.map(function(z){return '<option value="'+escapeHTML(z.kode_shift)+'" '+(code===z.kode_shift?'selected':'')+'>'+escapeHTML(z.kode_shift)+'</option>';}).join('')+'</select></td>';}
+          else {var cls=code==='S'?'bg-primary-subtle text-primary':code==='M'?'bg-warning-subtle text-dark':code==='O'?'bg-secondary-subtle text-secondary':'text-muted';html+='<td><span class="badge '+cls+'">'+(code||'-')+'</span><div class="small text-muted">'+(function(){var z=dbSecurityShiftOptions.find(function(v){return v.kode_shift===code;});return z?(z.jam_mulai&&z.jam_selesai?z.jam_mulai+'–'+z.jam_selesai:(z.keterangan||'Libur')):'-';})()+'</div></td>';}
         }
         html+='</tr>';});
       tb.innerHTML=html;
-      var legend=document.getElementById('securityJadwalLegend'); if(legend)legend.innerHTML='<span class="badge bg-primary-subtle text-primary">S</span> Siang 09.00–21.00 &nbsp; <span class="badge bg-warning-subtle text-dark">M</span> Malam 21.00–09.00 &nbsp; <span class="badge bg-secondary-subtle text-secondary">O</span> Off &nbsp; <span class="text-muted">- Kosong / belum dibuat</span>';
+      var legend=document.getElementById('securityJadwalLegend'); if(legend)legend.innerHTML=dbSecurityShiftOptions.map(function(z){return '<span class="badge bg-light text-dark border">'+escapeHTML(z.kode_shift)+'</span> '+escapeHTML(z.keterangan||'')+' '+escapeHTML(z.jam_mulai||'')+(z.jam_mulai&&z.jam_selesai?'–':'')+escapeHTML(z.jam_selesai||'');}).join(' &nbsp; ')+ ' &nbsp; <span class="text-muted">- Kosong / belum dibuat</span>';
       var period=document.getElementById('securityJadwalPeriod'); if(period)period.textContent=monthNames[mi]+' '+tahun;
     }
 
@@ -5959,7 +5947,7 @@
           document.getElementById('sec_jadwal_petugas').value = j.id_security;
           document.getElementById('sec_jadwal_nama').value = j.nama_security || ''; // Set nama dari data lama
           document.getElementById('sec_jadwal_tanggal').value = safeDate(j.tanggal);
-          document.getElementById('sec_jadwal_shift').value = j.shift_code;
+          document.getElementById('sec_jadwal_shift').value = j.shift_code; window.updateShiftJam();
           document.getElementById('sec_jadwal_jam_mulai').value = j.jam_mulai;
           document.getElementById('sec_jadwal_jam_selesai').value = j.jam_selesai;
           document.getElementById('sec_jadwal_keterangan').value = j.keterangan || '';
@@ -5969,6 +5957,7 @@
         document.getElementById('sec_jadwal_isEdit').value = 'false';
         document.getElementById('sec_jadwal_nama').value = ''; // Kosongkan nama saat tambah baru
         document.getElementById('sec_jadwal_tanggal').value = new Date().toISOString().substring(0, 10);
+        window.updateShiftJam();
       }
       new bootstrap.Modal(document.getElementById('securityJadwalModal')).show();
     };
@@ -5982,10 +5971,9 @@
     };
 
     window.updateShiftJam = function() {
-      var sh = document.getElementById('sec_jadwal_shift').value;
-      if (sh === 'S') { document.getElementById('sec_jadwal_jam_mulai').value = '09:00'; document.getElementById('sec_jadwal_jam_selesai').value = '21:00'; }
-      else if (sh === 'M') { document.getElementById('sec_jadwal_jam_mulai').value = '21:00'; document.getElementById('sec_jadwal_jam_selesai').value = '09:00'; }
-      else { document.getElementById('sec_jadwal_jam_mulai').value = ''; document.getElementById('sec_jadwal_jam_selesai').value = ''; }
+      var sel=document.getElementById('sec_jadwal_shift'),opt=sel&&sel.options[sel.selectedIndex];
+      document.getElementById('sec_jadwal_jam_mulai').value=opt?(opt.dataset.start||''):'';
+      document.getElementById('sec_jadwal_jam_selesai').value=opt?(opt.dataset.end||''):'';
     };
 
     window.openSecurityAbsenModal = function(tipe, idJadwal) {
@@ -7390,7 +7378,7 @@
       host.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;background:#fff;';
       host.innerHTML = html;
       document.body.appendChild(host);
-      return html2canvas(host, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false }).then(function(cv) {
+      return html2canvas(host, { scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false }).then(function(cv) {
         document.body.removeChild(host); return cv;
       }).catch(function(e) { try { document.body.removeChild(host); } catch (x) {} throw e; });
     }
@@ -7404,7 +7392,7 @@
         var w = pw - margin * 2, h = cv.height * w / cv.width;
         if (h > ph - margin * 2) { h = ph - margin * 2; w = cv.width * h / cv.height; }
         var x = (pw - w) / 2;
-        pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', x, margin, w, h);
+        pdf.addImage(cv.toDataURL('image/jpeg', 0.86), 'JPEG', x, margin, w, h);
         var pdfBlob = pdf.output('blob');
         var pdfName = kartuFileBase() + '.pdf';
         if (window.RTPdf && typeof window.RTPdf.saveBlob === 'function') {
@@ -7419,7 +7407,7 @@
       showFullPageLoading('Membuat gambar...');
       renderKartuCanvas().then(function(cv) {
         hideFullPageLoading();
-        var dataUrl = cv.toDataURL('image/jpeg', 0.92);
+        var dataUrl = cv.toDataURL('image/jpeg', 0.86);
         var fname = kartuFileBase() + '.jpg';
         Swal.fire({
           title: 'Kartu Iuran',
@@ -8623,7 +8611,7 @@
 
   .rt-menu-search-wrap{margin:-10px 0 18px;} .rt-menu-search{position:relative;} .rt-menu-search>i{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#6b7c93;z-index:2;}.rt-menu-search input{border:1px solid #dce6f3;border-radius:14px;padding:12px 14px 12px 42px;background:#fff;box-shadow:0 4px 14px rgba(15,50,100,.05);}
   .rt-menu-brand-header{background:linear-gradient(135deg,#0754a6 0%,#0d6efd 60%,#28a5dc 100%)!important;border-radius:20px!important;padding:17px!important;}.rt-menu-brand-logo,.rt-menu-brand-fallback{width:48px!important;height:48px!important;flex-basis:48px!important;}.rt-menu-greeting{font-size:1rem!important;}.rt-menu-tagline{font-size:.8rem!important;}
-  .rt-shortcut-btn{min-height:88px!important;border:1px solid #e7edf5!important;border-radius:16px!important;box-shadow:0 3px 12px rgba(20,45,85,.07)!important;background:#fff!important;gap:7px!important;font-size:.74rem!important;}.rt-shortcut-btn i{width:48px!important;height:48px!important;border:0!important;border-radius:16px!important;font-size:1.25rem!important;box-shadow:none!important;background:var(--shortcut-bg,#eff6ff)!important;}.rt-shortcut-btn span{line-height:1.25;min-height:2.4em;display:flex!important;align-items:center;justify-content:center;}
+  .rt-shortcut-btn{min-height:88px!important;border:0!important;border-radius:16px!important;box-shadow:0 3px 12px rgba(20,45,85,.07)!important;background:#fff!important;gap:7px!important;font-size:.74rem!important;}.rt-shortcut-btn i{width:48px!important;height:48px!important;border:0!important;border-radius:16px!important;font-size:1.25rem!important;box-shadow:none!important;background:var(--shortcut-bg,#eff6ff)!important;}.rt-shortcut-btn span{line-height:1.25;min-height:2.4em;display:flex!important;align-items:center;justify-content:center;}
   .rt-role-card .kas-summary-card{min-height:0!important;height:auto!important;padding:13px 15px!important;gap:5px!important;border-radius:17px!important;}.rt-role-card .kas-summary-card .value{font-size:1.35rem!important;}.rt-role-card .kas-summary-card .label{font-size:.68rem!important;letter-spacing:.02em;}.rt-role-card .kas-summary-card .kas-sub{font-size:.76rem!important;margin-top:3px!important;}.rt-role-card .rt-warga-card #rtWargaNominal{font-size:1.15rem!important;}.rt-role-card .rt-warga-card #rtWargaBulan{font-size:.95rem!important;}
   .rt-pull-refresh-hint{position:fixed;top:12px;left:50%;transform:translate(-50%,-8px);z-index:3000;background:#0d6efd;color:#fff;border-radius:999px;padding:8px 16px;font-size:.78rem;font-weight:700;box-shadow:0 6px 18px rgba(13,110,253,.22);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;}.rt-pull-refresh-hint.show{opacity:1;transform:translate(-50%,0);}.rt-announcement-card{cursor:pointer;}.rt-announcement-card:focus-visible{outline:2px solid #0d6efd;outline-offset:3px;}.rt-announcement-card .rt-article-body{white-space:pre-wrap;overflow-wrap:anywhere;}.rt-article-card{cursor:pointer;}.rt-article-card .rt-article-actions,.rt-article-card button,.rt-article-card a{cursor:pointer;}
   @media(max-width:767.98px){.rt-shortcut-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;}.rt-shortcut-btn{min-height:80px!important;padding:9px 3px!important;font-size:.67rem!important;}.rt-shortcut-btn i{width:42px!important;height:42px!important;font-size:1.1rem!important;}.rt-menu-brand-header{padding:14px!important;}}
@@ -8739,11 +8727,9 @@
       var brand=window._brand||window.__RT_BRAND__||{};
       var logoUrl=brand.logo_url||brand.LOGO_URL||brand.menu_logo_url||brand.MENU_LOGO_URL||'';
       try{if(logoUrl&&typeof getDirectDriveImageUrl==='function')logoUrl=getDirectDriveImageUrl(logoUrl);}catch(e){}
-      var logo=logoUrl
-        ? '<img src="'+esc(logoUrl)+'" alt="Logo RT Digital" class="rt-menu-brand-logo" onerror="this.style.display=\'none\'">'
-        : '<span class="rt-menu-brand-fallback"><i class="fa-solid fa-house-chimney"></i></span>';
-      head.innerHTML='<div class="rt-menu-brand-header">'+logo+'<div class="rt-menu-brand-copy"><div class="rt-menu-brand-title">RT Digital Samaji</div><div class="rt-menu-greeting">Halo, '+esc(userName())+'</div><div class="rt-menu-tagline">Semoga hari ini lebih baik!</div></div></div>';
-      var search=byId('menuShortcutSearch');if(!search){var wrap=document.createElement('div');wrap.className='rt-menu-search-wrap';wrap.innerHTML='<label class="visually-hidden" for="menuShortcutSearch">Cari menu</label><div class="rt-menu-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="menuShortcutSearch" class="form-control" placeholder="Cari pintasan atau menu..." autocomplete="off"></div>';head.insertAdjacentElement('afterend',wrap);search=byId('menuShortcutSearch');search.addEventListener('input',function(){var q=this.value.trim().toLocaleLowerCase('id-ID');var g=byId('menuUtamaShortcuts');if(g)g.querySelectorAll('.rt-shortcut-item').forEach(function(x){x.classList.toggle('d-none',q&&!x.textContent.toLocaleLowerCase('id-ID').includes(q));});});}
+      var greetingHour=new Date().getHours(),greetingText=greetingHour>=4&&greetingHour<11?'Selamat pagi':greetingHour>=11&&greetingHour<15?'Selamat siang':greetingHour>=15&&greetingHour<18?'Selamat sore':'Selamat malam';
+      head.innerHTML='<div class="rt-menu-greeting-block"><div class="rt-menu-greeting">Halo, '+esc(userName())+'</div><div class="rt-menu-tagline">'+greetingText+' · Semoga hari ini lebih baik!</div></div>';
+      var search=byId('menuShortcutSearch');if(!search){var wrap=document.createElement('div');wrap.className='rt-menu-search-wrap';wrap.innerHTML='<label class="visually-hidden" for="menuShortcutSearch">Cari menu</label><div class="rt-menu-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="menuShortcutSearch" class="form-control" placeholder="Cari pintasan atau menu..." autocomplete="off"></div>';var roleCard=byId('menuUtamaRoleCard');(roleCard||head).insertAdjacentElement('afterend',wrap);search=byId('menuShortcutSearch');search.addEventListener('input',function(){var q=this.value.trim().toLocaleLowerCase('id-ID');var g=byId('menuUtamaShortcuts');if(g)g.querySelectorAll('.rt-shortcut-item').forEach(function(x){x.classList.toggle('d-none',q&&!x.textContent.toLocaleLowerCase('id-ID').includes(q));});});}else{var roleCard2=byId('menuUtamaRoleCard');if(roleCard2&&search.parentElement)roleCard2.insertAdjacentElement('afterend',search.parentElement);}
     }
     var grid=byId('menuUtamaShortcuts');if(!grid)return;
     grid.classList.add('rt-shortcut-grid');grid.innerHTML='';
@@ -8783,7 +8769,7 @@
     };
     function addShortcut(item,label,iconName,action){
       var pair=colorByIcon[iconName]||['#2563eb','#eff6ff'];
-      var btn=document.createElement('button');btn.type='button';btn.className='rt-shortcut-btn w-100 p-3 h-100';
+      var btn=document.createElement('button');btn.type='button';btn.className='rt-shortcut-btn w-100 p-3 h-100 border-0';
       btn.style.setProperty('--shortcut-color',pair[0]);btn.style.setProperty('--shortcut-bg',pair[1]);btn.style.setProperty('--shortcut-border',pair[0]+'24');
       btn.innerHTML='<i class="fa-solid '+iconName+'" aria-hidden="true"></i><span>'+esc(label)+'</span>';
       btn.addEventListener('click',action);item.appendChild(btn);grid.appendChild(item);
@@ -8856,11 +8842,11 @@
   window.renderMenuUtamaRoleCard=renderRoleCard;
   // Hook navigation so the integrated category state and role-aware cards stay current.
   var oldShow=window.showPage;
-  if(typeof oldShow==='function'&&!oldShow.__rtPatched){window.showPage=function(page,el){var out=oldShow.apply(this,arguments);if(page==='menu-utama'){renderGreetingAndShortcuts();var ht=byId('headerTitle');if(ht)ht.textContent='RT Digital Samaji';}if(page==='ceklist-iuran'){var mode=byId('rekapIuranKategoriMode');setIuranMode(mode?mode.value:'bulanan');}return out;};window.showPage.__rtPatched=true;}
+  if(typeof oldShow==='function'&&!oldShow.__rtPatched){window.showPage=function(page,el){var out=oldShow.apply(this,arguments);if(page==='menu-utama'){renderGreetingAndShortcuts();var ht=byId('headerTitle');if(ht)ht.textContent='RT Digital';}if(page==='ceklist-iuran'){var mode=byId('rekapIuranKategoriMode');setIuranMode(mode?mode.value:'bulanan');}return out;};window.showPage.__rtPatched=true;}
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button[onclick*="downloadVerifiedReceipt"]');if(b){b.style.pointerEvents='auto';b.style.touchAction='manipulation';}} ,true);
   setupIntegratedProject();
   renderGreetingAndShortcuts();
-  if(byId('page-menu-utama')&&!byId('page-menu-utama').classList.contains('d-none')){var initialHeader=byId('headerTitle');if(initialHeader)initialHeader.textContent='RT Digital Samaji';}
+  if(byId('page-menu-utama')&&!byId('page-menu-utama').classList.contains('d-none')){var initialHeader=byId('headerTitle');if(initialHeader)initialHeader.textContent='RT Digital';}
   // Re-render after role permissions have been applied during startup.
   setTimeout(function(){renderGreetingAndShortcuts();},500);
   window.addEventListener('resize',function(){document.body.style.minHeight=window.innerHeight+'px';});
@@ -8903,6 +8889,8 @@
       document.querySelectorAll('.warga-svc-btn').forEach(function(b){b.classList.toggle('d-none',r!=='Warga');});
       var lbl=document.getElementById('lblTambahWargaText');if(lbl)lbl.textContent=r==='Warga'?'Tambah Keluarga':'Tambah Warga';
       var map={btnImportWargaCSV:isManager,btnArsipImportCsv:isAdmin,btnTambahWarga:(isManager||r==='Warga'),btnExportWargaCSV:isManager,btnTambahAset:(isManager&&r!=='Security'),btnPrintAsetPDF:(isManager&&r!=='Security'),btnExportAsetExcel:(isManager&&r!=='Security'),btnBuatAgenda:(isManager&&r!=='Security'),btnBuatPengumuman:isManager,btnCetakDaftarHadir:(isManager&&r!=='Security'),btnPrintUmkmPDF:isManager,btnExportUmkmExcel:isManager,btnCatatPemasukan:isManager,btnCatatPengeluaran:isFinance,btnLaporanBulanan:(isFinance&&(!window.getArusKasSumber||getArusKasSumber()!=='project')),btnIuranBroadcast:isManager,btnAddPetugas:(isAdmin||r==='Staff')};
+      var shiftMgr=document.getElementById('securityShiftManagerCard');if(shiftMgr)shiftMgr.classList.toggle('d-none',!isManager);
+      document.querySelectorAll('#page-kegiatan-lingkungan button[onclick^="openDokumentasiKegiatan"]').forEach(function(b){b.classList.toggle('d-none',!isManager);});
       Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)el.classList.toggle('d-none',!map[id]);});
       document.querySelectorAll('[onclick*="openImportUsersModal"]').forEach(function(el){el.classList.toggle('d-none',!isAdmin);});
       if(r==='Warga'||r==='Security'){
@@ -8926,3 +8914,5 @@
 </script>
   </body>
 </html>
+
+<style>@media(max-width:767.98px){#kegiatanLingkunganTabs,#securityTabs{display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;gap:6px;-webkit-overflow-scrolling:touch}#kegiatanLingkunganTabs .nav-item,#securityTabs .nav-item{flex:0 0 auto}#kegiatanLingkunganTabs .nav-link,#securityTabs .nav-link{white-space:nowrap;font-size:.82rem;padding:.55rem .75rem}}</style>

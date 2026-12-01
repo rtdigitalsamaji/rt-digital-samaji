@@ -84,6 +84,7 @@ function setupDatabase_() {
     'PERMOHONAN_LAYANAN': ['ID_TIKET', 'TANGGAL', 'JENIS_LAYANAN', 'NAMA_PEMOHON', 'TELP', 'NIK_NO_RUMAH', 'DETAIL_PERMINTAAN', 'NO_SURAT', 'STATUS', 'ID_WARGA', 'BUKTI_PENYELESAIAN', 'KETERANGAN', 'ESTIMASI_PENGERJAAN', 'TANGGAL_PENYELESAIAN'],
     'PENGADUAN_SARAN': ['ID_TIKET', 'TANGGAL', 'JENIS_LAYANAN', 'NAMA_PENGADUAN', 'NO_WA', 'LOKASI_KEJADIAN', 'DETAIL_PENGADUAN', 'BUKTI_FOTO', 'STATUS', 'ID_WARGA', 'BUKTI_PENYELESAIAN', 'KETERANGAN', 'ESTIMASI_PENGERJAAN', 'TANGGAL_PENYELESAIAN'],
     'AGENDA': ['ID_AGENDA', 'JUDUL_KEGIATAN', 'KATEGORI', 'TANGGAL_JAM', 'LOKASI', 'STATUS', 'PETUGAS', 'CREATED_AT', 'URL_LAPORAN', 'URL_NOTULEN', 'NO_SURAT', 'LAMPIRAN', 'FOTO_URL', 'BODY'],
+    'DOKUMENTAS_KEGIATAN': ['ID_KEGIATAN', 'TANGGAL', 'JENIS_KEGIATAN', 'KETERANGAN', 'FOTO_URL', 'DICATAT_OLEH', 'CREATED_AT', 'UPDATED_AT'],
     
     // AGENDA_KEHADIRAN — fitur konfirmasi hadir (1 tombol "Siap Hadir")
     'AGENDA_KEHADIRAN': ['ID_KEHADIRAN', 'ID_AGENDA', 'ID_WARGA', 'NAMA', 'STATUS', 'TANGGAL_KONFIRMASI'],
@@ -1114,7 +1115,7 @@ function requireRole_(token, requiredRole) {
 }
 
 // ---------- Cache publik (data halaman depan & Portal Informasi) ----------
-var PUB_CACHE_TTL_ = 90; // detik; cache otomatis dibuang saat ada perubahan data (lihat logAction_ & cashInvalidate_)
+var PUB_CACHE_TTL_ = 180; // detik; cache otomatis dibuang saat ada perubahan data (lihat logAction_ & cashInvalidate_)
 function publicCacheClear_(alsoAuth) {
   var c = CacheService.getScriptCache(), t = String(Date.now());
   try { c.put('pub_ver', t, 21600); } catch (e) {}
@@ -1794,10 +1795,10 @@ function getMonthlyOpeningRows_(kind) {
     var src = cashSheetData_(sh), d = src.values, m = src.map;
     for (var i = 1; i < d.length; i++) {
       if (String(d[i][m.JENIS_TRANSAKSI] || '').toUpperCase() !== 'SALDO AWAL') continue;
-      var dt = d[i][m.TANGGAL];
-      if (!(dt instanceof Date) || isNaN(dt.getTime())) continue;
+      var dt = d[i][m.TANGGAL], dateKey = auditDateKey_(dt);
+      if (!dateKey) continue;
       out.push({
-        id: String(d[i][m.ID_TRX] || ''), tanggal: safeDateFormat_(dt),
+        id: String(d[i][m.ID_TRX] || ''), tanggal: dateKey,
         metode: String(d[i][m.METODE_PEMBAYARAN] || sh.getName().slice(-5)).toUpperCase(),
         saldo: Number(d[i][m.SALDO]) || 0
       });
@@ -1860,7 +1861,8 @@ function cashBookBalanceAt_(kind, opts) {
       if (!String(d[r][m.ID_TRX] || '').trim()) continue;
       var typ = String(d[r][m.JENIS_TRANSAKSI] || '').toUpperCase();
       var dv = d[r][m.TANGGAL];
-      var dn = (dv instanceof Date && !isNaN(dv.getTime())) ? Number(Utilities.formatDate(dv, tz, 'yyyyMMdd')) : null;
+      var dateKey = auditDateKey_(dv);
+      var dn = dateKey ? Number(dateKey.replace(/-/g, '')) : null;
       var ok = true;
       if (opts.beforeDay) ok = dn !== null && (dn < opts.beforeDay || (typ === 'SALDO AWAL' && dn === opts.beforeDay));
       else if (opts.throughDay) ok = dn !== null && dn <= opts.throughDay;
@@ -4095,7 +4097,7 @@ function deletePengaduanLayanan(token, id_tiket) {
 
 // ==================== MODUL PEMELIHARAAN LINGKUNGAN ====================
 
-function getPemeliharaanLingkungan(token, bulan, tahun) {
+function legacy_getPemeliharaanLingkungan(token, bulan, tahun) {
   var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return auth;
   var sh = getAppSheet_('Kas_Keluar');
@@ -4106,7 +4108,7 @@ function getPemeliharaanLingkungan(token, bulan, tahun) {
   var fTahun = tahun ? String(tahun) : String(now.getFullYear());
   for (var i = 1; i < d.length; i++) {
     var id = v2Cell_(d[i], m, 'ID_TRX_KELUAR', '');
-    if (!id) continue;
+    if (!id || id.indexOf('__SHIFT_CONFIG__') === 0) continue;
     var tgl = auditDateKey_(v2Cell_(d[i], m, 'TANGGAL', ''));
     if (!tgl) continue;
     if (tgl.substring(0, 4) !== fTahun) continue;
@@ -4176,7 +4178,7 @@ function uploadBuktiKegiatan(token, id_trx_keluar, urlBukti) {
  *  2) KAS_KELUAR (bulanan) -> HANYA kategori PEMBANGUNAN LINGKUNGAN
  * (bentuk data sama dengan getPemeliharaanLingkungan).
  */
-function getPembangunanLingkungan(token, bulan, tahun) {
+function legacy_getPembangunanLingkungan(token, bulan, tahun) {
   var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return auth;
   try {
@@ -5191,7 +5193,7 @@ function perbaikiTanggalJadwalSecurity() {
   return 'Tanggal jadwal diperbaiki: ' + fixed + ' baris.';
 }
 
-function securityShiftTime_(shiftCode, field, existingValue) {
+function legacy_securityShiftTime_(shiftCode, field, existingValue) {
   var code=String(shiftCode||'').toUpperCase(), value=String(auditTimeText_(existingValue||'')||'');
   if(code==='S') return field==='start'?'09:00':'21:00';
   if(code==='M') return field==='start'?'21:00':'09:00';
@@ -5255,11 +5257,9 @@ function saveSecurityJadwal(token, form) {
     lock.waitLock(10000);
     var m = getColumnMap_(sh);
     var shiftCode = String(form.shift_code || '').toUpperCase();
-    if (!form.id_security || !form.tanggal || ['S','M','O'].indexOf(shiftCode) === -1) {
-      return { success: false, message: 'Petugas, tanggal, dan kode shift S/M/O wajib diisi.' };
-    }
-    var shiftStart = shiftCode === 'S' ? '09:00' : (shiftCode === 'M' ? '21:00' : '');
-    var shiftEnd = shiftCode === 'S' ? '21:00' : (shiftCode === 'M' ? '09:00' : '');
+    var shiftCfg = getSecurityShiftConfig_()[shiftCode];
+    if (!form.id_security || !form.tanggal || !shiftCfg) return { success: false, message: 'Petugas, tanggal, dan kode shift yang terdaftar wajib diisi.' };
+    var shiftStart = shiftCfg.jam_mulai, shiftEnd = shiftCfg.jam_selesai;
     
     var namaPetugas = form.nama || '';
     if (!namaPetugas) {
@@ -5337,7 +5337,7 @@ function saveSecurityJadwalBulanan(token, payload) {
       if (!sid || !shift) return;
       if (!staff[sid]) throw new Error('ID security tidak terdaftar: '+sid);
       if (day<1 || day>days || Math.floor(day)!==day) throw new Error('Tanggal tidak valid untuk '+sid+': '+day);
-      if (['S','M','O'].indexOf(shift)===-1) throw new Error('Kode shift tidak valid: '+shift+' (gunakan S, M, atau O).');
+      if (!getSecurityShiftConfig_()[shift]) throw new Error('Kode shift tidak terdaftar: '+shift+'. Kelola kode shift terlebih dahulu.');
       var key=sid+'|'+day;
       if (desired[key]) throw new Error('Jadwal ganda untuk '+sid+' tanggal '+day+'.');
       var dateKey=year+'-'+('0'+month).slice(-2)+'-'+('0'+day).slice(-2);
@@ -5371,8 +5371,9 @@ function saveSecurityJadwalBulanan(token, payload) {
       v2Set_(row,map,'ID_SECURITY',item.id_security); v2Set_(row,map,'NAMA',item.nama);
       v2Set_(row,map,'TANGGAL',securityDateValue_(item.dateKey));
       v2Set_(row,map,'SHIFT_CODE',item.shift);
-      v2Set_(row,map,'JAM_MULAI',item.shift==='S'?'09:00':(item.shift==='M'?'21:00':''));
-      v2Set_(row,map,'JAM_SELESAI',item.shift==='S'?'21:00':(item.shift==='M'?'09:00':''));
+      var shiftCfg=getSecurityShiftConfig_()[item.shift]||{};
+      v2Set_(row,map,'JAM_MULAI',shiftCfg.jam_mulai||'');
+      v2Set_(row,map,'JAM_SELESAI',shiftCfg.jam_selesai||'');
       v2Set_(row,map,'KETERANGAN','Jadwal bulanan'); append.push(row);
     });
     if(append.length) scheduleSheet.getRange(scheduleSheet.getLastRow()+1,1,append.length,append[0].length).setValues(append);
@@ -5435,13 +5436,11 @@ function securityAbsenSelf(token, tipe, foto) {
       if (sid !== String(auth.id_security)) continue;
       var tgl = auditDateKey_(jd[j][jm['tanggal']]);
       if (tgl !== todayStr) continue;
-      if (String(jd[j][jm['shift_code']] || '').toUpperCase() === 'O') continue;
-      jadwalHariIni.push({
-        id_jadwal: String(jd[j][jm['id_jadwal']]),
-        shift: String(jd[j][jm['shift_code']] || ''),
-        jam_mulai: securityShiftTime_(jd[j][jm['shift_code']], 'start', jd[j][jm['jam_mulai']] || ''),
-        jam_selesai: securityShiftTime_(jd[j][jm['shift_code']], 'end', jd[j][jm['jam_selesai']] || '')
-      });
+      var shiftCode=String(jd[j][jm['shift_code']]||'').toUpperCase();
+      var shiftStart=securityShiftTime_(shiftCode,'start',jd[j][jm['jam_mulai']]||'');
+      var shiftEnd=securityShiftTime_(shiftCode,'end',jd[j][jm['jam_selesai']]||'');
+      if(!shiftStart||!shiftEnd)continue;
+      jadwalHariIni.push({id_jadwal:String(jd[j][jm['id_jadwal']]),shift:shiftCode,jam_mulai:shiftStart,jam_selesai:shiftEnd});
     }
     if (!jadwalHariIni.length) return { success: false, message: 'Anda tidak punya jadwal hari ini.' };
 
@@ -5568,13 +5567,17 @@ function getSecuritySelfStatus(token) {
     var tgl = auditDateKey_(jd[j][jm['tanggal']]);
     if (tgl !== todayStr) continue;
     var idJ = String(jd[j][jm['id_jadwal']]);
+    var shiftCode=String(v2Cell_(jd[j],jm,'SHIFT_CODE','')||'').toUpperCase();
+    var shiftStart=securityShiftTime_(shiftCode,'start',v2Cell_(jd[j],jm,'JAM_MULAI',''));
+    var shiftEnd=securityShiftTime_(shiftCode,'end',v2Cell_(jd[j],jm,'JAM_SELESAI',''));
+    if(!shiftStart||!shiftEnd)continue;
     var absen = absenMap[idJ] || {};
     result.push({
       id_jadwal: idJ,
       tanggal: tgl,
-      shift_code: v2Cell_(jd[j], jm, 'SHIFT_CODE', ''),
-      jam_mulai: securityShiftTime_(v2Cell_(jd[j], jm, 'SHIFT_CODE', ''), 'start', v2Cell_(jd[j], jm, 'JAM_MULAI', '')),
-      jam_selesai: securityShiftTime_(v2Cell_(jd[j], jm, 'SHIFT_CODE', ''), 'end', v2Cell_(jd[j], jm, 'JAM_SELESAI', '')),
+      shift_code: shiftCode,
+      jam_mulai: shiftStart,
+      jam_selesai: shiftEnd,
       nama_petugas: namaPetugas,
       jam_checkin: absen.jam_checkin ? auditTimeText_(absen.jam_checkin) : '',
       jam_checkout: absen.jam_checkout ? auditTimeText_(absen.jam_checkout) : '',
@@ -5603,7 +5606,7 @@ function getSecurityAbsensi(token, filter) {
   var jadwalMap = {};
   if (jsh) {
     var jd = jsh.getDataRange().getValues();
-    for (var j = 1; j < jd.length; j++) jadwalMap[String(jd[j][jm['id_jadwal']])] = jd[j];
+    for (var j = 1; j < jd.length; j++) { var scheduleId = String(v2Cell_(jd[j], jm, 'ID_JADWAL', '') || ''); if (!scheduleId || scheduleId.indexOf('__SHIFT_CONFIG__') === 0) continue; jadwalMap[scheduleId] = jd[j]; }
   }
   var petugasMap = {};
   if (psh) {
@@ -5753,12 +5756,12 @@ function publicKeluarBulanIni_(kind) {
 }
 
 /** Publik: kegiatan Pemeliharaan Lingkungan bulan berjalan dari buku kas bulanan (5 terbaru). */
-function getPublicPemeliharaan() {
+function legacy_getPublicPemeliharaan() {
   try { return publicKeluarBulanIni_('BULANAN'); } catch (e) { return { success: false, data: [], message: e.message }; }
 }
 
 /** Publik: kegiatan Pembangunan Lingkungan bulan berjalan dari buku kas project (5 terbaru). */
-function getPublicPembangunan() {
+function legacy_getPublicPembangunan() {
   try { return publicKeluarBulanIni_('PROJECT'); } catch (e) { return { success: false, data: [], message: e.message }; }
 }
 
@@ -5797,7 +5800,7 @@ function uploadFileToDrive(token, base64Data, fileName, mimeType, type) {
     var session = validateSession_(token);
     if (!session.valid) return { success: false, message: 'Autentikasi gagal.' };
   }
-  var allowedTypes = ['Pemasukan', 'Pengeluaran', 'Aset', 'Pengaduan', 'Logo', 'Agenda', 'UMKM', 'UMKM_Foto'];
+  var allowedTypes = ['Pemasukan', 'Pengeluaran', 'Aset', 'Pengaduan', 'Logo', 'Agenda', 'UMKM', 'UMKM_Foto', 'Tanda Tangan Pengurus', 'Kegiatan Lingkungan'];
   if (allowedTypes.indexOf(type) === -1) return { success: false, message: 'Tipe folder tidak valid: ' + String(type || '-') };
 
   var safeName = String(fileName || '').replace(/[\\/\r\n\0]/g, '_').replace(/[^A-Za-z0-9._ -]/g, '_').substring(0, 100);
@@ -5822,7 +5825,7 @@ function uploadFileToDrive(token, base64Data, fileName, mimeType, type) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var rootFolder = DriveApp.getRootFolder();
     var appFolder = getOrCreateFolder_(rootFolder, ss.getName());
-    var targetFolderName = (type === 'UMKM_Foto' || type === 'UMKM') ? 'UMKM' : type;
+    var targetFolderName = (type === 'UMKM_Foto' || type === 'UMKM') ? 'UMKM' : (type === 'Tanda Tangan Pengurus' ? 'Tanda Tangan Pengurus' : type);
     var subFolder = getOrCreateFolder_(appFolder, targetFolderName);
     var file = subFolder.createFile(blob);
     // Tautan publik dipertahankan karena URL lampiran dipakai pada halaman layanan.
@@ -6081,7 +6084,7 @@ function getPublicFinancialAndAssetData() {
 }
 
 /** SATU panggilan untuk seluruh data halaman depan (kecuali Security On Duty yang bergantung jam). */
-function getPublicIndexData() {
+function legacy_getPublicIndexData() {
   var out = { success: true };
   var parts = {
     financial: function() { return getPublicFinancialAndAssetData(); },
@@ -6470,7 +6473,7 @@ function buildArusKasPdfParts_(filterData, compact) {
   // Grid 3 kolom yang SAMA dengan baris card, sehingga blok kanan tepat di atas card Kas Keluar.
   var summaryHtml = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;font-size:' + (compact ? '12' : '13') + 'px;font-weight:bold;">' +
     '<div style="grid-column:span 2;line-height:1.6;">PERIODE : ' + periodeText + '<br>TANGGAL CETAK : ' + tanggalCetakText + '<br>SALDO AWAL : Rp ' + fmtNum(saldoAwal) + '</div>' +
-    '<div style="line-height:1.6;">KAS MASUK : Rp ' + fmtNum(totalKredit) + '<br>KAS KELUAR : Rp ' + fmtNum(totalDebit) + '<br>SALDO AKHIR : Rp ' + fmtNum(saldoAkhir) + '</div>' +
+    '<div style="line-height:1.6;">Kas Masuk : Rp ' + fmtNum(totalKredit) + '<br>Kas Keluar : Rp ' + fmtNum(totalDebit) + '<br>Saldo Akhir : Rp ' + fmtNum(saldoAkhir) + '</div>' +
   '</div>';
 
   var cardsHtml = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;">' +
@@ -6501,7 +6504,7 @@ function buildArusKasPdfParts_(filterData, compact) {
   });
 
   // Baris total penutup hanya menampilkan saldo akhir aktual.
-  tableHtml += '<tr style="background:#eef4ff;-webkit-print-color-adjust:exact;font-weight:bold;"><td colspan="6" style="border:1px solid #000;padding:' + tPd + ';text-align:right;">SALDO AKHIR</td><td style="border:1px solid #000;padding:' + tPd + ';"></td><td style="border:1px solid #000;padding:' + tPd + ';">Bank + Tunai</td><td class="rt-pdf-number" style="border:1px solid #000;padding:' + tPd + ';text-align:right;white-space:nowrap;">' + fmtNum(saldoAkhir) + '</td><td style="border:1px solid #000;padding:' + tPd + ';"></td></tr>';
+  tableHtml += '<tr style="background:#eef4ff;-webkit-print-color-adjust:exact;font-weight:bold;"><td colspan="6" style="border:1px solid #000;padding:' + tPd + ';text-align:right;">Saldo Akhir</td><td style="border:1px solid #000;padding:' + tPd + ';"></td><td style="border:1px solid #000;padding:' + tPd + ';">Bank + Tunai</td><td class="rt-pdf-number" style="border:1px solid #000;padding:' + tPd + ';text-align:right;white-space:nowrap;">' + fmtNum(saldoAkhir) + '</td><td style="border:1px solid #000;padding:' + tPd + ';"></td></tr>';
   tableHtml += '</tbody></table>';
 
   return { headerHtml: headerHtml, summaryHtml: summaryHtml, cardsHtml: cardsHtml, tableHtml: tableHtml };
@@ -6655,7 +6658,7 @@ function importSecurityJadwalMatrixCSV(token, csvData) {
         var col=headers.indexOf(String(d)); if(col<0) continue;
         var shift=String(rows[r][col]||'').trim().toUpperCase();
         if(!shift) continue;
-        if(['S','M','O'].indexOf(shift)<0) return {success:false,message:'Kode shift tidak valid pada '+sid+' tanggal '+d+': '+shift+'. Gunakan S, M, O atau kosong.'};
+        if(!getSecurityShiftConfig_()[shift]) return {success:false,message:'Kode shift tidak terdaftar pada '+sid+' tanggal '+d+': '+shift+'. Kelola kode shift terlebih dahulu.'};
         jadwal.push({id_security:sid,tanggal:d,shift_code:shift});
       }
     }
@@ -8555,4 +8558,170 @@ function arusKasGetData(token, sumber) {
   } catch (e) {
     return { success: false, message: 'Gagal membaca data Arus Kas: ' + (e && e.message ? e.message : String(e)) };
   }
+}
+
+
+// ============================================================================
+// FINAL FIXING RELEASE: konfigurasi shift dinamis, dokumentasi kegiatan,
+// dan notifikasi pergantian shift.
+// ============================================================================
+function securityShiftConfigRowId_(code) { return '__SHIFT_CONFIG__' + String(code || '').toUpperCase(); }
+function isSecurityShiftConfigRow_(row, map) {
+  var id = String(v2Cell_(row, map, 'ID_JADWAL', '') || '');
+  return id.indexOf('__SHIFT_CONFIG__') === 0;
+}
+/** Konfigurasi shift disimpan di SECURITY_JADWAL; tidak membuat sheet baru. */
+function getSecurityShiftConfig_() {
+  var cache = CacheService.getScriptCache(), cached = cache.get('security_shift_cfg_v2');
+  if (cached) { try { return JSON.parse(cached); } catch (e) {} }
+  var sh = getAppSheet_('SecurityJadwal'), out = {}, metadata = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  var d = sh.getDataRange().getValues(), m = getColumnMap_(sh);
+  for (var i = 1; i < d.length; i++) {
+    var code = String(v2Cell_(d[i], m, 'SHIFT_CODE', v2Cell_(d[i], m, 'SHIFT', '')) || '').trim().toUpperCase();
+    if (!code) continue;
+    var item = { kode_shift: code,
+      jam_mulai: auditTimeText_(v2Cell_(d[i], m, 'JAM_MULAI', '') || ''),
+      jam_selesai: auditTimeText_(v2Cell_(d[i], m, 'JAM_SELESAI', '') || ''),
+      keterangan: code === 'O' ? 'Libur' : (code === 'S' ? 'Shift Siang' : (code === 'M' ? 'Shift Malam' : 'Shift ' + code)) };
+    if (isSecurityShiftConfigRow_(d[i], m)) {
+      item.keterangan = String(v2Cell_(d[i], m, 'KETERANGAN', '') || item.keterangan);
+      metadata[code] = item;
+    } else out[code] = item;
+  }
+  Object.keys(metadata).forEach(function (code) { out[code] = metadata[code]; });
+  try { cache.put('security_shift_cfg_v2', JSON.stringify(out), 300); } catch (e) {}
+  return out;
+}
+function getSecurityShiftOptions(token) {
+  var auth = requireRole_(token, 'Warga'); if (!auth.authorized) return auth;
+  var cfg = getSecurityShiftConfig_();
+  return { success: true, data: Object.keys(cfg).sort().map(function (k) { return cfg[k]; }) };
+}
+function saveSecurityShift(token, form) {
+  var auth = requireRole_(token, 'Staff'); if (!auth.authorized) return auth;
+  form = form || {};
+  var code = String(form.kode_shift || '').trim().toUpperCase();
+  var start = String(form.jam_mulai || '').trim(), end = String(form.jam_selesai || '').trim();
+  if (!/^[A-Z0-9_-]{1,6}$/.test(code)) return { success: false, message: 'Kode shift wajib 1–6 karakter (huruf/angka).' };
+  function validTime(v) { return !v || /^([01]\d|2[0-3]):[0-5]\d$/.test(v); }
+  if (!validTime(start) || !validTime(end)) return { success: false, message: 'Format jam harus HH:MM.' };
+  if (code !== 'O' && (!start || !end)) return { success: false, message: 'Jam mulai dan selesai wajib diisi untuk shift aktif.' };
+  var sh = getAppSheet_('SecurityJadwal');
+  if (!sh) return { success: false, message: 'Sheet SECURITY_JADWAL tidak ditemukan.' };
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    var m = getColumnMap_(sh), d = sh.getDataRange().getValues(), configRow = 0, updated = 0;
+    // Perubahan jam berlaku global ke semua jadwal lama untuk kode shift yang sama.
+    for (var i = 1; i < d.length; i++) {
+      var existingCode = String(v2Cell_(d[i], m, 'SHIFT_CODE', v2Cell_(d[i], m, 'SHIFT', '')) || '').trim().toUpperCase();
+      if (existingCode !== code) continue;
+      if (isSecurityShiftConfigRow_(d[i], m)) { configRow = i + 1; continue; }
+      if (m['jam_mulai'] !== undefined) sh.getRange(i + 1, m['jam_mulai'] + 1).setValue(start);
+      if (m['jam_selesai'] !== undefined) sh.getRange(i + 1, m['jam_selesai'] + 1).setValue(end);
+      updated++;
+    }
+    var note = String(form.keterangan || '').trim().substring(0, 80);
+    if (!note) note = code === 'O' ? 'Libur' : (code === 'S' ? 'Shift Siang' : (code === 'M' ? 'Shift Malam' : 'Shift ' + code));
+    if (configRow) {
+      if (m['jam_mulai'] !== undefined) sh.getRange(configRow, m['jam_mulai'] + 1).setValue(start);
+      if (m['jam_selesai'] !== undefined) sh.getRange(configRow, m['jam_selesai'] + 1).setValue(end);
+      if (m['keterangan'] !== undefined) sh.getRange(configRow, m['keterangan'] + 1).setValue(note);
+    } else {
+      // Baris metadata di SECURITY_JADWAL: tanpa petugas/tanggal, bukan penugasan.
+      var row = new Array(sh.getLastColumn()).fill('');
+      if (m['id_jadwal'] !== undefined) row[m['id_jadwal']] = securityShiftConfigRowId_(code);
+      if (m['shift_code'] !== undefined) row[m['shift_code']] = code;
+      if (m['jam_mulai'] !== undefined) row[m['jam_mulai']] = start;
+      if (m['jam_selesai'] !== undefined) row[m['jam_selesai']] = end;
+      if (m['keterangan'] !== undefined) row[m['keterangan']] = note;
+      sh.appendRow(row);
+    }
+    try { CacheService.getScriptCache().remove('security_shift_cfg_v1'); CacheService.getScriptCache().remove('security_shift_cfg_v2'); } catch (e) {}
+    logAction_(auth.username, 'SAVE_SECURITY_SHIFT', 'Mengatur shift ' + code + ' ' + start + '-' + end + '; jadwal diperbarui ' + updated);
+    return { success: true, updated: updated, message: 'Shift ' + code + ' disimpan. ' + updated + ' jadwal lama ikut diperbarui.' };
+  } catch (e) { return { success: false, message: e.message || String(e) }; }
+  finally { try { lock.releaseLock(); } catch (e2) {} }
+}
+function securityShiftTime_(shiftCode, field, existingValue) {
+  var cfg = getSecurityShiftConfig_()[String(shiftCode || '').toUpperCase()];
+  if (cfg) return field === 'start' ? cfg.jam_mulai : cfg.jam_selesai;
+  return String(auditTimeText_(existingValue || '') || '');
+}
+
+function ensureDokumentasiKegiatanSheet_(){
+  var ss=SpreadsheetApp.getActiveSpreadsheet(),sh=ss.getSheetByName('DOKUMENTAS_KEGIATAN');
+  var headers=['ID_KEGIATAN','TANGGAL','JENIS_KEGIATAN','KETERANGAN','FOTO_URL','DICATAT_OLEH','CREATED_AT','UPDATED_AT'];
+  if(!sh){sh=ss.insertSheet('DOKUMENTAS_KEGIATAN');sh.getRange(1,1,1,headers.length).setValues([headers]);sh.setFrozenRows(1);}
+  else auditEnsureHeaders_(sh,headers);
+  return sh;
+}
+function dokumentasiKegiatanRows_(jenis,bulan,tahun,limit){
+  var sh=ensureDokumentasiKegiatanSheet_(),d=sh.getDataRange().getValues(),m=getColumnMap_(sh),out=[];
+  var now=new Date(),fb=bulan?String(bulan):('0'+(now.getMonth()+1)).slice(-2),fy=tahun?String(tahun):String(now.getFullYear());
+  for(var i=1;i<d.length;i++){
+    var id=String(v2Cell_(d[i],m,'ID_KEGIATAN','')||'');if(!id)continue;
+    var tgl=auditDateKey_(v2Cell_(d[i],m,'TANGGAL',''));if(!tgl)continue;
+    var typ=String(v2Cell_(d[i],m,'JENIS_KEGIATAN','')||'').toLowerCase();
+    if(jenis&&typ!==String(jenis).toLowerCase())continue;
+    if(fy&&tgl.slice(0,4)!==fy)continue;if(fb&&tgl.slice(5,7)!==fb)continue;
+    var foto=String(v2Cell_(d[i],m,'FOTO_URL','')||'');
+    out.push({id_tiket:id,id_kegiatan:id,tanggal:tgl,kategori:typ==='pemeliharaan'?'Pemeliharaan Lingkungan':'Pembangunan Lingkungan',jenis_kegiatan:typ,keterangan:String(v2Cell_(d[i],m,'KETERANGAN','')||''),bukti_kegiatan:foto,foto_url:foto,dicatat_oleh:String(v2Cell_(d[i],m,'DICATAT_OLEH','')||''),debit:0});
+  }
+  out.sort(function(a,b){return String(b.tanggal).localeCompare(String(a.tanggal));});
+  if(limit&&out.length>limit)out=out.slice(0,limit);
+  return {success:true,data:out,bulan:fb,tahun:fy};
+}
+function getDokumentasiKegiatan(token,jenis,bulan,tahun){var auth=requireRole_(token,'Warga');if(!auth.authorized)return auth;return dokumentasiKegiatanRows_(jenis,bulan,tahun);}
+function saveDokumentasiKegiatan(token,form){
+  var auth=requireRole_(token,'Staff');if(!auth.authorized)return auth;form=form||{};
+  var jenis=String(form.jenis_kegiatan||'').toLowerCase(),tgl=String(form.tanggal||'').trim(),ket=sanitizeInput_(form.keterangan||'',1000),foto=String(form.foto_url||'').trim(),id=String(form.id_kegiatan||'').trim();
+  if(['pemeliharaan','pembangunan'].indexOf(jenis)<0)return {success:false,message:'Jenis kegiatan tidak valid.'};
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(tgl))return {success:false,message:'Tanggal kegiatan wajib diisi.'};
+  if(!ket)return {success:false,message:'Keterangan kegiatan wajib diisi.'};
+  if(!/^https?:\/\//i.test(foto))return {success:false,message:'Foto dokumentasi wajib diunggah.'};
+  var sh=ensureDokumentasiKegiatanSheet_(),m=getColumnMap_(sh),d=sh.getDataRange().getValues(),rowNum=0;
+  if(id){for(var i=1;i<d.length;i++)if(String(v2Cell_(d[i],m,'ID_KEGIATAN',''))===id){rowNum=i+1;break;}if(!rowNum)return {success:false,message:'Dokumentasi tidak ditemukan.'};}
+  var values={ID_KEGIATAN:id||'KGT-'+Utilities.getUuid().slice(0,10).toUpperCase(),TANGGAL:securityDateValue_(tgl),JENIS_KEGIATAN:jenis,KETERANGAN:ket,FOTO_URL:foto,DICATAT_OLEH:auth.username,UPDATED_AT:new Date()};
+  if(!rowNum)values.CREATED_AT=new Date();
+  var width=sh.getLastColumn(),row=rowNum?sh.getRange(rowNum,1,1,width).getValues()[0]:new Array(width).fill('');
+  Object.keys(values).forEach(function(k){var ix=m[String(k).toLowerCase()];if(ix!==undefined)row[ix]=values[k];});
+  if(rowNum)sh.getRange(rowNum,1,1,width).setValues([row]);else sh.appendRow(row);
+  publicCacheClear_();logAction_(auth.username,id?'UPDATE_DOKUMENTASI_KEGIATAN':'CREATE_DOKUMENTASI_KEGIATAN',values.ID_KEGIATAN);
+  return {success:true,id_kegiatan:values.ID_KEGIATAN};
+}
+function deleteDokumentasiKegiatan(token,id){var auth=requireRole_(token,'Staff');if(!auth.authorized)return auth;var sh=ensureDokumentasiKegiatanSheet_(),m=getColumnMap_(sh),d=sh.getDataRange().getValues();for(var i=1;i<d.length;i++)if(String(v2Cell_(d[i],m,'ID_KEGIATAN',''))===String(id)){sh.deleteRow(i+1);publicCacheClear_();logAction_(auth.username,'DELETE_DOKUMENTASI_KEGIATAN',String(id));return {success:true};}return {success:false,message:'Dokumentasi tidak ditemukan.'};}
+function getPemeliharaanLingkungan(token,bulan,tahun){var auth=requireRole_(token,'Warga');if(!auth.authorized)return auth;return dokumentasiKegiatanRows_('pemeliharaan',bulan,tahun);}
+function getPembangunanLingkungan(token,bulan,tahun){var auth=requireRole_(token,'Warga');if(!auth.authorized)return auth;return dokumentasiKegiatanRows_('pembangunan',bulan,tahun);}
+function getPublicPemeliharaan(){try{return publicCached_('dokumentasi_pemeliharaan',PUB_CACHE_TTL_,function(){return dokumentasiKegiatanRows_('pemeliharaan',null,null,5);});}catch(e){return {success:false,data:[],message:e.message};}}
+function getPublicPembangunan(){try{return publicCached_('dokumentasi_pembangunan',PUB_CACHE_TTL_,function(){return dokumentasiKegiatanRows_('pembangunan',null,null,5);});}catch(e){return {success:false,data:[],message:e.message};}}
+function getPublicIndexData(){var out={success:true};var parts={financial:function(){return getPublicFinancialAndAssetData();},agenda:function(){return publicCached_('agenda',PUB_CACHE_TTL_,getPublicAgendaPengumuman);},umkm:function(){return publicCached_('umkm',PUB_CACHE_TTL_,getPublicUMKM);},pemeliharaan:function(){return getPublicPemeliharaan();},pembangunan:function(){return getPublicPembangunan();}};Object.keys(parts).forEach(function(k){try{out[k]=parts[k]();}catch(e){out[k]={success:false,data:[],message:e.message||String(e)};}});return out;}
+
+function kirimNotifikasiPergantianSecurity(){
+  var now=new Date(),hh=Utilities.formatDate(now,Session.getScriptTimeZone(),'HH');
+  if(hh!=='09'&&hh!=='21')return {success:false,message:'Fungsi ini hanya dijalankan sekitar pukul 09.00 atau 21.00.'};
+  var onDuty=getPublicSecurityOnDuty(),today=Utilities.formatDate(now,Session.getScriptTimeZone(),'yyyy-MM-dd');
+  var active=(onDuty&&onDuty.jadwal||[]).filter(function(x){return String(x.tanggal||'')===today;});
+  if(!active.length){
+    var expected=hh==='09'?'09:00':'21:00',jsh=getAppSheet_('SecurityJadwal'),psh=getAppSheet_('SecurityPetugas');
+    if(jsh&&psh){var jd=jsh.getDataRange().getValues(),jm=getColumnMap_(jsh),pd=psh.getDataRange().getValues(),pm=getColumnMap_(psh),staff={};for(var p=1;p<pd.length;p++){var sid=String(v2Cell_(pd[p],pm,'ID_SECURITY','')||'');if(sid&&String(v2Cell_(pd[p],pm,'STATUS','Aktif')).toUpperCase()==='AKTIF')staff[sid]=String(v2Cell_(pd[p],pm,'NAMA','')||'');}for(var j=1;j<jd.length;j++){var dt=auditDateKey_(v2Cell_(jd[j],jm,'TANGGAL','')),sid2=String(v2Cell_(jd[j],jm,'ID_SECURITY','')||''),sc=String(v2Cell_(jd[j],jm,'SHIFT_CODE','')||'').toUpperCase(),st=securityShiftTime_(sc,'start',v2Cell_(jd[j],jm,'JAM_MULAI','')),en=securityShiftTime_(sc,'end',v2Cell_(jd[j],jm,'JAM_SELESAI',''));if(dt===today&&st===expected&&staff[sid2])active.push({nama_security:staff[sid2],jam_mulai:st,jam_selesai:en,tanggal:dt});}}
+  }
+  var detail=active.length?active.map(function(x){return 'Bapak '+x.nama_security+', '+x.jam_mulai+' s.d. '+x.jam_selesai;}).join('; '):'petugas security sesuai jadwal';
+  var msg='Security yang bertugas hari ini: '+detail+'. Semoga semua aman terkendali.';
+  var ush=getAppSheet_('Users');if(!ush||ush.getLastRow()<2)return {success:true,sent:0,message:'Tidak ada pengguna.'};
+  var ud=ush.getDataRange().getValues(),um=getColumnMap_(ush),sent=0,seen={};
+  for(var u=1;u<ud.length;u++){
+    var username=String(v2Cell_(ud[u],um,'USERNAME','')||'').trim().toLowerCase();if(!username||seen[username])continue;seen[username]=true;
+    var status=String(v2Cell_(ud[u],um,'STATUS','Aktif')||'Aktif').toUpperCase();if(['NONAKTIF','DISABLED','INACTIVE'].indexOf(status)>=0)continue;
+    var nama=String(v2Cell_(ud[u],um,'NAMA_LENGKAP',v2Cell_(ud[u],um,'FULLNAME',v2Cell_(ud[u],um,'NAMA',username)))||username);
+    notifCreate_({targetUsername:username,judul:'Pergantian Security',pesan:'Halo '+nama+', '+msg,linkPage:'dashboard'});sent++;
+  }
+  return {success:true,sent:sent,pesan:msg};
+}
+function setupNotifikasiShiftSecurity(){
+  var triggers=ScriptApp.getProjectTriggers();triggers.forEach(function(t){if(t.getHandlerFunction()==='kirimNotifikasiPergantianSecurity')ScriptApp.deleteTrigger(t);});
+  ScriptApp.newTrigger('kirimNotifikasiPergantianSecurity').timeBased().everyDays(1).atHour(9).nearMinute(0).create();
+  ScriptApp.newTrigger('kirimNotifikasiPergantianSecurity').timeBased().everyDays(1).atHour(21).nearMinute(0).create();
+  return 'Trigger notifikasi security dibuat untuk setiap hari pukul 09.00 dan 21.00 (zona waktu project Apps Script).';
 }

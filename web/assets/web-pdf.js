@@ -52,7 +52,7 @@
   // skrip bawaan dokumen (mis. window.print() otomatis) tidak boleh jalan di iframe tersembunyi
   function stripScripts(html) { return String(html || '').replace(/<script[\s\S]*?<\/script\s*>/gi, ''); }
 
-  var VERSION = 'v4';
+  var VERSION = 'v5-light';
   function isWebView() { return /;\s*wv\)/i.test(navigator.userAgent || ''); }
   // penanda diagnosis kecil di dialog: mode apa yang terdeteksi
   function diag() {
@@ -161,7 +161,7 @@
         var ctx = part.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, part.height);
         ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
         if (!first) pdf.addPage();
-        pdf.addImage(part.toDataURL('image/jpeg', 0.9), 'JPEG', margin, margin, cw, Math.min(ch, h / pxPerMm));
+        pdf.addImage(part.toDataURL('image/jpeg', 0.82), 'JPEG', margin, margin, cw, Math.min(ch, h / pxPerMm));
         first = false; y = end;
       }
       return first;
@@ -197,7 +197,7 @@
           group.forEach(function (node) { d.body.appendChild(node); });
           var h = Math.max(d.body.scrollHeight, d.body.offsetHeight, d.body.getBoundingClientRect().height, 1);
           iframe.style.height = (h + 40) + 'px';
-          return g.html2canvas(d.body, { scale: h > 9000 ? 1 : 2, useCORS: true, backgroundColor: '#ffffff', width: pageWpx, windowWidth: pageWpx, logging: false })
+          return g.html2canvas(d.body, { scale: h > 7000 ? 1 : 1.25, useCORS: true, backgroundColor: '#ffffff', width: pageWpx, windowWidth: pageWpx, logging: false })
             .then(function (canvas) { firstPage = appendCanvasPages(pdf, canvas, firstPage); });
         });
       });

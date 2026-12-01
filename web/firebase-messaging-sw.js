@@ -11,3 +11,9 @@ firebase.initializeApp({
   appId: '1:1000818330693:web:d47eec966d0c33c90ee72c'
 });
 firebase.messaging();
+
+// Fetch handler minimal: network pass-through untuk memenuhi lifecycle PWA; tidak mengubah cache/API.
+self.addEventListener('fetch', function(event) {
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+  event.respondWith(fetch(event.request));
+});
