@@ -15,7 +15,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0d6efd">
+  <meta name="theme-color" content="#087f73">
   <title>Sistem Informasi & Keuangan RT Digital</title>
   
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -24,7 +24,7 @@
   
   <style>
     :root {
-      --primary-color: #0d6efd;
+      --primary-color: #087f73;
       --secondary-color: #6c757d;
       --success-color: #198754;
       --bg-light: #f4f6f9;
@@ -41,7 +41,7 @@
     .mbb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; background: #fff; border-top: 1px solid #e9ecef; display: none; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 16px rgba(15,23,42,0.06); }
     .mbb-item { flex: 1; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 12px; color: #64748b; font-size: 0.68rem; font-weight: 600; cursor: pointer; }
     .mbb-item i { font-size: 1.15rem; }
-    .mbb-item.active { color: #0d6efd; background: #eef3ff; }
+    .mbb-item.active { color: #087f73; background: #eef3ff; }
     #publicHome, #sectionDemografi, #sectionKegiatan, #sectionKeuangan, #sectionUMKM { scroll-margin-top: 72px; }
     @media (max-width: 991.98px) {
       .navbar-toggler { display: none; }
@@ -56,7 +56,7 @@
       border-bottom: 1px solid #e9ecef;
     }
     .navbar-custom .navbar-brand {
-      color: #0d6efd;
+      color: #087f73;
       font-weight: 700;
     }
     .navbar-custom .nav-link {
@@ -64,12 +64,12 @@
       font-weight: 500;
     }
     .navbar-custom .nav-link:hover, .navbar-custom .nav-link.active {
-      color: #0d6efd;
+      color: #087f73;
     }
 
     /* Hero Banner */
     .hero-banner {
-      background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+      background: linear-gradient(135deg, #087f73 0%, #0a58ca 100%);
       color: white;
       padding: 3rem 1.5rem;
       border-radius: 1.5rem;
@@ -143,7 +143,7 @@
     }
   
     .public-announcement-preview{cursor:pointer;transition:background .15s ease,transform .15s ease;}
-    .public-announcement-preview:focus-visible{outline:2px solid #0d6efd;outline-offset:2px;}
+    .public-announcement-preview:focus-visible{outline:2px solid #087f73;outline-offset:2px;}
     .public-announcement-preview:hover{background:#eef4ff!important;}
 
 </style>
@@ -204,7 +204,7 @@
 </head>
 <body>
   <style>@keyframes rtSplashFadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}#rtInstallSplash button{transition:transform .18s ease,box-shadow .18s ease}#rtInstallSplash button:active{transform:scale(.98)}</style>
-  <div id="rtInstallSplash" role="dialog" aria-modal="true" aria-labelledby="rtInstallSplashTitle" style="display:flex;position:fixed;inset:0;animation:rtSplashFadeIn .45s ease both;z-index:99999;background:linear-gradient(145deg,#063b79,#0d6efd 62%,#38a5df);color:#fff;align-items:center;justify-content:center;padding:24px;text-align:center;">
+  <div id="rtInstallSplash" role="dialog" aria-modal="true" aria-labelledby="rtInstallSplashTitle" style="display:flex;position:fixed;inset:0;animation:rtSplashFadeIn .45s ease both;z-index:99999;background:linear-gradient(145deg,#063b79,#087f73 62%,#38a5df);color:#fff;align-items:center;justify-content:center;padding:24px;text-align:center;">
     <div style="width:min(100%,430px);margin:auto;">
       <img src="assets/icons/icon-192.png" alt="RT Digital" style="width:92px;height:92px;border-radius:24px;background:#fff;padding:10px;object-fit:contain;box-shadow:0 12px 35px rgba(0,0,0,.2);">
       <div class="small fw-bold mt-4" style="letter-spacing:.16em;opacity:.82;">PORTAL WARGA</div>
@@ -739,7 +739,7 @@
     }
 
     function promptPublicLoginForResource() {
-      Swal.fire({icon:'info',title:'Login Diperlukan',text:'Silakan login terlebih dahulu untuk melihat lampiran atau bukti kegiatan.',showCancelButton:true,confirmButtonText:'Login Sekarang',cancelButtonText:'Nanti',confirmButtonColor:'#0d6efd'}).then(function(r){if(r.isConfirmed)scrollOrFocusLogin();});
+      Swal.fire({icon:'info',title:'Login Diperlukan',text:'Silakan login terlebih dahulu untuk melihat lampiran atau bukti kegiatan.',showCancelButton:true,confirmButtonText:'Login Sekarang',cancelButtonText:'Nanti',confirmButtonColor:'#087f73'}).then(function(r){if(r.isConfirmed)scrollOrFocusLogin();});
     }
     function isPublicLoggedIn() { return publicHasLogin(); }
     window.requirePublicLoginForAttachment = function() { Swal.fire('Login diperlukan','Silakan login terlebih dahulu untuk melihat bukti transaksi.','info').then(function(){ scrollOrFocusLogin(); }); };
@@ -895,7 +895,7 @@
         Swal.fire({
           icon: 'warning', title: 'Akses Terbatas',
           text: 'Silakan login terlebih dahulu menggunakan akun petugas/warga untuk membuka Dashboard Anda.',
-          confirmButtonText: 'Login Sekarang', confirmButtonColor: '#0d6efd'
+          confirmButtonText: 'Login Sekarang', confirmButtonColor: '#087f73'
         }).then(() => { scrollOrFocusLogin(); });
       }
     }
@@ -1277,7 +1277,7 @@
         title: 'Login Diperlukan',
         text: 'Silakan login terlebih dahulu untuk melihat seluruh data.',
         confirmButtonText: 'Login Sekarang',
-        confirmButtonColor: '#0d6efd',
+        confirmButtonColor: '#087f73',
         showCancelButton: true,
         cancelButtonText: 'Nanti'
       }).then(function(r) {
@@ -1330,7 +1330,7 @@
         Swal.fire({
           icon: 'info', title: 'Login Diperlukan',
           text: 'Silakan login terlebih dahulu (sebagai Warga/Pengurus) untuk mengonfirmasi kehadiran agenda.',
-          confirmButtonText: 'Login Sekarang', confirmButtonColor: '#0d6efd'
+          confirmButtonText: 'Login Sekarang', confirmButtonColor: '#087f73'
         }).then(function(r) { if (r.isConfirmed) scrollOrFocusLogin(); });
         return;
       }
@@ -1374,7 +1374,7 @@
         showCancelButton: true,
         confirmButtonText: 'Login Sekarang',
         cancelButtonText: 'Batal',
-        confirmButtonColor: '#0d6efd'
+        confirmButtonColor: '#087f73'
       }).then(function(r) {
         if (r.isConfirmed) scrollOrFocusLogin();
       });
