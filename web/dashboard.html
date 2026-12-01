@@ -2,19 +2,9 @@
   <!DOCTYPE html>
   <html lang="id">
   <head>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
-<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-<script src="config.js"></script>
-<script src="assets/gas-bridge.js?v=3bb9e314"></script>
-<script src="assets/native-core.js?v=8b0bbf83"></script>
-<script src="assets/web-pdf.js?v=2cfca6b9"></script>
-<script src="assets/native-shim.js?v=a688be27"></script>
-<script src="assets/pwa.js?v=3a13298d"></script>
-<script src="assets/pwa.js?v=26a92789"></script>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0d6efd">
     <title>Sistem Informasi & Keuangan RT Digital</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -383,9 +373,6 @@
           <h5 class="fw-bold mb-0 text-dark" id="headerTitle">Dashboard</h5>
         </div>
         <div class="d-flex align-items-center gap-2">
-          <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 shadow-sm px-2 px-md-3 py-1" onclick="refreshCurrentPage()" title="Segarkan Data">
-            <i class="fa-solid fa-arrows-rotate"></i><span class="d-none d-md-inline fw-semibold">Segarkan</span>
-          </button>
           <div id="notifBellContainer">
             <button class="notif-bell-btn" id="notifBellBtn" onclick="toggleNotifPanel()" title="Notifikasi">
               <i class="fa-solid fa-bell fs-5"></i>
@@ -766,7 +753,7 @@
             <div class="card-body">
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div><h6 class="fw-bold mb-1">Pembayaran Menunggu Verifikasi</h6><p class="text-muted small mb-0">Periksa bukti pembayaran sebelum menyetujui.</p></div>
-                <button class="btn btn-outline-primary btn-sm" onclick="loadPendingPayments()"><i class="fa-solid fa-rotate me-1"></i>Muat Ulang</button>
+                
               </div>
               <div id="pendingPaymentsContainer"><div class="text-center text-muted py-4">Memuat data...</div></div>
             </div>
@@ -1873,7 +1860,7 @@
               <select class="form-select" id="sec_jadwal_petugas" required onchange="syncSecurityNama()"></select> <!-- TAMBAHKAN onchange -->
             </div>
             <div class="mb-3"><label for="sec_jadwal_tanggal" class="form-label small fw-semibold">Tanggal</label><input type="date" class="form-control" id="sec_jadwal_tanggal" required></div>
-            <div class="mb-3"><label for="sec_jadwal_shift" class="form-label small fw-semibold">Kode Shift</label><select class="form-select" id="sec_jadwal_shift" required onchange="updateShiftJam()"><option value="S">S (09.00 - 21.00)</option><option value="M">M (21.00 - 09.00)</option><option value="O">O (Off / Libur)</option></select></div>
+            <div class="mb-3"><label for="sec_jadwal_shift" class="form-label small fw-semibold">Kode Shift</label><select class="form-select" id="sec_jadwal_shift" required onchange="updateShiftJam()"><option value="S">S</option><option value="M">M</option><option value="O">O</option></select></div>
             <div class="row g-3 mb-3">
               <div class="col-6"><label for="sec_jadwal_jam_mulai" class="form-label small fw-semibold">Jam Mulai</label><input type="text" class="form-control" id="sec_jadwal_jam_mulai" placeholder="09:00"></div>
               <div class="col-6"><label for="sec_jadwal_jam_selesai" class="form-label small fw-semibold">Jam Selesai</label><input type="text" class="form-control" id="sec_jadwal_jam_selesai" placeholder="21:00"></div>
@@ -2164,14 +2151,14 @@
         <form id="myAccountForm">
           <div class="modal-body">
             <div class="mb-3"><label class="form-label small fw-semibold">Username (terkunci)</label><input class="form-control bg-light" id="account_username" disabled></div>
-            <div class="mb-3"><label class="form-label small fw-semibold">Nama</label><input class="form-control bg-light" id="account_fullname" disabled></div>
+            <div class="mb-3"><label class="form-label small fw-semibold">Nama</label><input class="form-control" id="account_fullname" maxlength="100" required></div>
             <div class="mb-3"><label class="form-label small fw-semibold">Role</label><input class="form-control bg-light" id="account_role" disabled></div>
             <div class="mb-3"><label class="form-label small fw-semibold">Email</label><input type="email" class="form-control" id="account_email"></div>
             <div class="mb-3"><label class="form-label small fw-semibold">No. HP / WhatsApp</label><input class="form-control" id="account_no_hp"></div>
             <div class="mb-3"><label class="form-label small fw-semibold">Password Lama (wajib diisi jika ganti password)</label><input type="password" class="form-control" id="account_old_password" autocomplete="current-password"></div>
             <div class="mb-3"><label class="form-label small fw-semibold">Password Baru (kosongkan jika tidak diganti)</label><input type="password" class="form-control" id="account_password" minlength="6" autocomplete="new-password"></div>
             <div class="mb-3"><label class="form-label small fw-semibold">Konfirmasi Password Baru</label><input type="password" class="form-control" id="account_password_confirm" minlength="6" autocomplete="new-password"></div>
-            <p class="text-muted small mb-0">Username dan role tidak dapat diubah dari menu ini.</p>
+            <p class="text-muted small mb-0">Username dan role tidak dapat diubah. Untuk akun Warga, perubahan nama juga memperbarui Data Warga.</p>
           </div>
           <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan Perubahan</button></div>
         </form>
@@ -2226,6 +2213,268 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script id="rtDigitalPdfRenderer">
+/*!
+ * web-pdf.js - Cetak PDF tanpa pop-up: HTML laporan -> file PDF yang langsung terunduh.
+ *
+ * Semua menu cetak di aplikasi memakai pola  window.open('', '_blank') + document.write(html).
+ * File ini mengganti pola itu dengan pembuatan PDF di halaman sendiri (html2canvas + jsPDF):
+ *   - Web  : file PDF langsung diunduh (pdf.save). Pop-up tidak pernah dibuka.
+ *   - APK  : PDF disimpan ke Download/RT Digital lewat RTNative.deliver (native-core.js), lalu muncul
+ *            pilihan [Simpan Sebagai...] [Bagikan] [Buka]. Tidak ada pop-up/jendela browser.
+ *
+ * Pustaka html2canvas & jsPDF dimuat otomatis bila belum ada di halaman (mis. index.html).
+ * Dialog cetak Android hanya dipakai bila RT_CONFIG.NATIVE_PDF_MODE = 'print' (opsional),
+ * atau sebagai pilihan cadangan bila pembuatan PDF gagal.
+ */
+(function (g) {
+  'use strict';
+  var origOpen = g.open ? g.open.bind(g) : null;
+  var lastHtml = '', lastAt = 0;
+
+  var LIBS = {
+    html2canvas: 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+    jspdf: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
+  };
+
+  function isNative() { try { return !!(g.Capacitor && g.Capacitor.isNativePlatform && g.Capacitor.isNativePlatform()); } catch (e) { return false; } }
+  function libsReady() { return !!(g.html2canvas && g.jspdf && g.jspdf.jsPDF); }
+
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = src; s.async = true;
+      s.onload = function () { res(); };
+      s.onerror = function () { rej(new Error('Gagal memuat pustaka PDF. Periksa koneksi internet lalu coba lagi.')); };
+      document.head.appendChild(s);
+    });
+  }
+  function ensureLibs() {
+    if (libsReady()) return Promise.resolve();
+    var jobs = [];
+    if (!g.html2canvas) jobs.push(loadScript(LIBS.html2canvas));
+    if (!(g.jspdf && g.jspdf.jsPDF)) jobs.push(loadScript(LIBS.jspdf));
+    return Promise.all(jobs).then(function () {
+      if (!libsReady()) throw new Error('Pustaka PDF belum termuat. Periksa koneksi internet lalu coba lagi.');
+    });
+  }
+
+  function titleOf(html) { var m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html || ''); return (m && m[1].replace(/<[^>]+>/g, '').trim()) || 'Dokumen'; }
+  function fileName(html) {
+    var t = titleOf(html).replace(/[^\w\-\s.]+/g, '').trim().replace(/\s+/g, '_') || 'Dokumen';
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return t + '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.pdf';
+  }
+  // skrip bawaan dokumen (mis. window.print() otomatis) tidak boleh jalan di iframe tersembunyi
+  function stripScripts(html) { return String(html || '').replace(/<script[\s\S]*?<\/script\s*>/gi, ''); }
+
+  var VERSION = 'v4';
+  function isWebView() { return /;\s*wv\)/i.test(navigator.userAgent || ''); }
+  // penanda diagnosis kecil di dialog: mode apa yang terdeteksi
+  function diag() {
+    var m = isNative() ? 'APK' : (isWebView() ? 'WebView tanpa native' : 'Web');
+    return 'PDF ' + VERSION + ' · ' + m + (isNative() ? (g.RTNative ? ' · ' + String(g.RTNative.diag()).replace(/^RT-Native · /, '') : ' · native-core.js TIDAK termuat') : '');
+  }
+  function busy(msg) { if (g.Swal && Swal.fire) Swal.fire({ title: msg, footer: diag(), allowOutsideClick: false, showConfirmButton: false, didOpen: function () { Swal.showLoading(); } }); }
+  // tunggu jembatan native (native-core.js) siap (maks 3 dtk) agar tidak jatuh ke unduhan biasa di APK
+  function waitNative() {
+    return new Promise(function (res) {
+      var n = 0;
+      (function chk() { if (!isNative() || g.RTNative || ++n > 30) res(); else setTimeout(chk, 100); })();
+    });
+  }
+  function closeBusy() { try { if (g.Swal && Swal.isVisible && Swal.isVisible()) Swal.close(); } catch (e) {} }
+  function toastOk(msg) { if (g.Swal && Swal.fire) Swal.fire({ toast: true, position: 'top', icon: 'success', title: msg, showConfirmButton: false, timer: 3000 }); }
+  function fail(msg, html) {
+    if (!g.Swal) { alert('Gagal membuat PDF: ' + msg); return; }
+    var canPrint = isNative() && !!g.RTNative;
+    Swal.fire({ icon: 'error', title: 'Gagal membuat PDF', text: msg, footer: diag(), showDenyButton: canPrint,
+      confirmButtonText: 'Tutup', denyButtonText: 'Pakai dialog cetak Android' })
+      .then(function (r) {
+        if (r.isDenied && canPrint) {
+          g.RTNative.call('printHtml', { html: html, name: titleOf(html) }).catch(function (e) { Swal.fire('Gagal mencetak', g.RTNative.errMsg(e), 'error'); });
+        }
+      });
+  }
+
+  function waitReady(d) {
+    return new Promise(function (res) {
+      var t0 = Date.now();
+      (function chk() {
+        var pending = [].slice.call(d.images || []).some(function (i) { return !i.complete; });
+        if ((!pending && d.readyState !== 'loading') || Date.now() - t0 > 8000) setTimeout(res, 150); else setTimeout(chk, 100);
+      })();
+    });
+  }
+
+  function render(rawHtml) {
+    var now = Date.now();
+    if (rawHtml === lastHtml && now - lastAt < 3000) return Promise.resolve();
+    lastHtml = rawHtml; lastAt = now;
+
+    var html = stripScripts(rawHtml);
+    // Semua dokumen distandarkan ke A4 portrait. CSS landscape dari template lama
+    // tidak boleh mengubah orientasi hasil unduhan.
+    var pageWpx = 794, pageWmm = 210, pageHmm = 297, margin = 10;
+    var iframe = null;
+    var cleanup = function () { try { if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe); } catch (e) {} };
+    busy('Menyiapkan PDF...');
+
+    function explicitBreak(el, prop) {
+      if (!el || el.nodeType !== 1) return false;
+      var inline = (el.getAttribute('style') || '').toLowerCase();
+      var isAfter = String(prop || '').toLowerCase().indexOf('after') >= 0;
+      var legacyBreak = isAfter ? /page-break-after\s*:\s*(always|left|right)/ : /page-break-before\s*:\s*(always|left|right)/;
+      var modernBreak = isAfter ? /break-after\s*:\s*(page|always)/ : /break-before\s*:\s*(page|always)/;
+      if (legacyBreak.test(inline) || modernBreak.test(inline)) return true;
+      try {
+        var cs = el.ownerDocument.defaultView.getComputedStyle(el);
+        var v = String(cs[prop] || '').toLowerCase();
+        return v === 'page' || v === 'always' || v === 'left' || v === 'right';
+      } catch (e) { return false; }
+    }
+    function makeGroups(body) {
+      var nodes = [].slice.call(body.childNodes).filter(function (n) {
+        return n.nodeType === 1 || (n.nodeType === 3 && String(n.nodeValue || '').trim());
+      });
+      var groups = [], current = [];
+      nodes.forEach(function (node) {
+        if (current.length && (explicitBreak(node, 'breakBefore') || explicitBreak(node, 'pageBreakBefore'))) {
+          groups.push(current); current = [];
+        }
+        current.push(node);
+        if (explicitBreak(node, 'breakAfter') || explicitBreak(node, 'pageBreakAfter')) {
+          groups.push(current); current = [];
+        }
+      });
+      if (current.length) groups.push(current);
+      return groups.length ? groups : [nodes];
+    }
+    function appendCanvasPages(pdf, canvas, firstPage) {
+      if (!canvas || !canvas.width || !canvas.height) return firstPage;
+      var cw = pageWmm - margin * 2, ch = pageHmm - margin * 2;
+      var pxPerMm = canvas.width / cw, sliceMax = Math.max(1, Math.floor(ch * pxPerMm));
+      var safe = [];
+      // Titik potong dipilih di bawah baris tabel / blok teks, bukan di tengah elemen.
+      var candidates = [].slice.call(iframe.contentDocument.querySelectorAll('tr,h1,h2,h3,h4,p,li,hr')).filter(function(el){ return !(el.tagName === 'TR' && el.closest && el.closest('thead')); });
+      candidates.forEach(function (el) {
+        var b = el.getBoundingClientRect().bottom;
+        if (b > 0) safe.push(Math.round(b * (canvas.width / pageWpx)));
+      });
+      safe.sort(function (a, b) { return a - b; });
+      var y = 0, first = firstPage;
+      while (y < canvas.height - 2) {
+        var end = Math.min(y + sliceMax, canvas.height);
+        if (end < canvas.height) {
+          var best = -1;
+          for (var i = 0; i < safe.length; i++) {
+            if (safe[i] <= end && safe[i] > y + sliceMax * 0.15) best = safe[i];
+          }
+          if (best > 0) end = best;
+        }
+        var h = Math.max(1, end - y);
+        var part = document.createElement('canvas'); part.width = canvas.width; part.height = h;
+        var ctx = part.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, part.height);
+        ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+        if (!first) pdf.addPage();
+        pdf.addImage(part.toDataURL('image/jpeg', 0.9), 'JPEG', margin, margin, cw, Math.min(ch, h / pxPerMm));
+        first = false; y = end;
+      }
+      return first;
+    }
+
+    return waitNative().then(function () {
+      if (isNative() && !g.RTNative) throw new Error('Modul native-core.js belum termuat. Pastikan file assets/native-core.js ikut ter-deploy, lalu buka ulang aplikasi.');
+      if (!isNative() && isWebView()) throw new Error('Fungsi native APK tidak terdeteksi (Capacitor tidak aktif di halaman ini).');
+    }).then(ensureLibs).then(function () {
+      iframe = document.createElement('iframe');
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.style.cssText = 'position:fixed;left:-20000px;top:0;border:0;width:' + pageWpx + 'px;height:1px;';
+      document.body.appendChild(iframe);
+      var d = iframe.contentDocument; d.open();
+      d.write('<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:10mm}html,body{width:794px;margin:0;padding:0;background:#fff;overflow:visible}*,*:before,*:after{box-sizing:border-box}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%}</style></head><body></body></html>');
+      d.close();
+      var parser = new DOMParser();
+      var parsed = parser.parseFromString(html, 'text/html');
+      [].slice.call(parsed.head.querySelectorAll('style,link[rel="stylesheet"]')).forEach(function (n) { d.head.appendChild(d.importNode(n, true)); });
+      var parsedBody = parsed.body;
+      d.body.style.cssText = parsedBody.getAttribute('style') || 'font-family:Arial,sans-serif;margin:0;padding:0;width:794px;background:#fff;';
+      [].slice.call(parsedBody.childNodes).forEach(function (n) { d.body.appendChild(d.importNode(n, true)); });
+      return waitReady(d).then(function () { return d; });
+    }).then(function (d) {
+      var groups = makeGroups(d.body);
+      var pdf = new g.jspdf.jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+      var firstPage = true, chain = Promise.resolve();
+      groups.forEach(function (group) {
+        chain = chain.then(function () {
+          // Setiap section yang meminta page-break-before dirender terpisah,
+          // sehingga header halaman 2/3 tidak pernah mengalir ke halaman ringkasan.
+          d.body.innerHTML = '';
+          group.forEach(function (node) { d.body.appendChild(node); });
+          var h = Math.max(d.body.scrollHeight, d.body.offsetHeight, d.body.getBoundingClientRect().height, 1);
+          iframe.style.height = (h + 40) + 'px';
+          return g.html2canvas(d.body, { scale: h > 9000 ? 1 : 2, useCORS: true, backgroundColor: '#ffffff', width: pageWpx, windowWidth: pageWpx, logging: false })
+            .then(function (canvas) { firstPage = appendCanvasPages(pdf, canvas, firstPage); });
+        });
+      });
+      return chain.then(function () {
+        var name = fileName(html);
+        cleanup();
+        if (isNative() && g.RTNative) {
+          closeBusy();
+          return g.RTNative.deliver(pdf.output('blob'), name, 'application/pdf');
+        }
+        pdf.save(name);
+        closeBusy(); toastOk('PDF berhasil diunduh');
+      });
+    }).catch(function (err) {
+      cleanup(); closeBusy();
+      fail((err && err.message) || String(err), rawHtml);
+    });
+  }
+
+  function saveBlob(blob, name) {
+    return waitNative().then(function () {
+      if (isNative()) {
+        if (!g.RTNative) throw new Error('Modul native-core.js belum termuat. Buka ulang aplikasi lalu coba lagi.');
+        return g.RTNative.deliver(blob, name || 'dokumen-rt.pdf', (blob && blob.type) || 'application/pdf');
+      }
+      var url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = name || 'dokumen-rt.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+      toastOk('PDF berhasil diunduh');
+    });
+  }
+
+  function makeFakeWindow() {
+    var buf = [], timer = null, noop = function () {};
+    function schedule() { clearTimeout(timer); timer = setTimeout(function () { var h = buf.join(''); if (h) render(h); }, 300); }
+    var doc = {
+      open: function () { buf.length = 0; return doc; },
+      write: function () { for (var i = 0; i < arguments.length; i++) buf.push(String(arguments[i])); },
+      writeln: function () { doc.write.apply(null, arguments); buf.push('\n'); },
+      close: function () { schedule(); },
+      title: '', body: { appendChild: noop, innerHTML: '' }, head: { appendChild: noop },
+      createElement: function (t) { return document.createElement(t); }
+    };
+    var win = { document: doc, closed: false, focus: noop, blur: noop, onload: null, addEventListener: noop, removeEventListener: noop,
+      close: function () { win.closed = true; }, print: function () { schedule(); }, location: { href: '' }, setTimeout: g.setTimeout.bind(g) };
+    return win;
+  }
+
+  // available() selalu true: pustaka dimuat otomatis saat dibutuhkan
+  g.RTPdf = { render: render, saveBlob: saveBlob, makeFakeWindow: makeFakeWindow, available: function () { return true; }, libsReady: libsReady };
+
+  // window.open('') / ('about:blank') = pola cetak aplikasi -> SELALU jadi pembuatan PDF (web maupun APK),
+  // tidak pernah diteruskan ke browser. Alamat lain diteruskan seperti biasa.
+  g.open = function (url, target, feat) {
+    var u = (url == null) ? '' : String(url);
+    if (!u || u === 'about:blank') return makeFakeWindow();
+    return origOpen ? origOpen(url, target, feat) : null;
+  };
+})(window);
+  </script>
   <script>
   (function() {
     'use strict';
@@ -2283,7 +2532,7 @@
 
     // Inject branding dari template backend (anti-glitch logo & nama header)
     try {
-      var __injectedBrand = (window.__RT_BRAND__ || {});
+      var __injectedBrand = <?!= JSON.stringify(BrandSettings || {}).replace(/</g, '\\u003c') ?>;
       if (__injectedBrand && typeof __injectedBrand === 'object') {
         _brand = {
           logo_url: __injectedBrand.logo_url || '',
@@ -2858,8 +3107,8 @@
       try { sessionStorage.removeItem('rt_in_dashboard'); } catch (e0) {}
       // Pakai URL dari injeksi template (sinkron, tidak async)
       var target = '';
-      try { target = 'index.html'; } catch (err) {}
-      if (!target || !target) {
+      try { target = '<?= getScriptUrl() ?>'; } catch (err) {}
+      if (!target || target.indexOf('script.google.com') === -1) {
         // Fallback: strip ?page=dashboard dari URL sekarang
         try {
           var u = new URL(window.location.href);
@@ -3020,7 +3269,7 @@
 
         var headerTitle = document.getElementById('headerTitle');
         if (headerTitle) {
-          var titleMap = { 'menu-utama': 'Menu Utama', 'dashboard': 'Portal Informasi', 'warga': 'Data Warga', 'arus-kas': 'Arus Kas', 'ceklist-iuran': 'Rekap Iuran', 'aset': 'Aset & Inventaris', 'layanan-warga': 'Layanan Warga', 'kegiatan-lingkungan': 'Kegiatan Lingkungan', 'agenda-pengumuman': 'Agenda & Pengumuman', 'umkm': 'Daftar UMKM', 'security': 'Security On Duty', 'users': 'Data User & Audit', 'verifikasi-pembayaran': 'Verifikasi Pembayaran', 'rekap-project': 'Rekap Iuran Project/Sosial', 'settings': 'Pengaturan Data' };
+          var titleMap = { 'menu-utama': 'RT Digital Samaji', 'dashboard': 'Portal Informasi', 'warga': 'Data Warga', 'arus-kas': 'Arus Kas', 'ceklist-iuran': 'Rekap Iuran', 'aset': 'Aset & Inventaris', 'layanan-warga': 'Layanan Warga', 'kegiatan-lingkungan': 'Kegiatan Lingkungan', 'agenda-pengumuman': 'Agenda & Pengumuman', 'umkm': 'Daftar UMKM', 'security': 'Security On Duty', 'users': 'Data User & Audit', 'verifikasi-pembayaran': 'Verifikasi Pembayaran', 'rekap-project': 'Rekap Iuran Project/Sosial', 'settings': 'Pengaturan Data' };
           headerTitle.innerText = titleMap[pageName] || pageName;
         }
 
@@ -3058,53 +3307,27 @@
         updateYearDropdown(); setDefaultArusKasFilters(); renderArusKasTable();
         fetchArusKasData(!!window._arusKasLoaded[getArusKasSumber()]);
       }
-      else if (pageName === 'ceklist-iuran') { if (!isCeklistIuranLoaded || !dbCeklistIuran.length) { showSectionLoading('ceklistIuranContainer'); fetchCeklistIuranData(); } else renderCeklistIuranTable(); }
+      else if (pageName === 'ceklist-iuran') { if (!isCeklistIuranLoaded || !dbCeklistIuran.length) showSectionLoading('ceklistIuranContainer'); else renderCeklistIuranTable(); fetchCeklistIuranData(); var _projectModeEl=document.getElementById('rekapIuranKategoriMode'); if(_projectModeEl&&_projectModeEl.value!=='bulanan')fetchProjectRekap(); }
       else if (pageName === 'aset') { if (isAsetLoaded) renderAsetTable(); else showSectionLoading('asetContainer'); fetchAsetData(); }
-      else if (pageName === 'users') { if (!isUsersLoaded) { showSectionLoading('userTableBody'); showSectionLoading('auditTableBody'); fetchUsersData(); } else renderUserTable(); }
+      else if (pageName === 'users') { if (!isUsersLoaded) { showSectionLoading('userTableBody'); showSectionLoading('auditTableBody'); } else renderUserTable(); fetchUsersData(); }
       else if (pageName === 'layanan-warga') { if (isLayananWargaLoaded) renderLayananWargaTables(); fetchLayananWargaData(isLayananWargaLoaded); }
-      else if (pageName === 'kegiatan-lingkungan') { if (currentKegiatanTab === 'pembangunan' && dbPembangunan.length) window.renderPembangunanTable(); else if (currentKegiatanTab !== 'pembangunan' && dbPemeliharaan.length) window.renderPemeliharaanTable(); switchKegiatanTab(currentKegiatanTab, true); }
-      else if (pageName === 'agenda-pengumuman') { if (isAgendaPengumumanLoaded) renderAgendaPengumuman(); fetchAgendaPengumumanData(); }
-      else if (pageName === 'umkm') { if (!isUmkmLoaded) { showSectionLoading('umkmContainer'); fetchUmkmData(); } else renderUmkmGrid(); }
+      else if (pageName === 'kegiatan-lingkungan') { if (currentKegiatanTab === 'pembangunan') { if (dbPembangunan.length) window.renderPembangunanTable(); else showSectionLoading('pembangunanContainer'); } else { if (dbPemeliharaan.length) window.renderPemeliharaanTable(); else showSectionLoading('pemeliharaanContainer'); } switchKegiatanTab(currentKegiatanTab, true); }
+      else if (pageName === 'agenda-pengumuman') { if (isAgendaPengumumanLoaded) renderAgendaPengumuman(); else { showSectionLoading('agendaTableBody'); showSectionLoading('pengumumanTableBody'); } fetchAgendaPengumumanData(); }
+      else if (pageName === 'umkm') { if (!isUmkmLoaded) showSectionLoading('umkmContainer'); else renderUmkmGrid(); fetchUmkmData(); }
       else if (pageName === 'security') { if (isSecurityLoaded) renderSecurityAll(); else showSecurityTabLoading(); fetchSecurityData(); }
-      else if (pageName === 'settings') { if (!isSettingsLoaded) { showFullPageLoading('Memuat pengaturan...'); fetchSettingsData(function() { hideFullPageLoading(); renderSettings(); fetchMappingKodeData(); fetchKontakPengurus(); fetchBroadcastTemplates_(); }); } else { renderSettings(); renderMappingKodeTable(); fetchMappingKodeData(); fetchKontakPengurus(); fetchBroadcastTemplates_(); } }
+      else if (pageName === 'settings') { if (isSettingsLoaded) renderSettings(); fetchSettingsData(function() { renderSettings(); fetchMappingKodeData(); fetchKontakPengurus(); fetchBroadcastTemplates_(); }); }
       else if (pageName === 'verifikasi-pembayaran') { if (isPendingPaymentsLoaded) renderPendingPayments(); loadPendingPayments(isPendingPaymentsLoaded); }
-      else if (pageName === 'rekap-project') { if (!isProjectRekapLoaded) { showSectionLoading('projectRekapContainer'); fetchProjectRekap(); } else renderProjectRekap(); }
+      else if (pageName === 'rekap-project') { if (!isProjectRekapLoaded) showSectionLoading('projectRekapContainer'); else renderProjectRekap(); fetchProjectRekap(); }
     }
 
     window.refreshCurrentPage = function() {
-      var map = { 'dashboard': 'isDashboardLoaded', 'warga': 'isWargaLoaded', 'arus-kas': 'isIuranLoaded', 'ceklist-iuran': 'isCeklistIuranLoaded', 'aset': 'isAsetLoaded', 'layanan-warga': 'isLayananWargaLoaded', 'agenda-pengumuman': 'isAgendaPengumumanLoaded', 'umkm': 'isUmkmLoaded', 'security': 'isSecurityLoaded', 'users': 'isUsersLoaded', 'settings': 'isSettingsLoaded' };
-      if (map[activePage]) { window[map[activePage]] = false; }
-      if (activePage === 'verifikasi-pembayaran') { loadPendingPayments(); return; }
-      if (activePage === 'rekap-project') { isProjectRekapLoaded = false; }
-      showFullPageLoading('Menyegarkan data...');
-      setTimeout(function() {
-        hideFullPageLoading();
-        if (activePage === 'agenda-pengumuman') {
-          gasRun('getDashboardData', Auth.getToken(), { light: true }).then(function(res) {
-            if (handleSessionExpired(res)) return;
-            if (!res || !res.success) throw new Error((res && res.message) || 'Gagal memuat.');
-            dbAgenda = res.agenda || [];
-            dbPengumuman = res.pengumuman || [];
-            dbSettings = res.settings || dbSettings;
-            isAgendaPengumumanLoaded = true;
-            renderAgendaPengumuman();
-            showToast('Data agenda & pengumuman diperbarui', 'success');
-          }).catch(function(e) { Swal.fire('Gagal', e.message, 'error'); });
-          return;
-        }
-        if (activePage === 'kegiatan-lingkungan') {
-          refreshKegiatanLingkungan();
-          showToast('Data kegiatan lingkungan diperbarui', 'success');
-          return;
-        }
-        if (activePage === 'layanan-warga') {
-          isLayananWargaLoaded = false;
-          fetchLayananWargaData();
-          showToast('Data layanan warga diperbarui', 'success');
-          return;
-        }
-        loadPageData(activePage);
-      }, 200);
+      if (!Auth.isVerified()) return;
+      var page = activePage || 'dashboard';
+      // Pertahankan data terakhir di layar, lalu muat ulang secara senyap di latar belakang.
+      if (page === 'menu-utama' && typeof window.renderMenuUtamaRoleCard === 'function') window.renderMenuUtamaRoleCard();
+      else if (page === 'kegiatan-lingkungan') refreshKegiatanLingkungan();
+      else loadPageData(page);
+      showToast('Memperbarui data...', 'success');
     };
 
     // ==================== DASHBOARD ====================
@@ -3617,12 +3840,12 @@
           (o.saldo ? '<small class="fw-semibold">Saldo ' + o.saldo + '</small>' : '') + '</div>' +
         ((o.bukti || o.del) ? '<div class="d-flex justify-content-end gap-2 mt-2">' + (o.bukti || '') + (o.del || '') + '</div>' : '') + '</div>';
     };
-    function arusKasTableHtml(canDel, bodyHtml) {
+    function arusKasTableHtml(canDel, bodyHtml, footerHtml) {
       return '<div class="table-responsive shadow-sm bg-white rounded-3" style="overflow-x:auto;">' +
         '<table class="table align-middle mb-0 kas-table" style="font-size:0.85rem;">' +
         '<thead class="table-warning"><tr>' +
         '<th>NO</th><th>TANGGAL</th><th>KATEGORI</th><th class="kas-ket">KETERANGAN</th><th>JENIS TRANSAKSI</th><th class="text-end">NOMINAL</th><th>METODE</th><th class="text-end">SALDO</th><th class="text-center">BUKTI</th>' + (canDel ? '<th class="text-center">AKSI</th>' : '') +
-        '</tr></thead><tbody>' + bodyHtml + '</tbody></table></div>';
+        '</tr></thead><tbody>' + bodyHtml + (footerHtml || '') + '</tbody></table></div>';
     }
     // Saldo buku kas (Cash & Bank) pada titik waktu tertentu, dari kolom SALDO berjalan di sheet.
     window.kasBuildBookIndex = function(rows, dateOf) {
@@ -3913,10 +4136,12 @@
 
       // Baris SALDO AWAL bulanan ditampilkan sebagai baris informasi, bukan
       // pemasukan/pengeluaran; saldo awal tidak memengaruhi total card.
-      ((window._cashOpeningByKind || {})[projectMode ? 'PROJECT' : 'BULANAN'] || []).forEach(function(o) {
-        var dt=String(o.tanggal||'').slice(0,10);
-        combined.push({id:o.id||'SALDO-AWAL',tipe:'Saldo Awal',keterangan:'Saldo awal bulan',deskripsi:'',jumlah:0,tanggal:dt,bulan:getMonthFromDate(dt),tahun:dt.slice(0,4),kategori:'Saldo Awal',metode:o.metode||'',bukti:'',saldo:Number(o.saldo)||0,book:(String(o.metode||'').toUpperCase()==='TUNAI'?'TUNAI':'BANK')});
-      });
+      var openingRows = (window._cashOpeningByKind || {})[projectMode ? 'PROJECT' : 'BULANAN'] || [];
+      if (openingRows.length) {
+        var openingDate = String(openingRows[0].tanggal || '').slice(0,10), openingCash = 0, openingBank = 0;
+        openingRows.forEach(function(o) { if (String(o.metode || '').toUpperCase() === 'TUNAI') openingCash += Number(o.saldo) || 0; else openingBank += Number(o.saldo) || 0; });
+        combined.push({id:'SALDO-AWAL-GABUNGAN',tipe:'Saldo Awal',keterangan:'Saldo awal bulan',deskripsi:'',jumlah:0,tanggal:openingDate,bulan:getMonthFromDate(openingDate),tahun:openingDate.slice(0,4),kategori:'Saldo Awal',metode:'Bank + Tunai',bukti:'',saldo:openingCash+openingBank,saldoCash:openingCash,saldoBank:openingBank,book:'BOTH'});
+      }
 
       // Mutasi adalah perpindahan antar akun, bukan pemasukan/pengeluaran.
       (dbFinanceMutasi || []).forEach(function(m) {
@@ -3946,10 +4171,11 @@
 
       var filtered = combined.filter(function(x) {
         var matchQ = !q || String(x.keterangan).toLowerCase().includes(q) || String(x.id).toLowerCase().includes(q) || String(x.kategori).toLowerCase().includes(q);
-        var matchJenis = !filterJenis || x.tipe === filterJenis;
+        var isOpeningRow = x.tipe === 'Saldo Awal';
+        var matchJenis = !filterJenis || x.tipe === filterJenis || isOpeningRow;
         var matchBulan = !filterBulan || x.bulan === filterBulan;
         var matchTahun = !filterTahun || String(x.tahun) === filterTahun;
-        var matchKat = !filterKategori || x.kategori === filterKategori;
+        var matchKat = !filterKategori || x.kategori === filterKategori || isOpeningRow;
         var m = String(x.metode || '').toLowerCase();
         var isCash = m === 'tunai';
         var isBank = m === 'transfer' || m === 'qris' || m === 'bank';
@@ -3960,7 +4186,7 @@
       });
 
       // Sort DESC (tanggal terbaru di atas)
-      filtered.sort(function(a, b) { var c = String(b.tanggal || '').localeCompare(String(a.tanggal || '')); return c || (window.kasRowSeq(b) - window.kasRowSeq(a)); });
+      filtered.sort(function(a, b) { var ao=a.tipe==='Saldo Awal',bo=b.tipe==='Saldo Awal';if(ao!==bo)return ao?-1:1;var c=String(b.tanggal||'').localeCompare(String(a.tanggal||''));return c||(window.kasRowSeq(b)-window.kasRowSeq(a)); });
       
       // FIX: Hitung running balance dari saldo awal (bukan dari filtered)
       // Saldo Awal = total semua transaksi SEBELUM periode filter
@@ -3978,7 +4204,7 @@
       }
       
       // Hitung running balance per baris (dari yang terlama ke terbaru)
-      var sortedAsc = filtered.slice().reverse();
+      var sortedAsc = filtered.filter(function(x){return x.tipe!=='Saldo Awal';}).slice().reverse();
       var runningSaldo = saldoAwal;
       sortedAsc.forEach(function(x) {
         if (x.tipe === 'Saldo Awal') return; // saldo awal per metode diambil apa adanya dari sheet
@@ -4045,8 +4271,11 @@
         '</tr>';
       });
       var pgHtml = window.kasPagerHtml('arus', pg);
-      html = '<div class="d-none d-md-block">' + arusKasTableHtml(canDelArus, html) + pgHtml.web + '</div>' +
-        '<div class="d-md-none">' + cardsHtml + pgHtml.mobile + '</div>';
+      var endingRow = filtered.find(function(x){return x.tipe!=='Saldo Awal';}) || filtered.find(function(x){return x.tipe==='Saldo Awal';});
+      var endingBalance = endingRow ? Number(endingRow.saldo) || 0 : 0;
+      var footer = pg.end >= filtered.length ? '<tr class="table-light fw-bold"><td colspan="7" class="text-end">SALDO AKHIR</td><td class="text-end">' + endingBalance.toLocaleString('id-ID') + '</td><td colspan="' + (canDelArus ? 2 : 1) + '"></td></tr>' : '';
+      html = '<div class="d-none d-md-block">' + arusKasTableHtml(canDelArus, html, footer) + pgHtml.web + '</div>' +
+        '<div class="d-md-none">' + cardsHtml + '<div class="kas-card bg-white rounded-3 shadow-sm p-3 mb-2 fw-bold d-flex justify-content-between"><span>Saldo Akhir</span><span>' + endingBalance.toLocaleString('id-ID') + '</span></div>' + pgHtml.mobile + '</div>';
       container.innerHTML = html;
     };
 
@@ -4135,7 +4364,7 @@
         if (activePage === requestedPage) renderCeklistIuranTable();
         if (callback) callback();
       }).catch(function(err) {
-        if (activePage !== requestedPage) return;
+        if (activePage !== requestedPage || isCeklistIuranLoaded) { console.warn('Background refresh Rekap Iuran gagal:', err); if (callback) callback(err); return; }
         var c = document.getElementById('ceklistIuranContainer');
         if (c) c.innerHTML = '<div class="text-center py-5 text-danger">Gagal: ' + escapeHTML(err.message) + '</div>';
         if (callback) callback();
@@ -4424,6 +4653,7 @@
         if (activePage === requestedPage) renderProjectRekap();
       }).catch(function(err) {
         var c = document.getElementById('projectRekapContainer');
+        if (isProjectRekapLoaded) { console.warn('Background refresh Rekap Project gagal:', err); return; }
         if (c) c.innerHTML = '<div class="text-center py-5 text-danger">Gagal: ' + escapeHTML(err.message) + '</div>';
       });
     };
@@ -4858,7 +5088,7 @@
       var html = '<div class="row g-3 rt-article-grid">';
       filtered.forEach(function(a) {
         var cond = a.kondisi_fisik === 'Baik' ? 'bg-success-subtle text-success' : (a.kondisi_fisik === 'Rusak Ringan' ? 'bg-warning-subtle text-warning' : 'bg-danger-subtle text-danger');
-        var actions = Auth.getRole() === 'Warga' ? '<span class="text-muted small">Hanya lihat</span>' : '<button class="btn btn-sm btn-light border text-primary" onclick="openAsetModal(\'' + escapeHTML(a.id_aset) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteAset(\'' + escapeHTML(a.id_aset) + '\')"><i class="fa-solid fa-trash"></i></button>';
+        var actions = ['Warga','Security'].indexOf(Auth.getRole()) >= 0 ? '<span class="text-muted small">Hanya lihat</span>' : '<button class="btn btn-sm btn-light border text-primary" onclick="openAsetModal(\'' + escapeHTML(a.id_aset) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteAset(\'' + escapeHTML(a.id_aset) + '\')"><i class="fa-solid fa-trash"></i></button>';
         var fotoUrl = a.foto ? getDirectDriveImageUrl(a.foto) : '';
         var foto = fotoUrl ? '<img class="rt-article-image" src="' + escapeHTML(fotoUrl) + '" data-full="' + escapeHTML(fotoUrl) + '" onclick="openImagePopup(this.getAttribute(\'data-full\'))" alt="Foto aset">' : '<div class="rt-article-placeholder"><i class="fa-solid fa-boxes-stacked"></i></div>';
         html += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100"><div class="rt-article-media">' + foto + '</div><div class="d-flex justify-content-between align-items-start gap-2 mb-2"><span class="badge bg-light text-dark border">' + escapeHTML(a.kategori || 'Aset') + '</span><span class="badge ' + cond + '">' + escapeHTML(a.kondisi_fisik || '-') + '</span></div><h6 class="fw-bold mb-2">' + escapeHTML(a.nama_barang) + '</h6><div class="rt-article-meta"><span>Total: <b>' + (Number(a.jumlah_total)||0) + '</b> unit</span><span>Tersedia: <b>' + (Number(a.jumlah_tersedia)||0) + '</b> unit</span></div><div class="small text-muted mt-2"><i class="fa-solid fa-location-dot me-1"></i>' + escapeHTML(a.keterangan_lokasi || 'Lokasi belum dicatat') + '</div><div class="rt-article-actions mt-3">' + actions + '</div></article></div>';
@@ -4866,8 +5096,15 @@
       container.innerHTML = html + '</div>';
     };
 
-        window.openAsetModal = function(id) {
+    window.openAsetModal = function(id) {
       if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat menambah aset.','warning'); return; }
+      // Kategori aset berasal dari Settings. Pastikan data settings selesai dimuat
+      // sebelum modal dibuka agar pilihan kategori tidak kosong saat tambah/edit.
+      if (!isSettingsLoaded) {
+        fetchSettingsData(function() { openAsetModal(id); });
+        return;
+      }
+      updateAsetCategoryDropdowns();
       new bootstrap.Modal(document.getElementById('asetModal')).show();
       document.getElementById('asetForm').reset();
       document.getElementById('asetModalTitle').innerText = id ? 'Edit Aset' : 'Tambah Aset';
@@ -5338,7 +5575,7 @@
           filteredSurat.forEach(function(s) {
             var sb = s.status === 'Pending' ? 'bg-warning-subtle text-warning' : (s.status === 'Diproses' ? 'bg-primary-subtle text-primary' : (s.status === 'Selesai' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'));
             var wa = s.no_wa ? '<a href="https://wa.me/' + formatWaLinkNumber(s.no_wa) + '" target="_blank" rel="noopener" class="badge bg-success-subtle text-success text-decoration-none"><i class="fa-brands fa-whatsapp me-1"></i>' + formatPhoneDisplay(s.no_wa) + '</a>' : '';
-            var act = Auth.getRole()==='Warga' ? '<span class="small text-muted">Milik keluarga</span>' : '<button class="btn btn-sm btn-light border text-primary" onclick="openSuratActionModal(\'' + escapeHTML(s.id_tiket) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteSurat(\'' + escapeHTML(s.id_tiket) + '\')"><i class="fa-solid fa-trash"></i></button>';
+            var act = ['Warga','Security'].indexOf(Auth.getRole()) >= 0 ? '<span class="small text-muted">Hanya lihat</span>' : '<button class="btn btn-sm btn-light border text-primary" onclick="openSuratActionModal(\'' + escapeHTML(s.id_tiket) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteSurat(\'' + escapeHTML(s.id_tiket) + '\')"><i class="fa-solid fa-trash"></i></button>';
             h += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100"><div class="d-flex justify-content-between align-items-start gap-2 mb-2"><span class="badge bg-light text-dark border">' + escapeHTML(s.jenis_layanan) + '</span><span class="badge ' + sb + '">' + escapeHTML(s.status) + '</span></div><div class="small text-muted mb-1">' + safeDate(s.tanggal) + ' · ' + escapeHTML(s.id_tiket) + '</div><h6 class="fw-bold mb-2">' + escapeHTML(s.nama_pemohon) + '</h6><p class="small text-secondary mb-3">' + escapeHTML(s.detail_permintaan || 'Tidak ada detail tambahan.') + '</p><div class="rt-article-meta"><span><i class="fa-solid fa-house me-1"></i>' + escapeHTML(s.nik_no_rumah || '-') + '</span>' + (wa ? '<span>' + wa + '</span>' : '') + '</div><div class="rt-article-meta mt-2"><span>No. Surat: <b>' + escapeHTML(s.no_surat || '-') + '</b></span><span>Estimasi: ' + (s.estimasi ? safeDate(s.estimasi) : '-') + '</span></div><div class="small text-muted mt-2">Keterangan: ' + escapeHTML(s.keterangan || '-') + '</div><div class="rt-article-actions mt-3">' + act + '</div></article></div>';
           });
           sc.innerHTML = h + '</div>';
@@ -5356,7 +5593,7 @@
             var wa = a.no_wa ? '<a href="https://wa.me/' + formatWaLinkNumber(a.no_wa) + '" target="_blank" rel="noopener" class="badge bg-success-subtle text-success text-decoration-none"><i class="fa-brands fa-whatsapp me-1"></i>' + formatPhoneDisplay(a.no_wa) + '</a>' : '';
             var fotoUrl = a.bukti_foto ? getDirectDriveImageUrl(a.bukti_foto) : '';
             var foto = fotoUrl ? '<img class="rt-article-image" src="' + escapeHTML(fotoUrl) + '" data-full="' + escapeHTML(fotoUrl) + '" onclick="openImagePopup(this.getAttribute(\'data-full\'))" alt="Bukti pengaduan">' : '';
-            var act = Auth.getRole()==='Warga' ? '<span class="small text-muted">Milik keluarga</span>' : '<button class="btn btn-sm btn-light border text-primary" onclick="openPengaduanLayananActionModal(\'' + escapeHTML(a.id_tiket) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengaduanLayanan(\'' + escapeHTML(a.id_tiket) + '\')"><i class="fa-solid fa-trash"></i></button>';
+            var act = ['Warga','Security'].indexOf(Auth.getRole()) >= 0 ? '<span class="small text-muted">Hanya lihat</span>' : '<button class="btn btn-sm btn-light border text-primary" onclick="openPengaduanLayananActionModal(\'' + escapeHTML(a.id_tiket) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengaduanLayanan(\'' + escapeHTML(a.id_tiket) + '\')"><i class="fa-solid fa-trash"></i></button>';
             h3 += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">' + (foto ? '<div class="rt-article-media">' + foto + '</div>' : '') + '<div class="d-flex justify-content-between align-items-start gap-2 mb-2"><span class="badge bg-light text-dark border">' + escapeHTML(a.jenis_layanan) + '</span><span class="badge ' + sb + '">' + escapeHTML(a.status) + '</span></div><div class="small text-muted mb-1">' + safeDate(a.tanggal) + ' · ' + escapeHTML(a.id_tiket) + '</div><h6 class="fw-bold mb-2">' + escapeHTML(a.nama_pengadu) + '</h6><p class="small text-secondary mb-3">' + escapeHTML(a.detail_pengaduan || 'Tidak ada detail tambahan.') + '</p><div class="rt-article-meta"><span><i class="fa-solid fa-location-dot me-1"></i>' + escapeHTML(a.lokasi_kejadian || '-') + '</span>' + (wa ? '<span>' + wa + '</span>' : '') + '</div><div class="small text-muted mt-2">Estimasi: ' + (a.estimasi ? safeDate(a.estimasi) : '-') + ' · ' + escapeHTML(a.keterangan || '-') + '</div><div class="rt-article-actions mt-3">' + act + '</div></article></div>';
           });
           adc.innerHTML = h3 + '</div>';
@@ -5391,7 +5628,7 @@
     };
     window.switchAgendaPengumumanTab = function(t) { currentAgendaPengumumanTab = t; };
 
-    function renderAgendaPengumuman() { renderAgendaTable(); renderPengumumanTable(); }
+    function renderAgendaPengumuman() { window.dbPengumuman = dbPengumuman || []; renderAgendaTable(); renderPengumumanTable(); }
     window.renderAgendaPengumuman = renderAgendaPengumuman;
 
     function renderAgendaTable() {
@@ -5485,10 +5722,10 @@
       var h = '<div class="row g-3 rt-article-grid">';
       rows.forEach(function(item) {
         var typeBadge = item.tipe === 'PENTING' ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary';
-        var act = Auth.getRole() === 'Warga' ? '<span class="text-muted small">Informasi warga</span>' : '<button class="btn btn-sm btn-light border text-primary" onclick="openPengumumanModal(\'' + escapeHTML(item.id_pengumuman) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengumuman(\'' + escapeHTML(item.id_pengumuman) + '\')"><i class="fa-solid fa-trash"></i></button>';
+        var act = ['Warga','Security'].indexOf(Auth.getRole()) >= 0 ? '<span class="text-muted small">Informasi warga</span>' : '<button class="btn btn-sm btn-light border text-primary" onclick="openPengumumanModal(\'' + escapeHTML(item.id_pengumuman) + '\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengumuman(\'' + escapeHTML(item.id_pengumuman) + '\')"><i class="fa-solid fa-trash"></i></button>';
         var body = String(item.isi_pengumuman || '');
         var snippet = body.length > 180 ? body.substring(0,180) + '…' : body;
-        h += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100"><div class="d-flex justify-content-between align-items-center mb-2"><span class="badge ' + typeBadge + '">' + escapeHTML(item.tipe || 'UMUM') + '</span><span class="small text-muted">' + safeDate(item.tanggal) + '</span></div><h6 class="fw-bold mb-2">' + escapeHTML(item.judul) + '</h6><p class="small text-secondary mb-3 rt-article-body">' + escapeHTML(snippet) + '</p><div class="rt-article-actions">' + act + '</div></article></div>';
+        h += '<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100 rt-announcement-card" role="button" tabindex="0" data-announcement-id="' + escapeHTML(item.id_pengumuman || '') + '"><div class="d-flex justify-content-between align-items-center mb-2"><span class="badge ' + typeBadge + '">' + escapeHTML(item.tipe || 'UMUM') + '</span><span class="small text-muted">' + safeDate(item.tanggal) + '</span></div><h6 class="fw-bold mb-2">' + escapeHTML(item.judul) + '</h6><p class="small text-secondary mb-3 rt-article-body">' + escapeHTML(snippet) + '</p><div class="small text-primary fw-semibold mt-auto mb-2">Baca selengkapnya <i class="fa-solid fa-arrow-right ms-1"></i></div><div class="rt-article-actions">' + act + '</div></article></div>';
       });
       tb.innerHTML = h + '</div>';
     }
@@ -5572,6 +5809,7 @@
         if (activePage === requestedPage) renderUmkmGrid();
       }).catch(function(err) {
         var c = document.getElementById('umkmContainer');
+        if (isUmkmLoaded) { console.warn('Background refresh UMKM gagal:', err); return; }
         if (c) c.innerHTML = '<div class="text-center py-5 text-danger">Gagal: ' + escapeHTML(err.message) + '</div>';
       });
     };
@@ -5798,13 +6036,13 @@
       if(!staff.length){tb.innerHTML='<tr><td colspan="'+(days+2)+'" class="text-center text-muted py-4">Belum ada data petugas security.</td></tr>';var emptyMobile=document.getElementById('securityJadwalMobileList'),emptyDesktop=document.getElementById('securityJadwalDesktopWrap');if(window.innerWidth<768&&emptyMobile&&emptyDesktop){emptyDesktop.classList.add('d-none');emptyMobile.classList.remove('d-none');emptyMobile.innerHTML='<div class="text-center text-muted py-4">Belum ada data petugas security.</div>';}return;}
       var by={};filtered.forEach(function(j){var day=Number(String(j.tanggal||'').substring(8,10)),key=String(j.id_security)+'|'+day;by[key]=j;});
       var canEdit=['Admin','Bendahara','Staff'].indexOf(Auth.getRole())!==-1;var mobileList=document.getElementById('securityJadwalMobileList'),desktopWrap=document.getElementById('securityJadwalDesktopWrap');
-      if(window.innerWidth<768&&mobileList&&desktopWrap){desktopWrap.classList.add('d-none');mobileList.classList.remove('d-none');var daily='';for(var dd=1;dd<=days;dd++){var entries=staff.map(function(p){return {p:p,j:by[String(p.id_security)+'|'+dd]};}).filter(function(o){return !!o.j||['Admin','Bendahara','Staff'].indexOf(Auth.getRole())>=0;});if(!entries.length)continue;daily+='<div class="card border-0 shadow-sm mb-2"><div class="card-header bg-light fw-bold">'+dd+' '+monthNames[mi]+' '+tahun+'</div><div class="card-body py-2">';entries.forEach(function(o){var code=o.j?String(o.j.shift_code||'').toUpperCase():'';daily+='<div class="d-flex align-items-center justify-content-between gap-2 border-bottom py-2"><div class="min-w-0"><div class="fw-semibold small">'+escapeHTML(o.p.nama||'-')+'</div><div class="text-muted" style="font-size:11px">'+escapeHTML(o.p.id_security||'')+'</div><div class="small text-muted">'+(code==='S'?'09:00–21:00':code==='M'?'21:00–09:00':code==='O'?'Libur':'-')+'</div></div>'+(canEdit?'<select class="form-select form-select-sm security-shift-select" style="max-width:100px" data-security="'+escapeHTML(o.p.id_security)+'" data-day="'+dd+'" onchange="markSecurityMatrixChanged(this)"><option value="" '+(!code?'selected':'')+'>-</option><option value="S" '+(code==='S'?'selected':'')+'>S · 09:00–21:00</option><option value="M" '+(code==='M'?'selected':'')+'>M · 21:00–09:00</option><option value="O" '+(code==='O'?'selected':'')+'>O · Libur</option></select>':'<span class="badge bg-secondary-subtle text-secondary">'+(code||'-')+'</span>')+'</div>';});daily+='</div></div>';}mobileList.innerHTML=daily||'<div class="text-center text-muted py-3">Belum ada jadwal untuk periode ini.</div>';}
+      if(window.innerWidth<768&&mobileList&&desktopWrap){desktopWrap.classList.add('d-none');mobileList.classList.remove('d-none');var daily='';for(var dd=1;dd<=days;dd++){var entries=staff.map(function(p){return {p:p,j:by[String(p.id_security)+'|'+dd]};}).filter(function(o){return !!o.j||['Admin','Bendahara','Staff'].indexOf(Auth.getRole())>=0;});if(!entries.length)continue;daily+='<div class="card border-0 shadow-sm mb-2"><div class="card-header bg-light fw-bold">'+dd+' '+monthNames[mi]+' '+tahun+'</div><div class="card-body py-2">';entries.forEach(function(o){var code=o.j?String(o.j.shift_code||'').toUpperCase():'';daily+='<div class="d-flex align-items-center justify-content-between gap-2 border-bottom py-2"><div class="min-w-0"><div class="fw-semibold small">'+escapeHTML(o.p.nama||'-')+'</div><div class="text-muted" style="font-size:11px">'+escapeHTML(o.p.id_security||'')+'</div><div class="small text-muted">'+(code==='S'?'09:00–21:00':code==='M'?'21:00–09:00':code==='O'?'Libur':'-')+'</div></div>'+(canEdit?'<select class="form-select form-select-sm security-shift-select" style="max-width:100px" data-security="'+escapeHTML(o.p.id_security)+'" data-day="'+dd+'" onchange="markSecurityMatrixChanged(this)"><option value="" '+(!code?'selected':'')+'>-</option><option value="S" '+(code==='S'?'selected':'')+'>S</option><option value="M" '+(code==='M'?'selected':'')+'>M</option><option value="O" '+(code==='O'?'selected':'')+'>O</option></select>':'<span class="badge bg-secondary-subtle text-secondary">'+(code||'-')+'</span>')+'</div>';});daily+='</div></div>';}mobileList.innerHTML=daily||'<div class="text-center text-muted py-3">Belum ada jadwal untuk periode ini.</div>';}
       else if(mobileList&&desktopWrap){desktopWrap.classList.remove('d-none');mobileList.classList.add('d-none');}
       var html='';
       staff.forEach(function(p){html+='<tr><th class="security-id-col fw-semibold">'+escapeHTML(p.id_security||'-')+'</th><th class="security-name-col fw-semibold">'+escapeHTML(p.nama||'-')+'</th>';
         for(var day=1;day<=days;day++){
           var item=by[String(p.id_security)+'|'+day], code=item?String(item.shift_code||'').toUpperCase():'';
-          if(canEdit){html+='<td><select class="form-select form-select-sm security-shift-select '+(code==='S'?'border-primary text-primary':code==='M'?'border-warning text-dark':code==='O'?'border-secondary text-secondary':'')+'" data-security="'+escapeHTML(p.id_security)+'" data-day="'+day+'" aria-label="'+escapeHTML(p.nama)+' tanggal '+day+'" onchange="markSecurityMatrixChanged(this)"><option value="" '+(!code?'selected':'')+'>-</option><option value="S" '+(code==='S'?'selected':'')+'>S · 09–21</option><option value="M" '+(code==='M'?'selected':'')+'>M · 21–09</option><option value="O" '+(code==='O'?'selected':'')+'>O · Libur</option></select></td>';}
+          if(canEdit){html+='<td><select class="form-select form-select-sm security-shift-select '+(code==='S'?'border-primary text-primary':code==='M'?'border-warning text-dark':code==='O'?'border-secondary text-secondary':'')+'" data-security="'+escapeHTML(p.id_security)+'" data-day="'+day+'" aria-label="'+escapeHTML(p.nama)+' tanggal '+day+'" onchange="markSecurityMatrixChanged(this)"><option value="" '+(!code?'selected':'')+'>-</option><option value="S" '+(code==='S'?'selected':'')+'>S</option><option value="M" '+(code==='M'?'selected':'')+'>M</option><option value="O" '+(code==='O'?'selected':'')+'>O</option></select></td>';}
           else {var cls=code==='S'?'bg-primary-subtle text-primary':code==='M'?'bg-warning-subtle text-dark':code==='O'?'bg-secondary-subtle text-secondary':'text-muted';html+='<td><span class="badge '+cls+'">'+(code||'-')+'</span><div class="small text-muted">'+(code==='S'?'09–21':code==='M'?'21–09':code==='O'?'Libur':'-')+'</div></td>';}
         }
         html+='</tr>';});
@@ -6034,6 +6272,7 @@
       isUsersLoaded = true;
       if (activePage === requestedPage) window.renderUserTable();
     }).catch(function(err) {
+      if (isUsersLoaded) { console.warn('Background refresh Data User gagal:', err); return; }
       var ub = document.getElementById('userTableBody');
       if (ub) ub.innerHTML = '<tr><td colspan="5" class="text-danger text-center">Gagal: ' + escapeHTML(err.message) + '</td></tr>';
     });
@@ -7821,7 +8060,7 @@
       var done = function() {
         if (finished) return; finished = true;
         Auth.clear(); hideFullPageLoading();
-        window.navigateTop("index.html", true);
+        window.navigateTop("<?= getScriptUrl(); ?>", true);
       };
       if (Auth.getToken()) { setTimeout(done, 3500); gasRun('destroySession', Auth.getToken()).then(done).catch(done); }
       else setTimeout(done, 300);
@@ -7858,7 +8097,7 @@
       if(_sessionCheckFallback) clearTimeout(_sessionCheckFallback);
       _sessionCheckFallback=setTimeout(function(){ if(_sessionCheckBusy && Auth.isVerified()) window.location.reload(); },12000);
       gasRun('checkSessionStatus',Auth.getToken()).then(function(r){
-        if(r && r.sessionExpired){ Auth.clear(); try { sessionStorage.clear(); } catch(e) {} window.location.replace("index.html"); return; }
+        if(r && r.sessionExpired){ Auth.clear(); try { sessionStorage.clear(); } catch(e) {} window.location.replace("<?= getScriptUrl(); ?>"); return; }
         if(r && r.success){ resetInactivityTimer(); if(document.body && document.body.classList.contains('loading')) document.body.classList.remove('loading'); }
       }).catch(function(){
         // Gangguan jaringan sementara tidak menghancurkan sesi; halaman tetap dapat dicoba kembali.
@@ -7873,7 +8112,7 @@
           Auth.clear();
           try { sessionStorage.clear(); } catch(e) {}
           if(token) gasRun('destroySession',token).catch(function(){});
-          window.location.replace("index.html");
+          window.location.replace("<?= getScriptUrl(); ?>");
         }, INACTIVITY_LIMIT);
       }
     };
@@ -8350,17 +8589,25 @@
         if (newPass !== confPass) { Swal.fire('Peringatan', 'Konfirmasi password baru tidak sama.', 'warning'); return; }
       }
       var payload = {
+        fullname: document.getElementById('account_fullname').value.trim(),
         email: document.getElementById('account_email').value,
         no_hp: document.getElementById('account_no_hp').value,
         password: newPass,
         old_password: oldPass
       };
+      if (!payload.fullname) { Swal.fire('Peringatan', 'Nama wajib diisi.', 'warning'); return; }
       gasRun('updateMyAccount', Auth.getToken(), payload).then(function(res) {
         if (handleSessionExpired(res)) return;
         if (res && res.wrongOldPassword) { Swal.fire('Password Salah', 'Password lama yang Anda masukkan salah.', 'error'); return; }
         if (!res || !res.success) throw new Error((res && res.message) || 'Gagal menyimpan profil.');
-        bootstrap.Modal.getInstance(document.getElementById('myAccountModal')).hide(); 
-        Swal.fire('Berhasil', 'Pengaturan akun diperbarui.', 'success');
+        var updatedUser = Auth.getUser() || {}; updatedUser.fullname = res.data && res.data.fullname ? res.data.fullname : payload.fullname; Auth.updateUser(updatedUser);
+        if (Auth.getRole() === 'Warga') { var currentWargaId = String(Auth.getIdWarga() || ''); (dbWarga || []).forEach(function(w) { if (String(w.id_warga) === currentWargaId) w.nama = updatedUser.fullname; }); if (activePage === 'warga' && typeof renderWargaTable === 'function') renderWargaTable(); }
+        var display = document.getElementById('displayUser'); if (display) display.textContent = updatedUser.fullname;
+        var sideName = document.getElementById('sidebarUserName'); if (sideName) sideName.textContent = updatedUser.fullname;
+        var avatar = document.getElementById('avatarInitial'); if (avatar) avatar.textContent = updatedUser.fullname.trim().charAt(0).toUpperCase();
+        bootstrap.Modal.getInstance(document.getElementById('myAccountModal')).hide();
+        if (typeof window.renderMenuUtamaRoleCard === 'function') window.renderMenuUtamaRoleCard();
+        Swal.fire('Berhasil', 'Pengaturan akun dan nama profil diperbarui.', 'success');
       }).catch(function(err) { Swal.fire('Gagal', err.message, 'error'); });
     };
 
@@ -8577,6 +8824,13 @@
   .rt-warga-card #rtWargaStatus{font-size:.9rem;padding:7px 11px;}
   .rt-warga-card .rt-iuran-payrow .btn{min-width:116px;width:auto;height:38px;padding:7px 14px;font-size:.88rem;line-height:1.2;}
   #rekapProjectIntegratedHost { margin-top:0; }
+
+  .rt-menu-search-wrap{margin:-10px 0 18px;} .rt-menu-search{position:relative;} .rt-menu-search>i{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#6b7c93;z-index:2;}.rt-menu-search input{border:1px solid #dce6f3;border-radius:14px;padding:12px 14px 12px 42px;background:#fff;box-shadow:0 4px 14px rgba(15,50,100,.05);}
+  .rt-menu-brand-header{background:linear-gradient(135deg,#0754a6 0%,#0d6efd 60%,#28a5dc 100%)!important;border-radius:20px!important;padding:17px!important;}.rt-menu-brand-logo,.rt-menu-brand-fallback{width:48px!important;height:48px!important;flex-basis:48px!important;}.rt-menu-greeting{font-size:1rem!important;}.rt-menu-tagline{font-size:.8rem!important;}
+  .rt-shortcut-btn{min-height:88px!important;border:0!important;box-shadow:none!important;background:transparent!important;gap:7px!important;font-size:.74rem!important;}.rt-shortcut-btn i{width:48px!important;height:48px!important;border:0!important;border-radius:16px!important;font-size:1.25rem!important;box-shadow:none!important;background:var(--shortcut-bg,#eff6ff)!important;}.rt-shortcut-btn span{line-height:1.25;min-height:2.4em;display:flex!important;align-items:center;justify-content:center;}
+  .rt-role-card .kas-summary-card{min-height:0!important;height:auto!important;padding:13px 15px!important;gap:5px!important;border-radius:17px!important;}.rt-role-card .kas-summary-card .value{font-size:1.35rem!important;}.rt-role-card .kas-summary-card .label{font-size:.68rem!important;letter-spacing:.02em;}.rt-role-card .kas-summary-card .kas-sub{font-size:.76rem!important;margin-top:3px!important;}.rt-role-card .rt-warga-card #rtWargaNominal{font-size:1.15rem!important;}.rt-role-card .rt-warga-card #rtWargaBulan{font-size:.95rem!important;}
+  .rt-pull-refresh-hint{position:fixed;top:12px;left:50%;transform:translate(-50%,-8px);z-index:3000;background:#0d6efd;color:#fff;border-radius:999px;padding:8px 16px;font-size:.78rem;font-weight:700;box-shadow:0 6px 18px rgba(13,110,253,.22);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;}.rt-pull-refresh-hint.show{opacity:1;transform:translate(-50%,0);}.rt-announcement-card{cursor:pointer;}.rt-announcement-card:focus-visible{outline:2px solid #0d6efd;outline-offset:3px;}.rt-announcement-card .rt-article-body{white-space:pre-wrap;overflow-wrap:anywhere;}.rt-article-card{cursor:pointer;}.rt-article-card .rt-article-actions,.rt-article-card button,.rt-article-card a{cursor:pointer;}
+  @media(max-width:767.98px){.rt-shortcut-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;}.rt-shortcut-btn{min-height:80px!important;padding:7px 2px!important;font-size:.67rem!important;}.rt-shortcut-btn i{width:42px!important;height:42px!important;font-size:1.1rem!important;}.rt-menu-brand-header{padding:14px!important;}}
 </style>
 <script id="rtDigitalImprovementPatch">
 (function(){
@@ -8691,7 +8945,8 @@
       var logo=logoUrl
         ? '<img src="'+esc(logoUrl)+'" alt="Logo RT Digital" class="rt-menu-brand-logo" onerror="this.style.display=\'none\'">'
         : '<span class="rt-menu-brand-fallback"><i class="fa-solid fa-house-chimney"></i></span>';
-      head.innerHTML='<div class="rt-menu-brand-header">'+logo+'<div class="rt-menu-brand-copy"><div class="rt-menu-brand-title">RT Digital Samaji</div><div class="rt-menu-greeting">Selamat '+greeting()+', '+esc(userName())+'</div><div class="rt-menu-tagline">Sistem informasi dan pelayanan warga dalam satu aplikasi</div></div></div>';
+      head.innerHTML='<div class="rt-menu-brand-header">'+logo+'<div class="rt-menu-brand-copy"><div class="rt-menu-brand-title">RT Digital Samaji</div><div class="rt-menu-greeting">Halo, '+esc(userName())+'</div><div class="rt-menu-tagline">Semoga hari ini lebih baik!</div></div></div>';
+      var search=byId('menuShortcutSearch');if(!search){var wrap=document.createElement('div');wrap.className='rt-menu-search-wrap';wrap.innerHTML='<label class="visually-hidden" for="menuShortcutSearch">Cari menu</label><div class="rt-menu-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="menuShortcutSearch" class="form-control" placeholder="Cari pintasan atau menu..." autocomplete="off"></div>';head.insertAdjacentElement('afterend',wrap);search=byId('menuShortcutSearch');search.addEventListener('input',function(){var q=this.value.trim().toLocaleLowerCase('id-ID');var g=byId('menuUtamaShortcuts');if(g)g.querySelectorAll('.rt-shortcut-item').forEach(function(x){x.classList.toggle('d-none',q&&!x.textContent.toLocaleLowerCase('id-ID').includes(q));});});}
     }
     var grid=byId('menuUtamaShortcuts');if(!grid)return;
     grid.classList.add('rt-shortcut-grid');grid.innerHTML='';
@@ -8737,14 +8992,15 @@
       btn.addEventListener('click',action);item.appendChild(btn);grid.appendChild(item);
     }
     var portal=document.createElement('div');portal.className='col-6 col-md-4';
-    addShortcut(portal,'Semua Menu','fa-layer-group',function(){var s=document.getElementById('appSidebar');if(s&&window.innerWidth<=991.98){if(typeof toggleMobileSidebar==='function')toggleMobileSidebar();}else if(s){s.classList.toggle('active');}});
+    portal.classList.add('rt-shortcut-item');addShortcut(portal,'Semua Menu','fa-layer-group',function(){var s=document.getElementById('appSidebar');if(s&&window.innerWidth<=991.98){if(typeof toggleMobileSidebar==='function')toggleMobileSidebar();}else if(s){s.classList.toggle('active');}});
+    var account=document.createElement('div');account.className='col-6 col-md-4 rt-shortcut-item';addShortcut(account,'Akun Saya','fa-user-circle',function(){if(typeof openMyAccount==='function')openMyAccount();});
     var navs=Array.prototype.slice.call(document.querySelectorAll('#appSidebar .sidebar-menu .nav-item-custom'));
     navs.forEach(function(a){
       if(a.id==='navRekapProject'||a.style.display==='none'||a.classList.contains('sb-hide')||a.offsetParent===null)return;
       var onclick=a.getAttribute('onclick')||'';var match=onclick.match(/showPage\('([^']+)'/);if(!match)return;
       var label=(a.querySelector('span')||{}).textContent||'Menu';
       if(label==='Beranda'||label==='Menu Utama')return;
-      var item=document.createElement('div');item.className='col-6 col-md-4';
+      var item=document.createElement('div');item.className='col-6 col-md-4 rt-shortcut-item';
       var iconName=iconByLabel[label]||(palette[0].icon);
       addShortcut(item,label,iconName,function(){if(typeof showPage==='function')showPage(match[1],a);});
     });
@@ -8803,15 +9059,73 @@
   window.renderMenuUtamaRoleCard=renderRoleCard;
   // Hook navigation so the integrated category state and role-aware cards stay current.
   var oldShow=window.showPage;
-  if(typeof oldShow==='function'&&!oldShow.__rtPatched){window.showPage=function(page,el){var out=oldShow.apply(this,arguments);if(page==='menu-utama'){renderGreetingAndShortcuts();var ht=byId('headerTitle');if(ht)ht.textContent='Menu Utama';}if(page==='ceklist-iuran'){var mode=byId('rekapIuranKategoriMode');setIuranMode(mode?mode.value:'bulanan');}return out;};window.showPage.__rtPatched=true;}
+  if(typeof oldShow==='function'&&!oldShow.__rtPatched){window.showPage=function(page,el){var out=oldShow.apply(this,arguments);if(page==='menu-utama'){renderGreetingAndShortcuts();var ht=byId('headerTitle');if(ht)ht.textContent='RT Digital Samaji';}if(page==='ceklist-iuran'){var mode=byId('rekapIuranKategoriMode');setIuranMode(mode?mode.value:'bulanan');}return out;};window.showPage.__rtPatched=true;}
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button[onclick*="downloadVerifiedReceipt"]');if(b){b.style.pointerEvents='auto';b.style.touchAction='manipulation';}} ,true);
   setupIntegratedProject();
   renderGreetingAndShortcuts();
-  if(byId('page-menu-utama')&&!byId('page-menu-utama').classList.contains('d-none')){var initialHeader=byId('headerTitle');if(initialHeader)initialHeader.textContent='Menu Utama';}
+  if(byId('page-menu-utama')&&!byId('page-menu-utama').classList.contains('d-none')){var initialHeader=byId('headerTitle');if(initialHeader)initialHeader.textContent='RT Digital Samaji';}
   // Re-render after role permissions have been applied during startup.
   setTimeout(function(){renderGreetingAndShortcuts();},500);
   window.addEventListener('resize',function(){document.body.style.minHeight=window.innerHeight+'px';});
 })();
     </script>
+<script id="rtDigitalFinalFixes">
+
+  // RT Digital — penyempurnaan interaksi lintas halaman.
+  (function(){
+    'use strict';
+    var pullStartY=0,pullArmed=false,pullBusy=false;
+    function role(){try{return Auth.getRole()||'Warga';}catch(e){return 'Warga';}}
+    function esc(v){return typeof escapeHTML==='function'?escapeHTML(v==null?'':String(v)):String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+    function ensureDetailModal(){if(document.getElementById('rtInfoDetailModal'))return;var el=document.createElement('div');el.className='modal fade';el.id='rtInfoDetailModal';el.tabIndex=-1;el.innerHTML='<div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable"><div class="modal-content border-0 shadow"><div class="modal-header"><h5 class="modal-title fw-bold" id="rtInfoDetailTitle">Detail Informasi</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div><div class="modal-body" id="rtInfoDetailBody"></div></div></div>';document.body.appendChild(el);}
+    window.openInfoDetail=function(title,body){ensureDetailModal();document.getElementById('rtInfoDetailTitle').textContent=title||'Detail Informasi';document.getElementById('rtInfoDetailBody').innerHTML=body||'';bootstrap.Modal.getOrCreateInstance(document.getElementById('rtInfoDetailModal')).show();};
+    window.openInfoImage=function(url,caption){if(!url)return;var body='<div class="text-center"><div class="rt-image-zoom-wrap"><img id="rtInfoZoomImage" src="'+esc(url)+'" alt="'+esc(caption||'Gambar informasi')+'" style="max-width:100%;max-height:68vh;object-fit:contain;transform:scale(1);transform-origin:center;transition:transform .15s"></div><div class="d-flex justify-content-center gap-2 mt-3"><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtZoomInfoImage(-0.2)"><i class="fa-solid fa-magnifying-glass-minus"></i></button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtZoomInfoImage(0.2)"><i class="fa-solid fa-magnifying-glass-plus"></i></button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtZoomInfoImage(0)">Reset</button></div></div>';window.openInfoDetail(caption||'Foto / Gambar',body);};
+    window.rtZoomInfoImage=function(delta){var img=document.getElementById('rtInfoZoomImage');if(!img)return;var scale=Number(img.dataset.scale||1);scale=delta===0?1:Math.max(.6,Math.min(3,scale+delta));img.dataset.scale=scale;img.style.transform='scale('+scale+')';};
+    document.addEventListener('click',function(e){
+      var image=e.target.closest&&e.target.closest('.rt-article-image,.umkm-card-img');
+      if(image){e.preventDefault();e.stopPropagation();window.openInfoImage(image.getAttribute('data-full')||image.src,image.alt);return;}
+      var ann=e.target.closest&&e.target.closest('.rt-announcement-card');
+      if(ann&&!e.target.closest('button,a')){var id=ann.getAttribute('data-announcement-id');var item=(window.dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id);});if(item){var body='<div class="small text-muted mb-2">'+esc(item.tipe||'UMUM')+' · '+esc(typeof safeDate==='function'?safeDate(item.tanggal):item.tanggal||'')+'</div><h5 class="fw-bold mb-3">'+esc(item.judul||'')+'</h5><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7">'+esc(item.isi_pengumuman||'')+'</div>';window.openInfoDetail(item.judul,body);}return;}
+      var card=e.target.closest&&e.target.closest('.rt-article-card');
+      if(card&&!e.target.closest('button,a,input,select,textarea')){var clone=card.cloneNode(true);clone.querySelectorAll('.rt-article-actions,button,a').forEach(function(x){x.remove();});clone.querySelectorAll('img').forEach(function(img){img.removeAttribute('onclick');img.setAttribute('data-full',img.getAttribute('data-full')||img.src);img.setAttribute('onclick','window.openInfoImage(this.getAttribute("data-full"),this.alt)');img.style.cursor='zoom-in';});var titleNode=clone.querySelector('h5,h6,strong');var title=titleNode?titleNode.textContent.trim():'Detail Informasi';window.openInfoDetail(title,clone.innerHTML);}
+    },true);
+    document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('rt-announcement-card')){e.preventDefault();e.target.click();}});
+    // Hapus tombol aksi yang memunculkan peringatan akses terbatas untuk role non-pengelola.
+    window.applyRoleUI=function(){
+      var r=role(),isManager=['Admin','Bendahara','Staff'].indexOf(r)>=0,isFinance=['Admin','Bendahara'].indexOf(r)>=0,isAdmin=r==='Admin';
+      function show(id,yes){var el=document.getElementById(id);if(el)el.style.display=yes?'':'none';}
+      // Pertahankan pembatasan navigasi bawaan aplikasi.
+      show('navUserMgmt',['Admin','Staff'].indexOf(r)>=0);
+      show('navSettings',['Admin','Bendahara','Staff'].indexOf(r)>=0);
+      show('navDataWarga',['Admin','Staff','Warga'].indexOf(r)>=0);
+      show('navVerifikasiPembayaran',['Admin','Bendahara'].indexOf(r)>=0);
+      show('navRekapIuran',r!=='Security');show('navRekapProject',false);
+      show('navUmkm',r!=='Security');show('navSecurity',['Admin','Staff','Security'].indexOf(r)>=0);
+      var navArus=Array.from(document.querySelectorAll('.nav-item-custom')).find(function(n){var sp=n.querySelector('span');return sp&&sp.innerText.trim().toLowerCase()==='arus kas';});if(navArus)navArus.style.display=r==='Security'?'none':'';
+      var service=document.getElementById('wargaServiceActions');if(service)service.classList.toggle('d-none',r!=='Warga');
+      document.querySelectorAll('.warga-svc-btn').forEach(function(b){b.classList.toggle('d-none',r!=='Warga');});
+      var lbl=document.getElementById('lblTambahWargaText');if(lbl)lbl.textContent=r==='Warga'?'Tambah Keluarga':'Tambah Warga';
+      var map={btnImportWargaCSV:isManager,btnArsipImportCsv:isAdmin,btnTambahWarga:(isManager||r==='Warga'),btnExportWargaCSV:isManager,btnTambahAset:(isManager&&r!=='Security'),btnPrintAsetPDF:(isManager&&r!=='Security'),btnExportAsetExcel:(isManager&&r!=='Security'),btnBuatAgenda:(isManager&&r!=='Security'),btnBuatPengumuman:isManager,btnCetakDaftarHadir:(isManager&&r!=='Security'),btnPrintUmkmPDF:isManager,btnExportUmkmExcel:isManager,btnCatatPemasukan:isManager,btnCatatPengeluaran:isFinance,btnLaporanBulanan:(isFinance&&(!window.getArusKasSumber||getArusKasSumber()!=='project')),btnIuranBroadcast:isManager,btnAddPetugas:(isAdmin||r==='Staff')};
+      Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)el.classList.toggle('d-none',!map[id]);});
+      document.querySelectorAll('[onclick*="openImportUsersModal"]').forEach(function(el){el.classList.toggle('d-none',!isAdmin);});
+      if(r==='Warga'||r==='Security'){
+        document.querySelectorAll('#tab-security-petugas-btn,#tab-security-absensi-btn').forEach(function(b){var li=b.closest('li');if(li)li.style.display='none';});
+        document.querySelectorAll('[onclick*="downloadSecurityTemplate"],[onclick*="openImportSecurityJadwalModal"],[onclick*="saveSecurityJadwalMatrix"],[onclick*="openSecurityPetugasModal"]').forEach(function(el){el.classList.add('d-none');});
+      }
+      if(r==='Security')document.querySelectorAll('[onclick*="openIuranModal"],[onclick*="openKasKeluarModal"],[onclick*="openImportWargaModal"],[onclick*="openAsetModal"],[onclick*="openAgendaModal"],[onclick*="openPengumumanModal"],[onclick*="openUmkmModal"]').forEach(function(el){el.classList.add('d-none');});
+    };
+    // Pull-to-refresh pada bagian paling atas halaman; berlaku di browser dan WebView APK.
+    function atTop(){return (window.scrollY||document.documentElement.scrollTop||0)<=2;}
+    document.addEventListener('touchstart',function(e){if(e.touches&&e.touches.length===1&&atTop()&&!document.querySelector('.modal.show')){pullStartY=e.touches[0].clientY;pullArmed=true;}else pullArmed=false;},{passive:true});
+    document.addEventListener('touchmove',function(e){if(!pullArmed||!e.touches||!e.touches.length)return;var dy=e.touches[0].clientY-pullStartY;if(dy>72&&atTop()){var el=document.getElementById('rtPullRefreshHint');if(!el){el=document.createElement('div');el.id='rtPullRefreshHint';el.className='rt-pull-refresh-hint';el.textContent='Lepaskan untuk memperbarui';document.body.appendChild(el);}el.classList.add('show');}},{passive:true});
+    document.addEventListener('touchend',function(e){if(!pullArmed)return;pullArmed=false;var dy=e.changedTouches&&e.changedTouches.length?e.changedTouches[0].clientY-pullStartY:0;var hint=document.getElementById('rtPullRefreshHint');if(hint)hint.classList.remove('show');if(dy>95&&atTop()&&!pullBusy&&typeof refreshCurrentPage==='function'){pullBusy=true;try{refreshCurrentPage();}finally{setTimeout(function(){pullBusy=false;},900);}}},{passive:true});
+    // Tukar posisi card Rentang Usia dan Inventaris di Portal Informasi.
+    function swapDashboardCards(){var page=document.getElementById('page-dashboard');if(!page)return;var age=Array.from(page.querySelectorAll('.card')).find(function(c){var h=c.querySelector('.card-header');return h&&h.textContent.indexOf('Rentang Usia Warga')>=0;});var asset=Array.from(page.querySelectorAll('.card')).find(function(c){var h=c.querySelector('.card-header');return h&&h.textContent.indexOf('Daftar Inventaris Aset')>=0;});if(!age||!asset)return;var a=age.parentElement,b=asset.parentElement;if(!a||!b||a.className.indexOf('col-xl-6')>=0)return;var ac=a.className;a.className=b.className;b.className=ac;var markerA=document.createComment('rt-age-slot'),markerB=document.createComment('rt-asset-slot');a.parentNode.insertBefore(markerA,a);b.parentNode.insertBefore(markerB,b);markerA.parentNode.replaceChild(b,markerA);markerB.parentNode.replaceChild(a,markerB);}
+    var dashObserveTarget=byId('page-dashboard');if(dashObserveTarget&&window.MutationObserver){var dashCardObserver=new MutationObserver(function(){setTimeout(swapDashboardCards,30);});dashCardObserver.observe(dashObserveTarget,{childList:true,subtree:true});}document.addEventListener('DOMContentLoaded',function(){setTimeout(swapDashboardCards,400);});
+    // Keep mobile browser / Android status bar aligned with the blue brand header.
+    var theme=document.querySelector('meta[name="theme-color"]');if(!theme){theme=document.createElement('meta');theme.name='theme-color';document.head.appendChild(theme);}theme.content='#0d6efd';
+  })();
+
+</script>
   </body>
 </html>

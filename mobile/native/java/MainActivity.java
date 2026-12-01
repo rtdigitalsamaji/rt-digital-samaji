@@ -14,12 +14,12 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NativeToolsPlugin.class);
         super.onCreate(savedInstanceState);
 
-        // Status bar & navigation bar putih, ikon (jam, baterai, sinyal) gelap
+        // Status bar biru mengikuti header aplikasi; ikon status putih. Navigation bar tetap putih.
         Window w = getWindow();
-        w.setStatusBarColor(Color.WHITE);
+        w.setStatusBarColor(Color.parseColor("#0d6efd"));
         w.setNavigationBarColor(Color.WHITE);
         WindowInsetsControllerCompat c = new WindowInsetsControllerCompat(w, w.getDecorView());
-        c.setAppearanceLightStatusBars(true);
+        c.setAppearanceLightStatusBars(false);
         c.setAppearanceLightNavigationBars(true);
     }
 }
