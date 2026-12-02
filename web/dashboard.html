@@ -8,9 +8,9 @@
 <script src="config.js"></script>
 <script src="assets/gas-bridge.js?v=3bb9e314"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
-<script src="assets/web-pdf.js?v=58385762"></script>
+<script src="assets/web-pdf.js?v=20261202-final"></script>
 <script src="assets/native-shim.js?v=07c959d6"></script>
-<script src="assets/pwa.js?v=4f0e326b"></script>
+<script src="assets/pwa.js?v=20261202-final"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -418,6 +418,8 @@
 
         <!-- ==================== PAGE: DASHBOARD ==================== -->
         <div id="page-menu-utama" class="page-view d-none">
+        <div class="row g-4 align-items-start rt-menu-layout">
+          <div class="col-12 col-xl-8" id="menuUtamaMainColumn">
         <div class="mb-4"></div>
         <div id="menuUtamaRoleCard" class="mb-4"></div>
         <div class="row g-3" id="menuUtamaShortcuts">
@@ -429,6 +431,25 @@
           <div class="col-6 col-md-4 d-none" id="menuShortcutJadwal"><button class="btn btn-light border-0 shadow-sm w-100 p-3 h-100" onclick="showPage('security')"><i class="fa-solid fa-shield-halved fa-lg d-block mb-2 text-success"></i>Jadwal Jaga</button></div>
           <div class="col-6 col-md-4"><button class="btn btn-light border-0 shadow-sm w-100 p-3 h-100" onclick="showPage('layanan-warga')"><i class="fa-solid fa-handshake-angle fa-lg d-block mb-2 text-info"></i>Layanan Warga</button></div>
           <div class="col-6 col-md-4"><button class="btn btn-light border-0 shadow-sm w-100 p-3 h-100" onclick="showPage('warga')"><i class="fa-solid fa-users fa-lg d-block mb-2 text-secondary"></i>Data Warga</button></div>
+        </div>
+          </div>
+          <aside class="col-12 col-xl-4 rt-menu-side-column" id="menuUtamaSideColumn">
+            <div class="rt-menu-side-card">
+              <div class="rt-menu-side-head"><span><i class="fa-solid fa-shield-halved me-2"></i>Security On Duty</span><span class="badge bg-success-subtle text-success">Info</span></div>
+              <p class="small text-secondary mb-3">Lihat jadwal jaga dan status petugas keamanan lingkungan.</p>
+              <button type="button" class="btn btn-sm btn-outline-success w-100" id="rtMenuSecurityShortcut" onclick="goToSecurityDashboardCard()">Lihat Security On Duty <i class="fa-solid fa-arrow-right ms-1"></i></button>
+            </div>
+            <div class="rt-menu-side-card">
+              <div class="rt-menu-side-head"><span><i class="fa-solid fa-calendar-days me-2"></i>Agenda & Pengumuman</span></div>
+              <p class="small text-secondary mb-3">Informasi kegiatan dan pengumuman terbaru lingkungan.</p>
+              <button type="button" class="btn btn-sm btn-outline-primary w-100" onclick="showPage('agenda-pengumuman')">Lihat Agenda <i class="fa-solid fa-arrow-right ms-1"></i></button>
+            </div>
+            <div class="rt-menu-side-card">
+              <div class="rt-menu-side-head"><span><i class="fa-solid fa-handshake-angle me-2"></i>Layanan Warga</span></div>
+              <p class="small text-secondary mb-3">Akses permohonan surat, pengaduan, dan saran warga.</p>
+              <button type="button" class="btn btn-sm btn-outline-primary w-100" onclick="showPage('layanan-warga')">Buka Layanan <i class="fa-solid fa-arrow-right ms-1"></i></button>
+            </div>
+          </aside>
         </div>
       </div>
 
@@ -819,7 +840,7 @@
               <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
                 <h5 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-handshake-angle text-primary me-2"></i>Permohonan Layanan & Aduan Warga</h5>
               </div>
-              <ul class="nav nav-tabs border-bottom-0 mt-3" id="layananWargaTabs" role="tablist">
+              <ul class="nav nav-tabs border-bottom-0 mt-3 d-none" id="layananWargaTabs" role="tablist">
                 <li class="nav-item" role="presentation">
                   <button class="nav-link active fw-semibold text-secondary d-flex align-items-center gap-2" id="tab-surat-btn" data-bs-toggle="tab" data-bs-target="#tab-surat" type="button" role="tab" onclick="switchLayananTab('surat')">
                     📄 Permohonan Surat
@@ -3271,7 +3292,7 @@
       if (dbWarga.length === 0) html += '<tr><td colspan="3" class="text-center text-muted py-4">Belum ada data</td></tr>';
       else dbWarga.slice(0, 5).forEach(function(w) { var bc = String(w.status_warga || '').trim().toUpperCase() === 'AKTIF' ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning'; html += '<tr><td class="fw-medium">' + escapeHTML(w.nama) + '</td><td>Blok ' + escapeHTML(w.blok_rumah || '-') + ' / ' + escapeHTML(w.no_rumah || '-') + '</td><td><span class="badge ' + bc + '">' + escapeHTML(w.status_warga) + '</span></td></tr>'; });
       html += '</tbody></table></div></div></div></div>' +
-        '<div class="col-12 col-xl-5"><div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center"><h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-shield-halved text-primary me-2"></i>Security On Duty</h6><span class="badge bg-success-subtle text-success">Hari Ini</span></div><div class="card-body px-4 pb-4" id="dashSecurityBody"></div></div></div>' +
+        '<div class="col-12 col-xl-5"><div class="card border-0 shadow-sm rounded-3 h-100" id="securityDashboardCard"><div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center"><h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-shield-halved text-primary me-2"></i>Security On Duty</h6><span class="badge bg-success-subtle text-success">Hari Ini</span></div><div class="card-body px-4 pb-4" id="dashSecurityBody"></div></div></div>' +
       '</div>';
 
       container.innerHTML = html;
@@ -3537,7 +3558,7 @@
     };
 
     window.exportWargaCSV = function() {
-      if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mengekspor data warga.','warning'); return; }
+      if (['Warga','Security'].indexOf(Auth.getRole()) >= 0) { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mengekspor data warga.','warning'); return; }
       var filtered = dbWarga;
       // Hapus NIK dan No KK dari header
       var csv = '\uFEFF' + 'No,Nama,Blok,No Rumah,JK,Agama,Tgl Lahir,Status Tinggal,Status Warga,Posisi KK,No HP\r\n';
@@ -4880,7 +4901,7 @@
     };
 
     window.openAsetModal = function(id) {
-      if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat menambah aset.','warning'); return; }
+      if (['Warga','Security'].indexOf(Auth.getRole()) >= 0) { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat menambah aset.','warning'); return; }
       // Kategori aset berasal dari Settings. Pastikan data settings selesai dimuat
       // sebelum modal dibuka agar pilihan kategori tidak kosong saat tambah/edit.
       if (!isSettingsLoaded) {
@@ -5383,7 +5404,14 @@
     };
     window.switchAgendaPengumumanTab = function(t) { currentAgendaPengumumanTab = t; };
 
-    function renderAgendaPengumuman() { window.dbPengumuman = dbPengumuman || []; renderAgendaTable(); renderPengumumanTable(); renderAgendaPengumumanCombined_(); }
+    function renderAgendaPengumuman() {
+      window.dbPengumuman = dbPengumuman || [];
+      var restricted = ['Warga','Security'].indexOf(Auth.getRole()) >= 0;
+      ['btnBuatAgendaGabungan','btnCetakDaftarHadirGabungan','btnBuatPengumumanGabungan','btnBuatAgenda','btnCetakDaftarHadir','btnBuatPengumuman'].forEach(function(id){
+        var b=document.getElementById(id); if(b) b.classList.toggle('d-none', restricted);
+      });
+      renderAgendaTable(); renderPengumumanTable(); renderAgendaPengumumanCombined_();
+    }
     function renderAgendaPengumumanCombined_(){ var c=document.getElementById('agendaPengumumanGabungan'); if(!c)return; var f=document.getElementById('filterStatusAgendaGabungan')?.value||''; var items=[]; (dbAgenda||[]).forEach(function(a){var st=String(a.status||'AKAN DATANG').toUpperCase(); if(st==='TERJADWAL')st='AKAN DATANG'; if(!f||st===f)items.push({kind:'agenda',date:a.tanggal_jam,title:a.judul_kegiatan,status:st,obj:a});}); (dbPengumuman||[]).forEach(function(p){items.push({kind:'pengumuman',date:p.tanggal,title:p.judul,status:'PENTING',obj:p});}); items.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));}); if(!items.length){c.innerHTML='<div class="text-center text-muted py-4">Belum ada agenda atau pengumuman.</div>';return;} var h='<div class="row g-3 rt-article-grid">'; items.forEach(function(it){var o=it.obj, isA=it.kind==='agenda', body=isA?('Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\n'+(o.kategori||'')):(o.isi_pengumuman||''), short=body.length>170?body.substring(0,170)+'…':body; var acts=''; if(['Warga','Security'].indexOf(Auth.getRole())<0){acts=isA?'<button class="btn btn-sm btn-light border text-primary" onclick="openAgendaModal(\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteAgenda(\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-trash"></i></button><button class="btn btn-sm btn-outline-danger" onclick="printAgendaPengumumanLetter(\'agenda\',\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>':'<button class="btn btn-sm btn-light border text-primary" onclick="openPengumumanModal(\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengumuman(\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-trash"></i></button><button class="btn btn-sm btn-outline-danger" onclick="printAgendaPengumumanLetter(\'pengumuman\',\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>'; } else if(isA){var attended=(dbKehadiranUser||[]).some(function(k){return String(k.id_agenda)===String(o.id_agenda)}); acts=attended?'<span class="badge bg-success-subtle text-success">Siap Hadir</span>':'<button class="btn btn-sm btn-outline-primary" onclick="confirmAgendaAttendance(\''+escapeHTML(o.id_agenda)+'\')">Siap Hadir</button>'; } var photoUrl=String(o.foto_url||'').trim(); var photoHtml=photoUrl?'<div class="rt-article-photo mb-3"><img src="'+escapeHTML(getDirectDriveImageUrl(photoUrl))+'" alt="'+escapeHTML(it.title||'Foto agenda/pengumuman')+'" loading="lazy" style="display:block;width:100%;height:190px;object-fit:cover;border-radius:12px" onerror="this.closest(\'.rt-article-photo\').style.display=\'none\'"></div>':''; h+='<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">'+photoHtml+'<div class="d-flex justify-content-between mb-2"><span class="badge '+(isA?'bg-primary-subtle text-primary':'bg-danger-subtle text-danger')+'">'+(isA?'AGENDA':'PENTING')+'</span><span class="small text-muted">'+safeDate(it.date)+'</span></div><h6 class="fw-bold">'+escapeHTML(it.title||'-')+'</h6><p class="small text-secondary" style="white-space:pre-wrap">'+escapeHTML(short)+'</p><button class="btn btn-link btn-sm p-0" onclick="showAgendaPengumumanDetail(\''+it.kind+'\',\''+escapeHTML(isA?o.id_agenda:o.id_pengumuman)+'\')">Baca selengkapnya <i class="fa-solid fa-arrow-right"></i></button><div class="rt-article-actions mt-3">'+acts+'</div></article></div>';}); c.innerHTML=h+'</div>'; }
     window.showAgendaPengumumanDetail=function(kind,id){var a=kind==='agenda'?(dbAgenda||[]).find(function(x){return String(x.id_agenda)===String(id)}):(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)});if(!a)return;var title=kind==='agenda'?a.judul_kegiatan:a.judul;var body=kind==='agenda'?'Tanggal & Jam: '+(a.tanggal_jam||'-')+'\nLokasi: '+(a.lokasi||'-')+'\nStatus: '+(a.status||'-')+'\nKategori: '+(a.kategori||'-'):(a.isi_pengumuman||'');Swal.fire({title:escapeHTML(title),html:'<div class="text-start" style="white-space:pre-wrap">'+escapeHTML(body)+'</div>',width:650,confirmButtonText:'Tutup'});};
     // Helper tanda tangan untuk cetak bukti/kartu iuran (client-side).
@@ -5408,14 +5436,15 @@
     };
     window.RT_DOCUMENT_SIGNATORY_MATRIX={kartu_iuran:['Ketua RT','Admin','Bendahara'],arus_kas_bulanan:['Ketua RT','Admin','Bendahara'],arus_kas_project:['Ketua RT','Admin','Bendahara'],pemeliharaan_lingkungan:['Wakil RT','Seksi Lingkungan'],pembangunan_lingkungan:['Wakil RT','Seksi Lingkungan'],rekap_iuran:['Admin','Bendahara'],pengumuman:['Ketua RT','Sekretaris'],agenda:['Ketua RT','Sekretaris']};
     window.printAgendaPengumumanLetter=function(kind,id,contactsLoaded){
+      if(['Warga','Security'].indexOf(Auth.getRole())>=0){Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mencetak dokumen.','warning');return;}
       if(!contactsLoaded&&(!dbKontakPengurus||!dbKontakPengurus.length)){fetchKontakPengurus(function(){window.printAgendaPengumumanLetter(kind,id,true);});return;}
       var o=kind==='agenda'?(dbAgenda||[]).find(function(x){return String(x.id_agenda)===String(id)}):(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)});if(!o)return;
       var isA=kind==='agenda',title=isA?o.judul_kegiatan:o.judul,body=isA?('Dalam rangka '+(o.judul_kegiatan||'kegiatan lingkungan')+', dengan ini kami mengundang warga untuk hadir pada kegiatan berikut.\n\nHari/Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\nKategori: '+(o.kategori||'-')):(o.isi_pengumuman||''),brand=window._brand||{};
-      var address=['BLOK C-D',brand.kelurahan,brand.kecamatan,'Kabupaten Bogor'].filter(Boolean).join(' · '),logo=brand.logo_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(brand.logo_url))+'" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0">':'';
+      var address='Kelurahan Sukaluyu Kecamatan Tamansari - Kabupaten Bogor',logo=brand.logo_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(brand.logo_url))+'" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0">':'';
       var roles=window.RT_DOCUMENT_SIGNATORY_MATRIX[kind]||['Ketua RT','Sekretaris'];
       var signHtml=roles.map(function(role){var person=(dbKontakPengurus||[]).find(function(p){return String(p.jabatan||'').toLowerCase().replace(/\s+/g,' ').trim()===role.toLowerCase();});return '<div class="sign"><div>'+escapeHTML(role)+'</div>'+(person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:150px;max-height:75px;margin:8px auto;object-fit:contain">':'<div style="height:90px"></div>')+'<b><u>'+(person?escapeHTML(person.nama):'________________')+'</u></b></div>';}).join('');
       var dateText='Bogor, '+new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak surat.','warning');return;}
-      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHTML(title)+'</title><style>@page{size:A4 portrait;margin:22mm}body{font:12pt Arial;margin:0;line-height:1.6;color:#111}.head{display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:12px;margin-bottom:22px}.head>div{text-align:left}.head h2{font-size:16pt;margin:0}.head .addr{font-size:10pt}.meta{margin:16px 0}.body{white-space:pre-wrap;text-align:justify}.signatures{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;margin-top:48px}.sign{width:42%;text-align:center;margin:0}.date{margin:14px 0 4px}.meta div{margin:2px 0}</style></head><body><div class="head">'+logo+'<div><h2>'+escapeHTML(brand.perumahan||'PENGURUS RT')+'</h2><div>BLOK C-D</div><div class="addr">'+escapeHTML(address)+'</div></div></div><div class="date">'+escapeHTML(dateText)+'</div><div class="meta"><div>Nomor: '+escapeHTML(o.no_surat||'-')+'</div><div>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><div>Perihal: '+escapeHTML(title||'-')+'</div></div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+escapeHTML(body)+'</div><div class="signatures">'+signHtml+'</div></body></html>');w.document.close();
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="rt-pdf-max-pages" content="2"><title>'+escapeHTML(title)+'</title><style>@page{size:A4 portrait;margin:14mm 16mm}*{box-sizing:border-box}body{font:11pt Arial;margin:0;line-height:1.5;color:#111}.head{display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;break-inside:avoid}.head>div{text-align:left}.head h2{font-size:15pt;margin:0}.head .addr{font-size:9.5pt}.meta{margin:12px 0}.body{white-space:pre-wrap;text-align:justify;overflow-wrap:anywhere}.signatures{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;margin-top:32px;break-inside:avoid;page-break-inside:avoid}.sign{width:42%;text-align:center;margin:0;break-inside:avoid}.date{margin:10px 0 4px}.meta div{margin:2px 0}p{margin:8px 0}</style></head><body><div class="head">'+logo+'<div><h2>'+escapeHTML(brand.perumahan||'PENGURUS RT')+'</h2><div>BLOK C-D RT 04 RW 06</div><div class="addr">'+escapeHTML(address)+'</div></div></div><div class="date">'+escapeHTML(dateText)+'</div><div class="meta"><div>Nomor: '+escapeHTML(o.no_surat||'-')+'</div><div>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><div>Perihal: '+escapeHTML(title||'-')+'</div></div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+escapeHTML(body)+'</div><div class="signatures">'+signHtml+'</div></body></html>');w.document.close();
     };
     window.renderAgendaPengumuman = renderAgendaPengumuman;
 
@@ -5519,7 +5548,7 @@
     }
 
         window.openAgendaModal = function(id) {
-      if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat membuat agenda.','warning'); return; }
+      if (['Warga','Security'].indexOf(Auth.getRole()) >= 0) { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat membuat agenda.','warning'); return; }
       var form = document.getElementById('agendaForm'); form.reset();
       document.getElementById('agenda_id').value = ''; document.getElementById('agenda_no_surat').value=''; document.getElementById('agenda_lampiran').value=''; document.getElementById('agenda_body').value='';
       document.getElementById('agenda_laporan_existing').innerHTML = ''; document.getElementById('agenda_foto_existing').innerHTML='';
@@ -5544,6 +5573,7 @@
     };
 
     window.openPengumumanModal = function(id) {
+      if (['Warga','Security'].indexOf(Auth.getRole()) >= 0) { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat membuat pengumuman.','warning'); return; }
       var form = document.getElementById('pengumumanForm'); form.reset();
       document.getElementById('pengumuman_id').value = ''; document.getElementById('pengumuman_no_surat').value=''; document.getElementById('pengumuman_lampiran').value=''; document.getElementById('pengumuman_foto_existing').innerHTML='';
       if (id) {
@@ -5576,7 +5606,7 @@
     };
 
     window.openPrintDaftarHadirModal = function(id) {
-      if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mencetak daftar hadir.','warning'); return; }
+      if (['Warga','Security'].indexOf(Auth.getRole()) >= 0) { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mencetak daftar hadir.','warning'); return; }
       var form = document.getElementById('daftarHadirForm'); form.reset();
       document.getElementById('daftar_hadir_jumlah').value = 20;
       if (id) {
@@ -5788,9 +5818,12 @@
     window.fetchSecurityData = function() {
       var requestedPage = 'security';
       var secRole = Auth.getRole();
-      var calls = secRole === 'Security'
-        ? [Promise.resolve({success:true,data:[]}), gasRun('getSecurityJadwal', Auth.getToken(), {}), Promise.resolve({success:true,data:[]}), gasRun('getSecurityShiftOptions',Auth.getToken())]
-        : [gasRun('getSecurityPetugas', Auth.getToken()), gasRun('getSecurityJadwal', Auth.getToken(), {}), gasRun('getSecurityAbsensi', Auth.getToken(), {}), gasRun('getSecurityShiftOptions',Auth.getToken())];
+      var calls = [
+        gasRun('getSecurityPetugas', Auth.getToken()),
+        gasRun('getSecurityJadwal', Auth.getToken(), {}),
+        secRole === 'Security' ? Promise.resolve({success:true,data:[]}) : gasRun('getSecurityAbsensi', Auth.getToken(), {}),
+        gasRun('getSecurityShiftOptions', Auth.getToken())
+      ];
       
       Promise.all(calls).then(function(rs) {
         rs = (rs || []).map(function(r) { return r || { success: true, data: [] }; });
@@ -6775,7 +6808,7 @@
     };
 
     window.printAsetPDF = function() {
-    if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mencetak daftar aset.','warning'); return; }
+    if (['Warga','Security'].indexOf(Auth.getRole()) >= 0) { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mencetak daftar aset.','warning'); return; }
     showFullPageLoading('Menyiapkan PDF Aset...');
     gasRun('getAsetPdfHtml', Auth.getToken()).then(function(res) {
       hideFullPageLoading();
@@ -6790,7 +6823,7 @@
    * [BARU v2.7] Cetak PDF Daftar Aset — backend getAsetPdfHtml.
    */
   window.printAsetPDF = function() {
-    if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mencetak daftar aset.','warning'); return; }
+    if (['Warga','Security'].indexOf(Auth.getRole()) >= 0) { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mencetak daftar aset.','warning'); return; }
     showFullPageLoading('Menyiapkan PDF Aset...');
     gasRun('getAsetPdfHtml', Auth.getToken()).then(function(res) {
       hideFullPageLoading();
@@ -6805,7 +6838,7 @@
    * [BARU v2.7] Ekspor CSV Aset.
    */
   window.exportAsetExcel = function() {
-    if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mengekspor data aset.','warning'); return; }
+    if (['Warga','Security'].indexOf(Auth.getRole()) >= 0) { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mengekspor data aset.','warning'); return; }
     var rows = (dbAset || []).map(function(a, i) {
       return {
         'NO': i + 1,
@@ -6871,7 +6904,7 @@
 
 
     window.printDaftarHadirPDF = function(e) {
-      if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mencetak daftar hadir.','warning'); return; }
+      if (['Warga','Security'].indexOf(Auth.getRole()) >= 0) { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mencetak daftar hadir.','warning'); return; }
       if(e) e.preventDefault();
       var agenda = document.getElementById('daftar_hadir_acara'), tgl = document.getElementById('daftar_hadir_tanggal'), tempat = document.getElementById('daftar_hadir_tempat');
       var rows = (dbWarga||[]).filter(function(w){ return String(w.status_warga||'').toUpperCase() === 'AKTIF'; });
@@ -7689,7 +7722,7 @@
 
       // ==================== IMPOR CSV FUNCTIONS ====================
     window.openImportWargaModal = function() {
-      if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mengimpor.','warning'); return; }
+      if (['Warga','Security'].indexOf(Auth.getRole()) >= 0) { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mengimpor.','warning'); return; }
       if (Auth.getRole() === 'Security') { Swal.fire('Akses Ditolak', 'Hanya Staff/Admin yang dapat mengimpor.', 'warning'); return; }
       document.getElementById('import_warga_file').value = '';
       document.getElementById('import_warga_preview').innerHTML = '';
@@ -8475,7 +8508,7 @@
     };
 
     window.openArsipImportModal = function() {
-      if (Auth.getRole() === 'Warga') { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mengimpor.','warning'); return; }
+      if (['Warga','Security'].indexOf(Auth.getRole()) >= 0) { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mengimpor.','warning'); return; }
       var panel=document.getElementById('arsipImportAdminPanel'); if(!panel){Swal.fire('Tidak tersedia','Panel impor CSV tidak ditemukan.','warning');return;}
       var content=panel.querySelector('.card');
       Swal.fire({title:'Impor CSV Transaksi Lama',html:content?content.outerHTML.replace(/id="arsipImportAdminPanel"/g,''):'',width:900,showConfirmButton:false,showCloseButton:true,didOpen:function(){
@@ -8767,7 +8800,7 @@
 
   function renderGreetingAndShortcuts(){
     var page=byId('page-menu-utama');if(!page)return;
-    var head=page.querySelector(':scope > .mb-4');
+    var mainCol=byId('menuUtamaMainColumn');var head=(mainCol&&mainCol.querySelector(':scope > .mb-4'))||page.querySelector(':scope > .mb-4');
     if(head){
       var brand=window._brand||window.__RT_BRAND__||{};
       var logoUrl=brand.logo_url||brand.LOGO_URL||brand.menu_logo_url||brand.MENU_LOGO_URL||'';
@@ -8838,51 +8871,47 @@
     var c=byId('menuUtamaRoleCard');if(!c)return;
     var r=role(),name=userName();c.classList.add('rt-role-card');
     if(r==='Warga'){
-      c.innerHTML='<div class="kas-summary-card saldo rt-warga-card"><div class="label">IURAN PEMELIHARAAN LINGKUNGAN</div><div class="value" style="font-size:1.35rem;line-height:1.35">'+esc(name)+'</div><div class="kas-sub"><b id="rtWargaBulan" style="font-size:1.2rem">Memuat periode...</b><div class="d-flex align-items-center gap-2 flex-wrap"><b id="rtWargaNominal" style="font-size:1.5rem">Memuat nominal...</b><span id="rtWargaStatus" class="badge bg-danger">Belum Bayar</span></div></div><div id="rtWargaPayRow" class="rt-iuran-payrow"></div></div>';
+      c.innerHTML='<section class="rt-new-status-card rt-new-iuran-card"><div class="rt-new-card-head"><span><i class="fa-solid fa-credit-card me-2"></i>Status Iuran</span><button type="button" onclick="showPage(\'ceklist-iuran\')" class="rt-new-seeall">Lihat Semua <i class="fa-solid fa-arrow-right"></i></button></div><div class="rt-new-iuran-main"><img src="assets/img/st-due.png" alt="" onerror="this.style.display=\'none\'"><div><div class="rt-new-iuran-name">'+esc(name)+'</div><div class="rt-new-iuran-amount" id="rtWargaNominal">Memuat nominal...</div><div class="rt-new-iuran-period" id="rtWargaBulan">Memuat periode...</div></div></div><div class="rt-new-iuran-status" id="rtWargaStatus"><i class="fa-solid fa-circle-info"></i> Memuat status pembayaran...</div><div class="rt-new-iuran-action" id="rtWargaPayRow"></div></section>';
       var y=new Date().getFullYear(),m=new Date().getMonth(),keys=window._paymentMonthKeys||['jan','feb','mar','apr','mei','jun','jul','agt','sep','okt','nov','des'],names=window._paymentMonthNames||['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
       if(byId('rtWargaBulan'))byId('rtWargaBulan').textContent=names[m]+' '+y;
       Promise.resolve(gasRun('getCeklistIuranData',Auth.getToken(),String(y))).then(function(res){
         if(res&&Array.isArray(res.data)){window.dbCeklistIuran=res.data;dbCeklistIuran=res.data;}
-        var row=(res&&res.data||[]).find(function(x){return String(x.id_warga)===String(Auth.getIdWarga());});var k=keys[m],paid=row&&row[k],pending=row&&row[k+'_pending'];
-        var st=byId('rtWargaStatus'),nom=byId('rtWargaNominal'),pay=byId('rtWargaPayRow');
-        if(st){st.textContent=paid?'LUNAS':pending?'Menunggu Verifikasi':'Belum Bayar';st.className='badge '+(paid?'bg-success':pending?'bg-warning text-dark':'bg-danger');var card=st.closest('.kas-summary-card');if(card)card.style.background=paid?'linear-gradient(135deg,#198754,#157347)':pending?'linear-gradient(135deg,#f0ad00,#d69e00)':'linear-gradient(135deg,#dc3545,#b02a37)';}
-        if(pay){pay.innerHTML='<div class="d-flex align-items-center justify-content-between gap-2 flex-wrap w-100"><span class="small fw-semibold">'+(paid?'Terima kasih atas partisipasinya.':pending?'Pembayaran sedang diperiksa.':'Segera lakukan pembayaran')+'</span>'+(paid?'<button type="button" class="btn btn-light btn-sm fw-semibold" onclick="downloadCurrentUserIuranReceipt(\''+keys[m]+'\',\''+y+'\')">Cetak Bukti</button>':pending?'<span class="badge bg-light text-dark">Menunggu Verifikasi</span>':'<button type="button" class="btn btn-success btn-sm fw-semibold" id="rtWargaBayar">Bayar Sekarang</button>')+'</div>';}
+        var row=(res&&res.data||[]).find(function(x){return String(x.id_warga)===String(Auth.getIdWarga());}),k=keys[m],paid=!!(row&&row[k]),pending=!!(row&&row[k+'_pending']);
+        var st=byId('rtWargaStatus'),pay=byId('rtWargaPayRow');
+        if(st){st.innerHTML=paid?'<i class="fa-solid fa-circle-check"></i> Sudah Lunas':pending?'<i class="fa-solid fa-clock"></i> Menunggu Verifikasi':'<i class="fa-solid fa-circle-exclamation"></i> Belum Bayar';st.className='rt-new-iuran-status '+(paid?'is-paid':pending?'is-pending':'is-unpaid');}
+        if(pay){
+          pay.innerHTML=paid?'<span class="small text-success fw-semibold">Terima kasih atas partisipasinya.</span><button type="button" class="btn btn-outline-success btn-sm" onclick="downloadCurrentUserIuranReceipt(\''+k+'\',\''+y+'\')">Cetak Bukti</button>':
+            pending?'<span class="small text-warning-emphasis fw-semibold">Pembayaran sedang diperiksa.</span>':
+            '<span class="small text-secondary">Segera lakukan pembayaran</span><button type="button" class="btn btn-success btn-sm" id="rtWargaBayar">Bayar Sekarang</button>';
+        }
         if(!paid&&!pending&&pay){var b=byId('rtWargaBayar');if(b)b.addEventListener('click',function(){if(typeof openPaymentModal==='function')openPaymentModal(Auth.getIdWarga(),name,names[m],String(y));});}
-        gasRun('getIuranPaymentQuote',Auth.getToken(),Auth.getIdWarga(),String(y)).then(function(q){if(nom&&q&&q.success&&q.months&&q.months[k])nom.textContent=formatRupiah(q.months[k].tarif||0);else if(nom)nom.textContent='Nominal belum tersedia';});
-      }).catch(function(){var st=byId('rtWargaStatus');if(st)st.textContent='Data belum tersedia';});
+        gasRun('getIuranPaymentQuote',Auth.getToken(),Auth.getIdWarga(),String(y)).then(function(q){var ne=byId('rtWargaNominal');if(ne&&q&&q.success&&q.months&&q.months[k])ne.textContent=formatRupiah(q.months[k].tarif||0);else if(ne)ne.textContent='Nominal belum tersedia';});
+      }).catch(function(){var st=byId('rtWargaStatus');if(st)st.textContent='Status iuran belum dapat dimuat.';});
     }else if(r==='Security'){
-      c.innerHTML='<div class="kas-summary-card saldo rt-security-card" style="height:auto;min-height:0"><div class="label">Security On Duty</div><div class="value" style="font-size:1.3rem" id="rtSecurityName">'+esc(name)+'</div><div id="rtSecurityStatus" class="kas-sub">Memuat jadwal dan status absensi...</div><div id="rtSecurityActions" class="rt-iuran-payrow justify-content-start gap-2 flex-wrap"></div></div>';
+      c.innerHTML='<section class="rt-new-status-card rt-new-security-card"><div class="rt-new-card-head"><span><i class="fa-solid fa-calendar-check me-2"></i>Jadwal Security</span><button type="button" onclick="showPage(\'security\')" class="rt-new-seeall">Lihat Semua <i class="fa-solid fa-arrow-right"></i></button></div><div class="rt-new-security-main"><img src="assets/img/st-guard.png" alt="" onerror="this.style.display=\'none\'"><div class="rt-new-security-info"><b>Security On Duty</b><span class="rt-security-tag">Jadwal Jaga</span><div id="rtSecurityStatus" class="small">Memuat jadwal hari ini...</div></div></div><div id="rtSecurityActions" class="rt-new-security-actions"></div></section>';
       gasRun('getSecuritySelfStatus',Auth.getToken()).then(function(res){
         var el=byId('rtSecurityStatus'),actions=byId('rtSecurityActions');if(!el)return;
         var arr=res&&res.data||[];
-        if(!arr.length){
-          var card=el.closest('.kas-summary-card');if(card)card.style.background='linear-gradient(135deg,#0d6efd,#0b5ed7)';
-          el.textContent='Libur / tidak ada jadwal jaga hari ini';if(actions)actions.innerHTML='';return;
-        }
-        var card=el.closest('.kas-summary-card');
-        var isOff=arr.every(function(x){return String(x.shift_code||'').toUpperCase()==='O';});
-        var allDone=arr.every(function(x){return x.sudah_checkout;});
-        var anyCheckin=arr.some(function(x){return x.sudah_checkin;});
-        if(card)card.style.background=isOff?'linear-gradient(135deg,#0d6efd,#0b5ed7)':allDone?'linear-gradient(135deg,#198754,#157347)':anyCheckin?'linear-gradient(135deg,#f0ad00,#d69e00)':'linear-gradient(135deg,#dc3545,#b02a37)';
-        el.innerHTML=arr.map(function(x){
-          var off=String(x.shift_code||'').toUpperCase()==='O';
-          var state=off?'Libur':x.sudah_checkout?'Sudah checkout':x.sudah_checkin?'Sudah check-in':'Belum check-in';
-          return '<div class="d-flex align-items-center justify-content-between gap-2 flex-wrap"><span>Shift '+esc(x.shift_code||'-')+' · '+esc(x.jam_mulai||'')+(x.jam_mulai&&x.jam_selesai?'–':'')+esc(x.jam_selesai||'')+'</span><span class="badge bg-light text-dark">'+state+'</span></div>';
-        }).join('');
-        if(actions){
-          actions.innerHTML=arr.map(function(x){
-            var off=String(x.shift_code||'').toUpperCase()==='O';
-            if(off)return '';
-            return '<button type="button" class="btn btn-light btn-sm fw-semibold" style="height:38px;min-width:108px;padding:7px 12px;font-size:.84rem" onclick="openSecurityAbsenModal(\'checkin\',\''+esc(x.id_jadwal)+'\')" '+(x.sudah_checkin?'disabled':'')+'>Check-in</button><button type="button" class="btn btn-outline-light btn-sm fw-semibold" style="height:38px;min-width:108px;padding:7px 12px;font-size:.84rem" onclick="openSecurityAbsenModal(\'checkout\',\''+esc(x.id_jadwal)+'\')" '+(!x.sudah_checkin||x.sudah_checkout?'disabled':'')+'>Check-out</button>';
-          }).join('');
-        }
-      }).catch(function(){var el=byId('rtSecurityStatus');if(el)el.textContent='Jadwal belum dapat dimuat';});
+        if(!arr.length){el.textContent='Tidak ada jadwal jaga hari ini.';if(actions)actions.innerHTML='';return;}
+        el.innerHTML=arr.map(function(x){var off=String(x.shift_code||'').toUpperCase()==='O';var state=off?'Libur':x.sudah_checkout?'Selesai shift':x.sudah_checkin?'Sudah check-in':'Belum check-in';return '<div><b>Shift '+esc(x.shift_code||'-')+'</b> · '+esc(x.jam_mulai||'')+'–'+esc(x.jam_selesai||'')+' <span class="text-muted">('+state+')</span></div>';}).join('');
+        if(actions)actions.innerHTML=arr.map(function(x){if(String(x.shift_code||'').toUpperCase()==='O')return '';return '<button type="button" class="btn btn-success btn-sm" onclick="openSecurityAbsenModal(\'checkin\',\''+esc(x.id_jadwal)+'\')" '+(x.sudah_checkin?'disabled':'')+'>Check-in</button><button type="button" class="btn btn-outline-success btn-sm" onclick="openSecurityAbsenModal(\'checkout\',\''+esc(x.id_jadwal)+'\')" '+(!x.sudah_checkin||x.sudah_checkout?'disabled':'')+'>Check-out</button>';}).join('');
+      }).catch(function(){var el=byId('rtSecurityStatus');if(el)el.textContent='Jadwal belum dapat dimuat.';});
     }else{
-    c.innerHTML='<div class="kas-summary-card saldo"><span class="label" style="font-weight:700;font-size:1.3rem;"><i class="fa-solid fa-scale-balanced me-1"></i> Saldo Terkini</span><span class="value" id="rtSaldoTerkini" style="font-size:2.3rem;font-weight:700;">Memuat saldo...</span><span class="kas-sub" style="font-size:1.05rem;font-weight:600;"><span>Cash <b id="rtSaldoCash">-</b></span><span>Bank <b id="rtSaldoBank">-</b></span></span></div>';
+      c.innerHTML='<div class="kas-summary-card saldo"><span class="label" style="font-weight:700;font-size:1.3rem;"><i class="fa-solid fa-scale-balanced me-1"></i> Saldo Terkini</span><span class="value" id="rtSaldoTerkini" style="font-size:2.3rem;font-weight:700;">Memuat saldo...</span><span class="kas-sub" style="font-size:1.05rem;font-weight:600;"><span>Cash <b id="rtSaldoCash">-</b></span><span>Bank <b id="rtSaldoBank">-</b></span></span></div>';
       gasRun('getPublicFinancialAndAssetData').then(function(res){var f=res&&res.financials||{};var el=byId('rtSaldoTerkini');if(el)el.textContent=formatRupiah(f.totalSaldo||0);var cash=byId('rtSaldoCash'),bank=byId('rtSaldoBank');if(cash)cash.textContent=formatRupiah(f.saldoCash||0);if(bank)bank.textContent=formatRupiah(f.saldoBank||0);}).catch(function(){var el=byId('rtSaldoTerkini');if(el)el.textContent='-';});
     }
   }
 
+  // Pintasan Security On Duty tersedia untuk seluruh role dan membuka kartu pada Portal Informasi.
+  window.goToSecurityDashboardCard=function(){
+    if(typeof showPage==='function')showPage('dashboard');
+    var attempts=0;
+    (function scrollWhenReady(){
+      var target=byId('securityDashboardCard')||byId('dashSecurityBody');
+      if(target){target.scrollIntoView({behavior:'smooth',block:'center'});return;}
+      if(++attempts<20)setTimeout(scrollWhenReady,250);
+    })();
+  };
   // Replace the previous plain role card with the shared cash-summary design.
   window.renderMenuUtamaRoleCard=renderRoleCard;
   // Hook navigation so the integrated category state and role-aware cards stay current.
@@ -9104,6 +9133,41 @@ body{font-family:'Plus Jakarta Sans','Inter',sans-serif;background:var(--light-b
 @media(max-width:991.98px){.main-header{padding:.7rem 1rem}.sidebar{top:0!important;height:100vh!important}.sidebar-menu{padding-top:16px}.content-body{padding:1rem}.rt-menu-greeting-block{background-image:none;box-shadow:none;background:transparent;padding:6px 2px}.rt-menu-greeting{font-size:1.25rem!important}.rt-sal{position:static;transform:none;margin-top:12px;justify-content:flex-end}.rt-sal img{width:52px;height:52px}.rt-shortcut-btn .rt-gi{width:56px;height:56px}.rt-shortcut-btn{font-size:.8rem!important}}
 @media(max-width:575.98px){.rt-shortcut-btn{font-size:.74rem!important;min-height:104px!important}.rt-sal{position:absolute;right:12px;top:auto;bottom:14px;margin:0}.rt-sal img{width:44px;height:44px}}
 </style>
+
+<style id="rtFinalMenuCards">
+#page-menu-utama .rt-menu-layout{margin:0;align-items:start}
+#page-menu-utama #menuUtamaMainColumn{min-width:0}
+#page-menu-utama .rt-menu-side-column{display:flex;flex-direction:column;gap:14px}
+.rt-menu-side-card{background:#fff;border:1px solid #e7edf0;border-radius:18px;padding:18px;box-shadow:0 6px 18px rgba(15,35,45,.06)}
+.rt-menu-side-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;color:#29423e;margin-bottom:8px}
+.rt-menu-side-head i{color:#168b74}
+.rt-new-status-card{background:#fff;border:1px solid #e8eef0;border-radius:20px;padding:18px 20px;box-shadow:0 6px 18px rgba(15,35,45,.06);color:#263f3a}
+.rt-new-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:1.12rem;font-weight:800;color:#29423e}
+.rt-new-card-head>span i{color:#188b75}
+.rt-new-seeall{border:0;border-radius:30px;background:#edf1f4;color:#172b27;font-size:.82rem;font-weight:700;padding:8px 14px;white-space:nowrap}
+.rt-new-iuran-main{display:flex;align-items:center;gap:16px;margin:14px 4px 12px}
+.rt-new-iuran-main img{width:82px;height:82px;object-fit:contain;flex:0 0 82px}
+.rt-new-iuran-name{font-size:.86rem;font-weight:700;color:#64736f}
+.rt-new-iuran-amount{font-size:1.65rem;font-weight:800;line-height:1.25;color:#263e39}
+.rt-new-iuran-period{font-size:.82rem;color:#687a75;margin-top:2px}
+.rt-new-iuran-status{display:flex;align-items:center;gap:9px;border-radius:16px;padding:12px 16px;background:#fcefee;color:#b54130;font-size:.98rem;font-weight:600}
+.rt-new-iuran-status.is-paid{background:#e8f7ee;color:#16834b}
+.rt-new-iuran-status.is-pending{background:#fff6df;color:#946200}
+.rt-new-iuran-action{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
+.rt-new-iuran-action .btn{font-size:.78rem;padding:5px 11px;border-radius:9px}
+.rt-new-security-main{display:flex;align-items:center;gap:16px;background:#e7f4ee;border-radius:17px;padding:12px 16px;margin-top:14px}
+.rt-new-security-main img{width:104px;height:104px;object-fit:contain;flex:0 0 104px}
+.rt-new-security-info{min-width:0}
+.rt-new-security-info>b{display:block;font-size:1.2rem;color:#304a44}
+.rt-security-tag{display:inline-block;background:#bfe5d4;color:#275c4a;border-radius:30px;padding:5px 13px;font-size:.82rem;font-weight:700;margin:5px 0}
+.rt-new-security-info #rtSecurityStatus{line-height:1.5;color:#425d55}
+.rt-new-security-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.rt-new-security-actions .btn{font-size:.78rem;padding:6px 12px;border-radius:9px}
+#securityDashboardCard{scroll-margin-top:90px}
+@media(min-width:1200px){#page-menu-utama .rt-menu-side-column{position:sticky;top:92px}}
+@media(max-width:575.98px){.rt-new-status-card{padding:14px}.rt-new-iuran-main{gap:10px}.rt-new-iuran-main img{width:68px;height:68px;flex-basis:68px}.rt-new-iuran-amount{font-size:1.35rem}.rt-new-security-main{gap:10px;padding:10px}.rt-new-security-main img{width:82px;height:82px;flex-basis:82px}.rt-new-security-info>b{font-size:1rem}.rt-menu-side-card{padding:15px}}
+</style>
+
 <script id="rtGreenDashJs">
 (function(){'use strict';var A='assets/img/',$=function(i){return document.getElementById(i)};
 var SB={'Menu Utama':'s-home','Beranda':'s-home','Dashboard':'i-dashboard','Data Warga':'i-residents','Arus Kas':'i-cashflow','Rekap Iuran':'s-iuran','Rekap Iuran Project/Sosial':'s-iuran','Verifikasi Pembayaran':'st-ok','Aset & Inventaris':'i-inventory','Layanan Warga':'i-resident-services','Kegiatan Lingkungan':'s-lingkungan','Agenda & Pengumuman':'s-agenda','Daftar UMKM':'s-umkm','Security On Duty':'s-security','Data User & Audit':'i-users-audit','Pengaturan':'s-settings'};

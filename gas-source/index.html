@@ -208,7 +208,7 @@ body{font-family:'Plus Jakarta Sans','Inter','Segoe UI',sans-serif;background:va
   <style>@keyframes rtSplashFadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}#rtInstallSplash button{transition:transform .18s ease,box-shadow .18s ease}#rtInstallSplash button:active{transform:scale(.98)}</style>
   <div id="rtInstallSplash" role="dialog" aria-modal="true" aria-labelledby="rtInstallSplashTitle" style="display:flex;position:fixed;inset:0;animation:rtSplashFadeIn .45s ease both;z-index:99999;background:linear-gradient(145deg,#064a40,#118a73 62%,#4fc3b8);color:#fff;align-items:center;justify-content:center;padding:24px;text-align:center;">
     <div style="width:min(100%,430px);margin:auto;">
-      <img src="assets/icons/icon-192.png" alt="RT Digital" style="width:104px;height:104px;border-radius:50%;background:#fff;padding:14px;object-fit:contain;aspect-ratio:1/1;box-shadow:0 12px 35px rgba(0,0,0,.2);">
+      <img src="assets/icons/icon-192.png" alt="RT Digital" style="display:block;width:104px;height:104px;min-width:104px;min-height:104px;margin:0 auto;border-radius:50%;overflow:hidden;clip-path:circle(50% at 50% 50%);background:#fff;padding:14px;object-fit:contain;object-position:center;aspect-ratio:1/1;box-shadow:0 12px 35px rgba(0,0,0,.2);">
       <div class="small fw-bold mt-4" style="letter-spacing:.16em;opacity:.82;">PORTAL WARGA</div>
       <h1 id="rtInstallSplashTitle" class="fw-bold mt-2 mb-2">RT Digital Samaji</h1>
       <p style="color:rgba(255,255,255,.88);line-height:1.6;">Pasang RT Digital ke layar utama agar akses informasi, layanan, dan notifikasi warga lebih mudah.</p>
@@ -526,7 +526,7 @@ body{font-family:'Plus Jakarta Sans','Inter','Segoe UI',sans-serif;background:va
   </div></div>
   <footer class="rt-foot" id="rtKontak"><div class="in">
     <div class="brand"><img src="assets/img/logo-white.png" alt=""><div><b>RT Digital Samaji</b>Maju Bersama, Harmonis Selamanya</div></div>
-    <div class="col"><b>Kontak Kami</b><div><i class="fas fa-phone me-2"></i>0812-3456-7890</div><div><i class="fas fa-envelope me-2"></i>rt.samaji@desa.id</div></div>
+    <div class="col"><b>Kontak Kami</b><div><i class="fas fa-phone me-2"></i><a id="rtFooterKetuaPhone" href="#" class="text-reset text-decoration-none">Memuat nomor Ketua RT...</a></div><div><i class="fas fa-envelope me-2"></i><a href="mailto:rt04rw06samaji@gmail.com" class="text-reset text-decoration-none">rt04rw06samaji@gmail.com</a></div></div>
     <div class="col"><b>Ikuti Kami</b><div class="rt-soc"><span><i class="fab fa-whatsapp"></i></span><span><i class="fab fa-youtube"></i></span><span><i class="fab fa-facebook-f"></i></span></div></div></div>
     <div class="rt-copy"><span>© 2026 RT Digital Samaji. Semua hak dilindungi.</span><span>Dengan Teknologi, Untuk Komunitas Kita <i class="fas fa-heart" style="color:#ff6b6b"></i></span></div></footer>
   <!-- ===== PART 1 SELESAI — LANJUT PART 2 (MODAL) ===== -->
@@ -737,11 +737,38 @@ body{font-family:'Plus Jakarta Sans','Inter','Segoe UI',sans-serif;background:va
       return div.innerHTML;
     }
 
+    function loadPublicKetuaRTContact() {
+      var el = document.getElementById('rtFooterKetuaPhone');
+      if (!el) return;
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        el.textContent = 'Hubungi Ketua RT';
+        el.removeAttribute('href');
+        return;
+      }
+      google.script.run.withSuccessHandler(function(res) {
+        var phone = String(res && res.no_hp || '').replace(/[^0-9+]/g, '');
+        if (!phone) {
+          el.textContent = 'Hubungi Pengurus RT';
+          el.removeAttribute('href');
+          return;
+        }
+        el.textContent = res.nama ? res.nama + ' · ' + phone : phone;
+        var wa = phone.replace(/^0/, '62').replace(/^\+/, '');
+        el.href = 'https://wa.me/' + wa;
+        el.target = '_blank';
+        el.rel = 'noopener';
+      }).withFailureHandler(function() {
+        el.textContent = 'Hubungi Pengurus RT';
+        el.removeAttribute('href');
+      }).getPublicKetuaRTContact();
+    }
+
     // ==================== INIT ====================
     document.addEventListener('DOMContentLoaded', function() {
       checkPublicUserSession();
       loadPublicData();
       loadPublicSettings();
+      loadPublicKetuaRTContact();
       
       // Bind forms
       var suratForm = document.getElementById('publicSuratForm');
@@ -807,11 +834,45 @@ body{font-family:'Plus Jakarta Sans','Inter','Segoe UI',sans-serif;background:va
     function rtDateParts(s){var M=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],x=new Date(String(s||'').replace(' ','T'));if(isNaN(x))return{d:'--',m:'',t:''};var hh=('0'+x.getHours()).slice(-2)+'.'+('0'+x.getMinutes()).slice(-2)+' WIB';return{d:('0'+x.getDate()).slice(-2),m:M[x.getMonth()],t:hh};}
     function scrollOrFocusLogin() {
       var token = sessionStorage.getItem('sessionToken') || sessionStorage.getItem('token');
-      if (token) { goToMyDashboard(); } 
-      else {
-        document.getElementById('publicUsername').focus();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (token) { goToMyDashboard(); return; }
+
+      var card = document.getElementById('cardLoginForm');
+      var username = document.getElementById('publicUsername');
+      if (!card) return;
+
+      // Pastikan card terlihat sebelum menghitung posisi, termasuk jika sebelumnya tersembunyi.
+      card.classList.remove('d-none');
+      card.setAttribute('tabindex', '-1');
+      card.style.scrollMarginTop = '96px';
+
+      // Gunakan koordinat dokumen + window.scrollTo sebagai jalur utama.
+      // Ini lebih konsisten pada browser mobile dan Android WebView daripada hanya focus()/scrollIntoView().
+      function moveToLoginCard() {
+        var top = card.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 96;
+        if (!isFinite(top)) top = 0;
+        try { window.scrollTo({ top: Math.max(0, top), left: 0, behavior: 'smooth' }); }
+        catch (e) { window.scrollTo(0, Math.max(0, top)); }
+        // Fallback untuk WebView lama yang mengabaikan object options.
+        window.setTimeout(function () {
+          var currentTop = card.getBoundingClientRect().top;
+          if (Math.abs(currentTop - 96) > 40) {
+            var retryTop = card.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 96;
+            try { window.scrollTo(0, Math.max(0, retryTop)); } catch (e) { document.documentElement.scrollTop = Math.max(0, retryTop); }
+          }
+        }, 220);
       }
+
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          moveToLoginCard();
+          window.setTimeout(function () {
+            // Fokus tidak boleh memicu scroll kedua yang membatalkan posisi card.
+            if (username) {
+              try { username.focus({ preventScroll: true }); } catch (e) { /* fokus opsional di WebView lama */ }
+            }
+          }, 350);
+        });
+      });
     }
 
     function navigateTop(url) {

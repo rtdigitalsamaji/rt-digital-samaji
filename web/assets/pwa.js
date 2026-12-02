@@ -142,7 +142,7 @@
     status('RT Digital berhasil dipasang di perangkat.');
   });
 
-  function nativeApp(){try{return !!(window.RTNative)||(!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()));}catch(e){return !!window.RTNative;}}
+  function nativeApp(){try{return !!(window.RTNative&&typeof window.RTNative.isNative==='function'&&window.RTNative.isNative())||!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());}catch(e){return false;}}
   function splashInstalled(){try{return isStandalone()||localStorage.getItem('rt_pwa_installed')==='1';}catch(e){return isStandalone();}}
   function setSplashInstalled(){var a=byId('rtSplashInstallBtn'),b=byId('rtSplashContinueBtn'),h=byId('rtSplashHelp');if(a){a.classList.add('d-none');}if(b){b.classList.remove('d-none');}if(h)h.textContent='Aplikasi sudah terpasang. Tekan Lanjutkan untuk membuka portal warga.';}
   function hideSplash(){var s=byId('rtInstallSplash');if(s){s.style.transition='opacity .28s ease,transform .28s ease';s.style.opacity='0';s.style.transform='translateY(-10px)';setTimeout(function(){s.style.display='none';document.body.style.overflow='';},300);}}

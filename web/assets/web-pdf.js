@@ -100,7 +100,7 @@
     // Semua dokumen distandarkan ke A4 portrait. CSS landscape dari template lama
     // tidak boleh mengubah orientasi hasil unduhan.
     var pageWpx = 794, pageWmm = 210, pageHmm = 297, margin = 10;
-    var iframe = null;
+    var iframe = null, maxPages = 0;
     var cleanup = function () { try { if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe); } catch (e) {} };
     busy('Menyiapkan PDF...');
 
@@ -149,7 +149,7 @@
       var y = 0, first = firstPage;
       while (y < canvas.height - 2) {
         var end = Math.min(y + sliceMax, canvas.height);
-        if (end < canvas.height) {
+        if (end < canvas.height && !maxPages) {
           var best = -1;
           for (var i = 0; i < safe.length; i++) {
             if (safe[i] <= end && safe[i] > y + sliceMax * 0.15) best = safe[i];
@@ -182,9 +182,18 @@
       var parsed = parser.parseFromString(html, 'text/html');
       [].slice.call(parsed.head.querySelectorAll('style,link[rel="stylesheet"]')).forEach(function (n) { d.head.appendChild(d.importNode(n, true)); });
       var parsedBody = parsed.body;
+      var maxPagesMeta = parsed.querySelector('meta[name="rt-pdf-max-pages"]');
+      maxPages = maxPagesMeta ? Math.max(0, Number(maxPagesMeta.getAttribute('content')) || 0) : 0;
       d.body.style.cssText = parsedBody.getAttribute('style') || 'font-family:Arial,sans-serif;margin:0;padding:0;width:794px;background:#fff;';
       [].slice.call(parsedBody.childNodes).forEach(function (n) { d.body.appendChild(d.importNode(n, true)); });
-      return waitReady(d).then(function () { return d; });
+      return waitReady(d).then(function () {
+        if (maxPages > 0) {
+          var maxContentPx = maxPages * (pageHmm - margin * 2) * 96 / 25.4;
+          var contentPx = Math.max(d.body.scrollHeight, d.body.offsetHeight, d.body.getBoundingClientRect().height, 1);
+          if (contentPx > maxContentPx) d.body.style.zoom = String(maxContentPx / contentPx);
+        }
+        return d;
+      });
     }).then(function (d) {
       var groups = makeGroups(d.body);
       var pdf = new g.jspdf.jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });

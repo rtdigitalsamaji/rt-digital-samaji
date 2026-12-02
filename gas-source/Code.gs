@@ -4985,6 +4985,25 @@ function getPublicSettings() {
   return settings;
 }
 
+/** Nomor kontak publik Ketua RT untuk footer halaman depan. Hanya satu kontak jabatan Ketua RT yang diekspos. */
+function getPublicKetuaRTContact() {
+  var sheet = getPengurusSheet_();
+  if (!sheet || sheet.getLastRow() < 2) return { success: true, nama: '', no_hp: '' };
+  var data = sheet.getDataRange().getValues();
+  var map = getColumnMap_(sheet);
+  for (var i = 1; i < data.length; i++) {
+    var jabatan = String(data[i][map['jabatan']] || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (/^ketua\s+rt(?:\b|$)/.test(jabatan)) {
+      return {
+        success: true,
+        nama: String(data[i][map['nama']] || ''),
+        no_hp: sanitizePhone_(data[i][map['no_hp']] || '')
+      };
+    }
+  }
+  return { success: true, nama: '', no_hp: '' };
+}
+
 // ==================== MODUL PENGATURAN LAPORAN ====================
 
 /** Dana ditahan operasional 1 bulan = total Biaya Operasional Fix Perbulan (otomatis, tidak bisa diedit). */
@@ -5052,8 +5071,11 @@ function savePengaturanLaporan(token, payload) {
 // ==================== MODUL SECURITY ====================
 
 function getSecurityPetugas(token) {
-  var auth = requireRole_(token, 'Staff');
+  // Daftar nama petugas dibutuhkan oleh seluruh petugas Security untuk membaca kalender bersama.
+  // Endpoint ini hanya membaca data; perubahan tetap dibatasi ke Staff/Admin.
+  var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return { success: false, data: [], message: auth.message };
+  if (auth.role === 'Warga') return { success: false, data: [], message: 'Kalender Security hanya dapat dilihat pengurus dan petugas Security.' };
   var sh = getAppSheet_('SecurityPetugas');
   if (!sh) return { success: true, data: [] };
   var d = sh.getDataRange().getValues();
@@ -5204,6 +5226,7 @@ function legacy_securityShiftTime_(shiftCode, field, existingValue) {
 function getSecurityJadwal(token, filter) {
   var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return { success: false, data: [], message: auth.message };
+  if (auth.role === 'Warga') return { success: false, data: [], message: 'Kalender Security hanya dapat dilihat pengurus dan petugas Security.' };
   var sh = getAppSheet_('SecurityJadwal');
   if (!sh) return { success: true, data: [] };
   var d = sh.getDataRange().getValues(), m = getColumnMap_(sh), a = [];
@@ -5219,9 +5242,6 @@ function getSecurityJadwal(token, filter) {
       };
     }
   }
-  if (auth.role === 'Security' && !auth.id_security) {
-    return { success: true, data: [], message: 'Akun Security belum dihubungkan. Isi DATA_USER.ID_SECURITY.' };
-  }
   for (var i = 1; i < d.length; i++) {
     var id = String(v2Cell_(d[i], m, 'ID_JADWAL', '') || '');
     if (!id) continue;
@@ -5229,7 +5249,7 @@ function getSecurityJadwal(token, filter) {
     if (filter && filter.tahun && String(tgl).substring(0, 4) !== String(filter.tahun)) continue;
     if (filter && filter.bulan && String(tgl).substring(5, 7) !== String(filter.bulan)) continue;
     var securityId = String(v2Cell_(d[i], m, 'ID_SECURITY', '') || '');
-    if (auth.role === 'Security' && securityId !== String(auth.id_security)) continue;
+    // Semua akun Security dapat melihat jadwal seluruh rekan kerja (read-only).
     var petugas = petugasById[securityId] || {};
     a.push({
       id_jadwal: id,
