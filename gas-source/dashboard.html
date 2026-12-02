@@ -1056,6 +1056,8 @@
 
         <!-- ==================== PAGE: SECURITY ==================== -->
         <div id="page-security" class="page-view d-none">
+          <div id="securityPublicDutyCard" class="card border-0 shadow-sm rounded-3 mb-4"><div class="card-header bg-white border-0 pt-3 px-3 d-flex justify-content-between align-items-center"><h6 class="fw-bold mb-0"><i class="fa-solid fa-shield-halved text-primary me-2"></i>Security Hari Ini</h6><button type="button" class="btn btn-sm btn-outline-secondary" onclick="refreshSecurityPublicDuty()"><i class="fa-solid fa-rotate me-1"></i>Refresh</button></div><div class="card-body p-3" id="securityPublicDutyBody"><div class="text-center text-muted py-3"><span class="spinner-border spinner-border-sm me-2"></span>Memuat petugas yang sedang bertugas...</div></div></div>
+          <div id="securityAdminTabsWrap">
           <div class="card border-0 shadow-sm rounded-3 mb-4">
             <div class="card-body p-3">
               <ul class="nav nav-tabs border-bottom-0" id="securityTabs" role="tablist">
@@ -1152,6 +1154,7 @@
               </div>
             </div>
           </div>
+          </div><!-- /securityAdminTabsWrap -->
         </div>
 
       <!-- ==================== PAGE: USERS ==================== -->
@@ -1834,7 +1837,7 @@
               <div class="col-md-6 mb-3"><label for="pengumuman_tipe" class="form-label small fw-semibold">Tipe Pengumuman</label><select class="form-select" id="pengumuman_tipe" required><option value="INFO">INFO</option><option value="PENTING">PENTING</option></select></div>
             </div>
             <div class="row"><div class="col-md-6 mb-3"><label class="form-label small fw-semibold" for="pengumuman_no_surat">No. Surat</label><input class="form-control" id="pengumuman_no_surat" placeholder="Nomor surat"></div><div class="col-md-6 mb-3"><label class="form-label small fw-semibold" for="pengumuman_lampiran">Lampiran</label><input class="form-control" id="pengumuman_lampiran" placeholder="-"></div></div><div class="mb-3"><label for="pengumuman_judul" class="form-label small fw-semibold">Judul Pengumuman</label><input type="text" class="form-control" id="pengumuman_judul" required></div>
-            <div class="mb-3"><label for="pengumuman_foto_file" class="form-label small fw-semibold">Foto Pengumuman (Opsional)</label><input type="file" class="form-control" id="pengumuman_foto_file" accept="image/*"><div id="pengumuman_foto_existing" class="small text-muted mt-1"></div></div><div class="mb-3"><label for="pengumuman_isi" class="form-label small fw-semibold">Isi Pengumuman</label><textarea class="form-control" id="pengumuman_isi" rows="6" required></textarea></div>
+            <div class="mb-3"><label for="pengumuman_foto_file" class="form-label small fw-semibold">Foto Pengumuman (Opsional)</label><input type="file" class="form-control" id="pengumuman_foto_file" accept="image/*"><div id="pengumuman_foto_existing" class="small text-muted mt-1"></div></div><div class="mb-3"><label for="pengumuman_isi" class="form-label small fw-semibold">Isi Pengumuman</label><textarea class="form-control" id="pengumuman_isi" rows="8" maxlength="20000" required style="height:240px;max-height:320px;overflow-y:auto!important;resize:vertical;white-space:pre-wrap;"></textarea><div class="d-flex justify-content-end mt-1"><small id="pengumumanCharCount" class="text-muted" aria-live="polite">0 / 20.000 karakter</small></div></div>
           </div>
           <div class="modal-footer bg-light"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary">Simpan Pengumuman</button></div>
         </form>
@@ -2310,7 +2313,7 @@
   // skrip bawaan dokumen (mis. window.print() otomatis) tidak boleh jalan di iframe tersembunyi
   function stripScripts(html) { return String(html || '').replace(/<script[\s\S]*?<\/script\s*>/gi, ''); }
 
-  var VERSION = 'v4';
+  var VERSION = 'v5-light';
   function isWebView() { return /;\s*wv\)/i.test(navigator.userAgent || ''); }
   // penanda diagnosis kecil di dialog: mode apa yang terdeteksi
   function diag() {
@@ -2358,7 +2361,7 @@
     // Semua dokumen distandarkan ke A4 portrait. CSS landscape dari template lama
     // tidak boleh mengubah orientasi hasil unduhan.
     var pageWpx = 794, pageWmm = 210, pageHmm = 297, margin = 10;
-    var iframe = null, maxPages = 0;
+    var iframe = null;
     var cleanup = function () { try { if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe); } catch (e) {} };
     busy('Menyiapkan PDF...');
 
@@ -2407,7 +2410,7 @@
       var y = 0, first = firstPage;
       while (y < canvas.height - 2) {
         var end = Math.min(y + sliceMax, canvas.height);
-        if (end < canvas.height && !maxPages) {
+        if (end < canvas.height) {
           var best = -1;
           for (var i = 0; i < safe.length; i++) {
             if (safe[i] <= end && safe[i] > y + sliceMax * 0.15) best = safe[i];
@@ -2419,7 +2422,7 @@
         var ctx = part.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, part.height);
         ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
         if (!first) pdf.addPage();
-        pdf.addImage(part.toDataURL('image/jpeg', 0.9), 'JPEG', margin, margin, cw, Math.min(ch, h / pxPerMm));
+        pdf.addImage(part.toDataURL('image/jpeg', 0.82), 'JPEG', margin, margin, cw, Math.min(ch, h / pxPerMm));
         first = false; y = end;
       }
       return first;
@@ -2440,16 +2443,9 @@
       var parsed = parser.parseFromString(html, 'text/html');
       [].slice.call(parsed.head.querySelectorAll('style,link[rel="stylesheet"]')).forEach(function (n) { d.head.appendChild(d.importNode(n, true)); });
       var parsedBody = parsed.body;
-      var maxPagesMeta = parsed.querySelector('meta[name="rt-pdf-max-pages"]');
-      maxPages = maxPagesMeta ? Math.max(0, Number(maxPagesMeta.getAttribute('content')) || 0) : 0;
       d.body.style.cssText = parsedBody.getAttribute('style') || 'font-family:Arial,sans-serif;margin:0;padding:0;width:794px;background:#fff;';
       [].slice.call(parsedBody.childNodes).forEach(function (n) { d.body.appendChild(d.importNode(n, true)); });
       return waitReady(d).then(function () {
-        if (maxPages > 0) {
-          var maxContentPx = maxPages * (pageHmm - margin * 2) * 96 / 25.4;
-          var contentPx = Math.max(d.body.scrollHeight, d.body.offsetHeight, d.body.getBoundingClientRect().height, 1);
-          if (contentPx > maxContentPx) d.body.style.zoom = String(maxContentPx / contentPx);
-        }
         return d;
       });
     }).then(function (d) {
@@ -5703,9 +5699,10 @@
       var isA=kind==='agenda',title=isA?o.judul_kegiatan:o.judul,body=isA?('Dalam rangka '+(o.judul_kegiatan||'kegiatan lingkungan')+', dengan ini kami mengundang warga untuk hadir pada kegiatan berikut.\n\nHari/Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\nKategori: '+(o.kategori||'-')):(o.isi_pengumuman||''),brand=window._brand||{};
       var address='Kelurahan Sukaluyu Kecamatan Tamansari - Kabupaten Bogor',logo=brand.logo_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(brand.logo_url))+'" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0">':'';
       var roles=window.RT_DOCUMENT_SIGNATORY_MATRIX[kind]||['Ketua RT','Sekretaris'];
-      var signHtml=roles.map(function(role){var person=(dbKontakPengurus||[]).find(function(p){return String(p.jabatan||'').toLowerCase().replace(/\s+/g,' ').trim()===role.toLowerCase();});return '<div class="sign"><div>'+escapeHTML(role)+'</div>'+(person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:150px;max-height:75px;margin:8px auto;object-fit:contain">':'<div style="height:90px"></div>')+'<b><u>'+(person?escapeHTML(person.nama):'________________')+'</u></b></div>';}).join('');
+      var signHtml='<table class="signatures"><tr>'+roles.map(function(role){var person=(dbKontakPengurus||[]).find(function(p){return String(p.jabatan||'').toLowerCase().replace(/\s+/g,' ').trim()===role.toLowerCase();});return '<td class="sign"><div>'+escapeHTML(role)+'</div>'+(person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:150px;max-height:75px;margin:8px auto;object-fit:contain">':'<div style="height:90px"></div>')+'<b><u>'+(person?escapeHTML(person.nama):'________________')+'</u></b></td>';}).join('')+'</tr></table>';
+      var bodyHtml=String(body||'').replace(/\r\n?/g,'\n').split('\n').map(function(line){return '<p>'+ (line.trim()?escapeHTML(line):'&nbsp;') +'</p>';}).join('');
       var dateText='Bogor, '+new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak surat.','warning');return;}
-      w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="rt-pdf-max-pages" content="2"><title>'+escapeHTML(title)+'</title><style>@page{size:A4 portrait;margin:14mm 16mm}*{box-sizing:border-box}body{font:11pt Arial;margin:0;line-height:1.5;color:#111}.head{display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;break-inside:avoid}.head>div{text-align:left}.head h2{font-size:15pt;margin:0}.head .addr{font-size:9.5pt}.meta{margin:12px 0}.body{white-space:pre-wrap;text-align:justify;overflow-wrap:anywhere}.signatures{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;margin-top:32px;break-inside:avoid;page-break-inside:avoid}.sign{width:42%;text-align:center;margin:0;break-inside:avoid}.date{margin:10px 0 4px}.meta div{margin:2px 0}p{margin:8px 0}</style></head><body><div class="head">'+logo+'<div><h2>'+escapeHTML(brand.perumahan||'PENGURUS RT')+'</h2><div>BLOK C-D RT 04 RW 06</div><div class="addr">'+escapeHTML(address)+'</div></div></div><div class="date">'+escapeHTML(dateText)+'</div><div class="meta"><div>Nomor: '+escapeHTML(o.no_surat||'-')+'</div><div>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><div>Perihal: '+escapeHTML(title||'-')+'</div></div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+escapeHTML(body)+'</div><div class="signatures">'+signHtml+'</div></body></html>');w.onload=function(){try{var fit=function(){var bodyEl=w.document.body;if(!bodyEl)return;var maxHeight=2*(297-28)*96/25.4;var contentHeight=Math.max(bodyEl.scrollHeight,bodyEl.offsetHeight);if(contentHeight>maxHeight)bodyEl.style.zoom=String(Math.max(.55,maxHeight/contentHeight));};var imgs=Array.prototype.slice.call(w.document.images||[]);Promise.all(imgs.map(function(im){return im.complete?Promise.resolve():new Promise(function(resolve){im.onload=im.onerror=resolve;});})).then(function(){setTimeout(fit,80);});}catch(e){}};w.document.close();
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHTML(title)+'</title><style>@page{size:A4 portrait;margin:14mm 16mm}*{box-sizing:border-box}body{font:11pt Arial;margin:0;line-height:1.5;color:#111}.head{display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;break-inside:avoid;page-break-inside:avoid}.head>div{text-align:left}.head h2{font-size:15pt;margin:0}.head .addr{font-size:9.5pt}.meta{margin:12px 0}.body{text-align:justify;overflow-wrap:anywhere}.body p{margin:0 0 8px;white-space:pre-wrap;orphans:2;widows:2}.signatures{width:100%;border-collapse:collapse;margin-top:28px;break-inside:avoid;page-break-inside:avoid}.sign td{width:'+Math.floor(100/roles.length)+'%;text-align:center;vertical-align:top;padding:0 8px;break-inside:avoid;page-break-inside:avoid}.date{margin:10px 0 4px}.meta div{margin:2px 0}p{margin:8px 0}</style></head><body><div class="head">'+logo+'<div><h2>'+escapeHTML(brand.perumahan||'PENGURUS RT')+'</h2><div>BLOK C-D RT 04 RW 06</div><div class="addr">'+escapeHTML(address)+'</div></div></div><div class="date">'+escapeHTML(dateText)+'</div><div class="meta"><div>Nomor: '+escapeHTML(o.no_surat||'-')+'</div><div>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><div>Perihal: '+escapeHTML(title||'-')+'</div></div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+bodyHtml+'</div>'+signHtml+'</body></html>');w.onload=function(){var imgs=Array.prototype.slice.call(w.document.images||[]);Promise.all(imgs.map(function(im){return im.complete?Promise.resolve():new Promise(function(resolve){im.onload=im.onerror=resolve;});})).then(function(){w.focus();});};w.document.close();
     };
     window.renderAgendaPengumuman = renderAgendaPengumuman;
 
@@ -5833,6 +5830,9 @@
       new bootstrap.Modal(document.getElementById('agendaModal')).show();
     };
 
+    function updatePengumumanCharCount(){var el=document.getElementById('pengumuman_isi'),count=document.getElementById('pengumumanCharCount');if(!el||!count)return;count.textContent=String(el.value.length).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' / 20.000 karakter';count.classList.toggle('text-danger',el.value.length>=20000);}
+    document.addEventListener('input',function(e){if(e.target&&e.target.id==='pengumuman_isi')updatePengumumanCharCount();});
+
     window.openPengumumanModal = function(id) {
       if (['Warga','Security'].indexOf(Auth.getRole()) >= 0) { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat membuat pengumuman.','warning'); return; }
       var form = document.getElementById('pengumumanForm'); form.reset();
@@ -5850,6 +5850,7 @@
         document.getElementById('pengumuman_tanggal').value = new Date().toISOString().substring(0, 10);
         document.getElementById('pengumuman_tipe').value = 'PENTING';
       }
+      updatePengumumanCharCount();
       new bootstrap.Modal(document.getElementById('pengumumanModal')).show();
     };
 
@@ -6076,7 +6077,26 @@
     window.deleteDokumentasiKegiatan=function(id,jenis){Swal.fire({title:'Hapus dokumentasi ini?',icon:'warning',showCancelButton:true,confirmButtonText:'Hapus'}).then(function(r){if(!r.isConfirmed)return;gasRun('deleteDokumentasiKegiatan',Auth.getToken(),id).then(function(x){if(!x||!x.success)throw new Error(x&&x.message||'Gagal menghapus.');if(jenis==='pembangunan')fetchPembangunanLingkungan();else fetchPemeliharaanLingkungan();}).catch(function(e){Swal.fire('Gagal',e.message,'error');});});};
 
     // ==================== SECURITY ====================
+    var securityPublicRefreshTimer=null;
+    window.refreshSecurityPublicDuty=function(){
+      var body=document.getElementById('securityPublicDutyBody');if(!body)return;
+      gasRun('getPublicSecurityOnDuty').then(function(res){
+        if(!res||!res.success)throw new Error(res&&res.message||'Data belum tersedia.');
+        var items=res.jadwal||[];
+        if(!items.length){body.innerHTML='<div class="text-center text-muted py-4"><i class="fa-solid fa-user-shield fa-2x d-block mb-2 opacity-50"></i>Tidak ada petugas yang sedang bertugas saat ini.</div>';return;}
+        body.innerHTML=items.map(function(j){
+          var foto=j.foto_security?'<img src="'+escapeHTML(getDirectDriveImageUrl(j.foto_security))+'" alt="Foto '+escapeHTML(j.nama_security||'Security')+'" class="rounded-3" style="width:92px;height:104px;object-fit:cover" onerror="this.style.display=\'none\'">':'<div class="rounded-3 bg-light d-flex align-items-center justify-content-center" style="width:92px;height:104px"><i class="fa-solid fa-user-shield fa-3x text-secondary"></i></div>';
+          var done=!!j.sudah_checkout,checked=!!j.sudah_checkin,badge=done?'<span class="badge bg-success">Selesai check-out</span>':checked?'<span class="badge bg-warning text-dark">Sudah check-in</span>':'<span class="badge bg-danger">Belum check-in</span>';
+          var wa=j.no_hp_security?'<a class="btn btn-success btn-sm mt-2" target="_blank" rel="noopener" href="https://wa.me/'+formatWaLinkNumber(j.no_hp_security)+'"><i class="fa-brands fa-whatsapp me-1"></i>Hubungi via WA</a>':'';
+          return '<div class="d-flex gap-3 align-items-start border rounded-4 p-3 mb-2 bg-light-subtle">'+foto+'<div class="flex-grow-1 min-w-0"><div class="fw-bold fs-6">'+escapeHTML(j.nama_security||'Petugas Security')+'</div><div class="my-2">'+badge+'</div><div class="small text-muted"><i class="fa-regular fa-clock me-1"></i>Shift '+escapeHTML(j.shift_code||'-')+' · '+escapeHTML(j.jam_mulai||'-')+'–'+escapeHTML(j.jam_selesai||'-')+'</div>'+wa+'</div></div>';
+        }).join('');
+      }).catch(function(err){body.innerHTML='<div class="alert alert-warning small mb-0">'+escapeHTML(err.message||'Gagal memuat informasi security.')+'</div>';});
+    };
+    function startSecurityPublicRefresh(){if(securityPublicRefreshTimer)clearInterval(securityPublicRefreshTimer);window.refreshSecurityPublicDuty();securityPublicRefreshTimer=setInterval(function(){if(activePage==='security')window.refreshSecurityPublicDuty();},60000);}
     window.fetchSecurityData = function() {
+      startSecurityPublicRefresh();
+      if(Auth.getRole()==='Warga'){var wrap=document.getElementById('securityAdminTabsWrap');if(wrap)wrap.classList.add('d-none');return;}
+      var wrap=document.getElementById('securityAdminTabsWrap');if(wrap)wrap.classList.remove('d-none');
       var requestedPage = 'security';
       // Kalender dibaca bersama oleh seluruh role, termasuk akun Security.
       // Data absensi rinci tetap dimuat hanya untuk pengurus.
@@ -7926,7 +7946,7 @@
         show('navRekapIuran', r !== 'Security');
         show('navRekapProject', false);
         show('navUmkm', r !== 'Security');
-        show('navSecurity', ['Admin', 'Staff', 'Security'].indexOf(r) >= 0);
+        show('navSecurity', true);
 
         // Nav "Arus Kas" — sembunyikan untuk Security
         var navArusKas = Array.from(document.querySelectorAll('.nav-item-custom')).find(function(n) {
@@ -8453,12 +8473,14 @@
     window.submitPengumumanForm = function(e) {
       if (e) e.preventDefault();
       var id = document.getElementById('pengumuman_id').value;
+      var isiPengumuman=document.getElementById('pengumuman_isi').value;
+      if(isiPengumuman.length>20000){Swal.fire('Terlalu panjang','Isi pengumuman maksimal 20.000 karakter.','warning');return;}
       var formData = {
         id_pengumuman: id, isEdit: !!id, no_surat: document.getElementById('pengumuman_no_surat').value, lampiran: document.getElementById('pengumuman_lampiran').value,
         tanggal: document.getElementById('pengumuman_tanggal').value,
         tipe: 'PENTING',
         judul: document.getElementById('pengumuman_judul').value,
-        isi_pengumuman: document.getElementById('pengumuman_isi').value, foto_url: ''
+        isi_pengumuman: isiPengumuman, foto_url: ''
       };
       showFullPageLoading('Menyimpan pengumuman...');
       var fotoInput=document.getElementById('pengumuman_foto_file'); var oldPengumuman=(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)}); formData.foto_url=oldPengumuman&&oldPengumuman.foto_url?oldPengumuman.foto_url:''; var fotoUpload=(fotoInput.files&&fotoInput.files.length)?uploadFileInput(fotoInput,'Pengumuman'):Promise.resolve('');
@@ -9112,7 +9134,7 @@
       var pair=colorByIcon[iconName]||['#2563eb','#eff6ff'];
       var btn=document.createElement('button');btn.type='button';btn.className='rt-shortcut-btn w-100 p-3 h-100 border-0';
       btn.style.setProperty('--shortcut-color',pair[0]);btn.style.setProperty('--shortcut-bg',pair[1]);btn.style.setProperty('--shortcut-border',pair[0]+'24');
-      btn.innerHTML='<i class="fa-solid '+iconName+'" aria-hidden="true"></i><span>'+esc(label)+'</span>';
+      btn.innerHTML=label==='Security On Duty'?'<img src="assets/img/i-security-duty.png" alt="" style="width:42px;height:42px;object-fit:contain;display:block;margin:0 auto 8px"><span>'+esc(label)+'</span>':'<i class="fa-solid '+iconName+'" aria-hidden="true"></i><span>'+esc(label)+'</span>';
       btn.addEventListener('click',action);item.appendChild(btn);grid.appendChild(item);
     }
     var portal=document.createElement('div');portal.className='col-6 col-md-4';
@@ -9324,10 +9346,10 @@
       // Pertahankan pembatasan navigasi bawaan aplikasi.
       show('navUserMgmt',['Admin','Staff'].indexOf(r)>=0);
       show('navSettings',['Admin','Bendahara','Staff'].indexOf(r)>=0);
-      show('navDataWarga',['Admin','Staff','Warga'].indexOf(r)>=0);
+      show('navDataWarga',['Admin','Bendahara','Staff','Warga'].indexOf(r)>=0);
       show('navVerifikasiPembayaran',['Admin','Bendahara'].indexOf(r)>=0);
       show('navRekapIuran',r!=='Security');show('navRekapProject',false);
-      show('navUmkm',r!=='Security');show('navSecurity',['Admin','Staff','Security'].indexOf(r)>=0);
+      show('navUmkm',r!=='Security');show('navSecurity',true);
       var navArus=Array.from(document.querySelectorAll('.nav-item-custom')).find(function(n){var sp=n.querySelector('span');return sp&&sp.innerText.trim().toLowerCase()==='arus kas';});if(navArus)navArus.style.display=r==='Security'?'none':'';
       var service=document.getElementById('wargaServiceActions');if(service)service.classList.toggle('d-none',r!=='Warga');
       document.querySelectorAll('.warga-svc-btn').forEach(function(b){b.classList.toggle('d-none',r!=='Warga');});
@@ -9337,6 +9359,7 @@
       document.querySelectorAll('#page-kegiatan-lingkungan button[onclick^="openDokumentasiKegiatan"]').forEach(function(b){b.classList.toggle('d-none',!isManager);});
       Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)el.classList.toggle('d-none',!map[id]);});
       document.querySelectorAll('[onclick*="openImportUsersModal"]').forEach(function(el){el.classList.toggle('d-none',!isAdmin);});
+      var secTabsWrap=document.getElementById('securityAdminTabsWrap');if(secTabsWrap)secTabsWrap.classList.toggle('d-none',r==='Warga');
       if(r==='Warga'||r==='Security'){
         document.querySelectorAll('#tab-security-petugas-btn,#tab-security-absensi-btn').forEach(function(b){var li=b.closest('li');if(li)li.style.display='none';});
         document.querySelectorAll('[onclick*="downloadSecurityTemplate"],[onclick*="openImportSecurityJadwalModal"],[onclick*="saveSecurityJadwalMatrix"],[onclick*="openSecurityPetugasModal"]').forEach(function(el){el.classList.add('d-none');});

@@ -13,7 +13,6 @@
   var TOKEN_KEY = 'rt_digital_web_fcm_token';
   var deferredInstallPrompt = null;
   var firebaseLoadPromise = null;
-  window.RT_PWA_SPLASH_MANAGED = true;
 
   function byId(id) { return document.getElementById(id); }
   function status(message, isError) {
@@ -132,24 +131,17 @@
     // Browser menawarkan instalasi = aplikasi belum terpasang (mis. sudah dihapus) -> reset penanda & tampilkan tombol
     if (!isStandalone()) { try { localStorage.removeItem('rt_pwa_installed'); } catch (e) {} }
     refreshActionButtons();
-    var splashBtn=byId('rtSplashInstallBtn');if(splashBtn)splashBtn.textContent='INSTALL APLIKASI';
   });
   window.addEventListener('appinstalled', function () {
     deferredInstallPrompt = null;
     try { localStorage.setItem('rt_pwa_installed','1'); } catch(e) {}
-    setSplashInstalled();
     refreshActionButtons();
     status('RT Digital berhasil dipasang di perangkat.');
   });
 
   function nativeApp(){try{return !!(window.RTNative&&typeof window.RTNative.isNative==='function'&&window.RTNative.isNative())||!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());}catch(e){return false;}}
-  function splashInstalled(){try{return isStandalone()||localStorage.getItem('rt_pwa_installed')==='1';}catch(e){return isStandalone();}}
-  function setSplashInstalled(){var a=byId('rtSplashInstallBtn'),b=byId('rtSplashContinueBtn'),h=byId('rtSplashHelp');if(a){a.classList.add('d-none');}if(b){b.classList.remove('d-none');}if(h)h.textContent='Aplikasi sudah terpasang. Tekan Lanjutkan untuk membuka portal warga.';}
-  function hideSplash(){var s=byId('rtInstallSplash');if(s){s.style.transition='opacity .28s ease,transform .28s ease';s.style.opacity='0';s.style.transform='translateY(-10px)';setTimeout(function(){s.style.display='none';document.body.style.overflow='';},300);}}
-  function initInstallSplash(){var s=byId('rtInstallSplash');if(!s)return;if(nativeApp()){s.style.display='none';document.body.style.overflow='';return;}s.style.display='flex';document.body.style.overflow='hidden';var a=byId('rtSplashInstallBtn'),b=byId('rtSplashContinueBtn'),h=byId('rtSplashHelp');if(splashInstalled()){setSplashInstalled();}if(b)b.addEventListener('click',function(){if(splashInstalled())hideSplash();else if(h)h.textContent='Buka aplikasi dari ikon RT Digital di layar utama setelah proses pemasangan selesai.';});if(a)a.addEventListener('click',function(){if(splashInstalled()){setSplashInstalled();return;}if(deferredInstallPrompt){deferredInstallPrompt.prompt();deferredInstallPrompt.userChoice.then(function(choice){if(choice&&choice.outcome==='accepted'){try{localStorage.setItem('rt_pwa_installed','1');}catch(e){}setSplashInstalled();}else if(h)h.textContent='Instalasi belum diselesaikan. Pilih Install agar dapat melanjutkan.';deferredInstallPrompt=null;}).catch(function(){if(h)h.textContent='Instalasi belum dapat dimulai. Gunakan menu browser lalu pilih Install aplikasi.';});}else if(h){h.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?'Di Safari: tekan tombol Bagikan, pilih Tambahkan ke Layar Utama, lalu buka RT Digital dari ikon baru.':'Buka menu browser (⋮), pilih Install aplikasi atau Tambahkan ke layar utama. Setelah terpasang, buka dari ikon RT Digital.';}});}
 
   document.addEventListener('DOMContentLoaded', function () {
-    initInstallSplash();
     refreshActionButtons();
     var installBtn = byId('rtPwaInstallBtn');
     var notifyBtn = byId('rtPwaNotifyBtn');

@@ -84,7 +84,7 @@ function setupDatabase_() {
     'PERMOHONAN_LAYANAN': ['ID_TIKET', 'TANGGAL', 'JENIS_LAYANAN', 'NAMA_PEMOHON', 'TELP', 'NIK_NO_RUMAH', 'DETAIL_PERMINTAAN', 'NO_SURAT', 'STATUS', 'ID_WARGA', 'BUKTI_PENYELESAIAN', 'KETERANGAN', 'ESTIMASI_PENGERJAAN', 'TANGGAL_PENYELESAIAN'],
     'PENGADUAN_SARAN': ['ID_TIKET', 'TANGGAL', 'JENIS_LAYANAN', 'NAMA_PENGADUAN', 'NO_WA', 'LOKASI_KEJADIAN', 'DETAIL_PENGADUAN', 'BUKTI_FOTO', 'STATUS', 'ID_WARGA', 'BUKTI_PENYELESAIAN', 'KETERANGAN', 'ESTIMASI_PENGERJAAN', 'TANGGAL_PENYELESAIAN'],
     'AGENDA': ['ID_AGENDA', 'JUDUL_KEGIATAN', 'KATEGORI', 'TANGGAL_JAM', 'LOKASI', 'STATUS', 'PETUGAS', 'CREATED_AT', 'URL_LAPORAN', 'URL_NOTULEN', 'NO_SURAT', 'LAMPIRAN', 'FOTO_URL', 'BODY'],
-    'DOKUMENTAS_KEGIATAN': ['ID_KEGIATAN', 'TANGGAL', 'JENIS_KEGIATAN', 'KETERANGAN', 'FOTO_URL', 'DICATAT_OLEH', 'CREATED_AT', 'UPDATED_AT'],
+    'DOKUMENTASI_KEGIATAN': ['ID_KEGIATAN', 'TANGGAL', 'JENIS_KEGIATAN', 'KETERANGAN', 'FOTO_URL', 'DICATAT_OLEH', 'CREATED_AT', 'UPDATED_AT'],
     
     // AGENDA_KEHADIRAN — fitur konfirmasi hadir (1 tombol "Siap Hadir")
     'AGENDA_KEHADIRAN': ['ID_KEHADIRAN', 'ID_AGENDA', 'ID_WARGA', 'NAMA', 'STATUS', 'TANGGAL_KONFIRMASI'],
@@ -4448,7 +4448,7 @@ function savePengumuman(token, form) {
   form.tanggal = sanitizeInput_(form.tanggal, 30);
   form.tipe = sanitizeInput_(form.tipe, 30);
   form.judul = sanitizeInput_(form.judul, 150);
-  form.isi_pengumuman = sanitizeInput_(form.isi_pengumuman, 2000);
+  form.isi_pengumuman = sanitizeInput_(form.isi_pengumuman, 20000);
   if (!form.tanggal || !form.tipe || !form.judul || !form.isi_pengumuman) return { success: false, message: 'Semua field wajib diisi.' };
   var sheet = getAppSheet_('Pengumuman');
   if (!sheet) return { success: false, message: 'Database tidak ditemukan.' };
@@ -8677,9 +8677,9 @@ function securityShiftTime_(shiftCode, field, existingValue) {
 }
 
 function ensureDokumentasiKegiatanSheet_(){
-  var ss=SpreadsheetApp.getActiveSpreadsheet(),sh=ss.getSheetByName('DOKUMENTAS_KEGIATAN');
+  var ss=SpreadsheetApp.getActiveSpreadsheet(),sh=ss.getSheetByName('DOKUMENTASI_KEGIATAN');
   var headers=['ID_KEGIATAN','TANGGAL','JENIS_KEGIATAN','KETERANGAN','FOTO_URL','DICATAT_OLEH','CREATED_AT','UPDATED_AT'];
-  if(!sh){sh=ss.insertSheet('DOKUMENTAS_KEGIATAN');sh.getRange(1,1,1,headers.length).setValues([headers]);sh.setFrozenRows(1);}
+  if(!sh){sh=ss.insertSheet('DOKUMENTASI_KEGIATAN');sh.getRange(1,1,1,headers.length).setValues([headers]);sh.setFrozenRows(1);}
   else auditEnsureHeaders_(sh,headers);
   return sh;
 }
