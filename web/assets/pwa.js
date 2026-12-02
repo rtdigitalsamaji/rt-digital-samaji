@@ -28,16 +28,20 @@
     return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
       window.navigator.standalone === true;
   }
-  function hidePortalCardIfNotNeeded() {
-    var card = byId('rtPwaPortalCard');
-    if (!card) return false;
-    var permissionGranted = ('Notification' in window && Notification.permission === 'granted');
-    if (isStandalone() || permissionGranted) {
-      card.classList.add('d-none');
-      card.style.setProperty('display', 'none', 'important');
-      return true;
-    }
-    return false;
+  function installedFlag() { try { return localStorage.getItem('rt_pwa_installed') === '1'; } catch (e) { return false; } }
+  function isInstalled() { return isStandalone() || installedFlag(); }
+  function notifyActive() { return ('Notification' in window) && Notification.permission === 'granted'; }
+  function setHidden(el, hide) {
+    if (!el) return;
+    el.classList.toggle('d-none', !!hide);
+    if (hide) el.style.setProperty('display', 'none', 'important'); else el.style.removeProperty('display');
+  }
+  // Tombol di hero (sebelah "Masuk Sekarang"): Install hilang bila sudah terpasang,
+  // Aktifkan Notifikasi hilang bila izin sudah aktif. Di APK keduanya disembunyikan (ditangani native).
+  function refreshActionButtons() {
+    var native = nativeApp();
+    setHidden(byId('rtPwaInstallBtn'), native || isInstalled());
+    setHidden(byId('rtPwaNotifyBtn'), native || notifyActive());
   }
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -110,7 +114,7 @@
         status(registered ? 'Notifikasi berhasil diaktifkan di perangkat ini.' : 'Izin aktif. Token akan didaftarkan setelah Anda login.');
         var btn = byId('rtPwaNotifyBtn');
         if (btn) btn.innerHTML = '<i class="fa-solid fa-bell me-2"></i>Notifikasi Aktif';
-        hidePortalCardIfNotNeeded();
+        refreshActionButtons();
         return true;
       });
     });
@@ -125,18 +129,16 @@
   window.addEventListener('beforeinstallprompt', function (event) {
     event.preventDefault();
     deferredInstallPrompt = event;
-    var btn = byId('rtPwaInstallBtn');
-    if (btn) btn.classList.remove('d-none');
+    // Browser menawarkan instalasi = aplikasi belum terpasang (mis. sudah dihapus) -> reset penanda & tampilkan tombol
+    if (!isStandalone()) { try { localStorage.removeItem('rt_pwa_installed'); } catch (e) {} }
+    refreshActionButtons();
     var splashBtn=byId('rtSplashInstallBtn');if(splashBtn)splashBtn.textContent='INSTALL APLIKASI';
   });
   window.addEventListener('appinstalled', function () {
     deferredInstallPrompt = null;
     try { localStorage.setItem('rt_pwa_installed','1'); } catch(e) {}
     setSplashInstalled();
-    var btn = byId('rtPwaInstallBtn');
-    if (btn) btn.classList.add('d-none');
-    var card = byId('rtPwaPortalCard');
-    if (card) { card.classList.add('d-none'); card.style.setProperty('display', 'none', 'important'); }
+    refreshActionButtons();
     status('RT Digital berhasil dipasang di perangkat.');
   });
 
@@ -148,15 +150,10 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     initInstallSplash();
-    var portalAlreadyHidden = hidePortalCardIfNotNeeded();
+    refreshActionButtons();
     var installBtn = byId('rtPwaInstallBtn');
     var notifyBtn = byId('rtPwaNotifyBtn');
     if (installBtn) {
-      if (isStandalone() || portalAlreadyHidden) {
-        installBtn.classList.add('d-none');
-        var installCard = byId('rtPwaInstallCard');
-        if (installCard) installCard.classList.add('d-none');
-      }
       installBtn.addEventListener('click', function () {
         if (!deferredInstallPrompt) {
           status('Jika tombol instal belum tersedia, buka menu browser lalu pilih Tambahkan ke layar utama / Install aplikasi.', true);
@@ -164,7 +161,7 @@
         }
         deferredInstallPrompt.prompt();
         deferredInstallPrompt.userChoice.then(function (choice) {
-          if (choice && choice.outcome === 'accepted') status('Permintaan instalasi diterima. Ikuti petunjuk browser.');
+          if (choice && choice.outcome === 'accepted') { try { localStorage.setItem('rt_pwa_installed', '1'); } catch (e) {} refreshActionButtons(); status('Permintaan instalasi diterima. Ikuti petunjuk browser.'); }
           deferredInstallPrompt = null;
         }).catch(function (err) { status(err.message || 'Instalasi belum dapat dimulai.', true); });
       });

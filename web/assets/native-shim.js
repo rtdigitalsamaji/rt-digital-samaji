@@ -246,6 +246,8 @@
           var np = document.getElementById('notifPanel'); if (np && !np.classList.contains('d-none')) { np.classList.add('d-none'); return; }
           var sb = document.querySelector('.sidebar.active');
           if (sb && typeof global.toggleMobileSidebar === 'function') { global.toggleMobileSidebar(); return; }
+          // Dashboard: Back = halaman sebelumnya di dalam aplikasi (bukan keluar / lompat ke index)
+          if (typeof global.rtNavBack === 'function' && global.rtNavBack()) return;
         } catch (e) {}
         if (global.Swal) {
           Swal.fire({ title: 'Keluar dari aplikasi?', icon: 'question', showCancelButton: true, confirmButtonText: 'Keluar', cancelButtonText: 'Batal' })

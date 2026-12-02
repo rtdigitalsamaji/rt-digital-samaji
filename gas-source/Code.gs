@@ -6252,7 +6252,13 @@ function getLaporanBulananData(token, bulan, tahun) {
     // [FIX] Logo header laporan (URL gambar langsung) + identitas dari Pengaturan
     brand: (function() { var b = getPdfHeaderHtml(); b.logo_url = driveToLh3Url_(b.logo_url); return b; })(),
     // [FIX] Halaman 3: isi persis sama dengan Cetak PDF Arus Kas (bulan & tahun terpilih)
-    arusKas: buildArusKasPdfParts_({ bulan: bulan, tahun: String(tahun), excludeMutasi: true }, true)
+    arusKas: buildArusKasPdfParts_({ bulan: bulan, tahun: String(tahun), excludeMutasi: true }, true),
+    // [FIX TTD] Tanda tangan per halaman Laporan Bulanan, diambil dari KONTAK_PENGURUS:
+    // Ringkasan & Arus Kas = Ketua RT, Admin, Bendahara; Kegiatan Pemeliharaan/Pembangunan = Wakil RT, Seksi Lingkungan.
+    signatures: (function() {
+      var tiga = buildPdfSignaturesHtml_(['Ketua RT', 'Admin', 'Bendahara']);
+      return { ringkasan: tiga, arus_kas: tiga, kegiatan: buildPdfSignaturesHtml_(['Wakil RT', 'Seksi Lingkungan']) };
+    })()
   };
 }
 
