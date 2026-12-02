@@ -419,7 +419,7 @@
         <!-- ==================== PAGE: DASHBOARD ==================== -->
         <div id="page-menu-utama" class="page-view d-none">
         <div class="row g-4 align-items-start rt-menu-layout">
-          <div class="col-12 col-xl-8" id="menuUtamaMainColumn">
+          <div class="col-12 col-xl-12" id="menuUtamaMainColumn">
         <div class="mb-4"></div>
         <div id="menuUtamaRoleCard" class="mb-4"></div>
         <div class="row g-3" id="menuUtamaShortcuts">
@@ -433,23 +433,7 @@
           <div class="col-6 col-md-4"><button class="btn btn-light border-0 shadow-sm w-100 p-3 h-100" onclick="showPage('warga')"><i class="fa-solid fa-users fa-lg d-block mb-2 text-secondary"></i>Data Warga</button></div>
         </div>
           </div>
-          <aside class="col-12 col-xl-4 rt-menu-side-column" id="menuUtamaSideColumn">
-            <div class="rt-menu-side-card">
-              <div class="rt-menu-side-head"><span><i class="fa-solid fa-shield-halved me-2"></i>Security On Duty</span><span class="badge bg-success-subtle text-success">Info</span></div>
-              <p class="small text-secondary mb-3">Lihat jadwal jaga dan status petugas keamanan lingkungan.</p>
-              <button type="button" class="btn btn-sm btn-outline-success w-100" id="rtMenuSecurityShortcut" onclick="goToSecurityDashboardCard()">Lihat Security On Duty <i class="fa-solid fa-arrow-right ms-1"></i></button>
-            </div>
-            <div class="rt-menu-side-card">
-              <div class="rt-menu-side-head"><span><i class="fa-solid fa-calendar-days me-2"></i>Agenda & Pengumuman</span></div>
-              <p class="small text-secondary mb-3">Informasi kegiatan dan pengumuman terbaru lingkungan.</p>
-              <button type="button" class="btn btn-sm btn-outline-primary w-100" onclick="showPage('agenda-pengumuman')">Lihat Agenda <i class="fa-solid fa-arrow-right ms-1"></i></button>
-            </div>
-            <div class="rt-menu-side-card">
-              <div class="rt-menu-side-head"><span><i class="fa-solid fa-handshake-angle me-2"></i>Layanan Warga</span></div>
-              <p class="small text-secondary mb-3">Akses permohonan surat, pengaduan, dan saran warga.</p>
-              <button type="button" class="btn btn-sm btn-outline-primary w-100" onclick="showPage('layanan-warga')">Buka Layanan <i class="fa-solid fa-arrow-right ms-1"></i></button>
-            </div>
-          </aside>
+
         </div>
       </div>
 
@@ -5854,12 +5838,13 @@
         gasRun('getSecurityShiftOptions', Auth.getToken())
       ];
       
-      Promise.all(calls).then(function(rs) {
-        rs = (rs || []).map(function(r) { return r || { success: true, data: [] }; });
-        dbSecurityPetugas = (rs[0] && rs[0].data) || [];
-        dbSecurityJadwal = (rs[1] && rs[1].data) || [];
-        dbSecurityAbsensi = (rs[2] && rs[2].data) || [];
-        dbSecurityShiftOptions = (rs[3] && rs[3].data) || []; renderSecurityShiftOptions();
+      Promise.all(calls.map(function(p){return Promise.resolve(p).then(function(r){return r||{success:false,data:[],message:'Respons kosong'};}).catch(function(e){return {success:false,data:[],message:e&&e.message||String(e)};});})).then(function(rs) {
+        rs = (rs || []).map(function(r) { return r || { success: false, data: [], message: 'Respons kosong' }; });
+        dbSecurityPetugas = (rs[0].success && Array.isArray(rs[0].data)) ? rs[0].data : [];
+        dbSecurityJadwal = (rs[1].success && Array.isArray(rs[1].data)) ? rs[1].data : [];
+        dbSecurityAbsensi = (rs[2].success && Array.isArray(rs[2].data)) ? rs[2].data : [];
+        dbSecurityShiftOptions = (rs[3].success && Array.isArray(rs[3].data)) ? rs[3].data : []; renderSecurityShiftOptions();
+        [rs[0],rs[1],rs[2],rs[3]].forEach(function(x,i){if(x&&!x.success)console.warn('Security endpoint '+i+': '+(x.message||'gagal'));});
         var secNow = new Date(), secMonth = document.getElementById('filterSecurityBulan'), secYear = document.getElementById('filterSecurityTahun');
         if (secMonth && !secMonth.value) secMonth.value = ('0' + (secNow.getMonth()+1)).slice(-2);
         if (secYear) {
@@ -8880,7 +8865,7 @@
       var pair=colorByIcon[iconName]||['#2563eb','#eff6ff'];
       var btn=document.createElement('button');btn.type='button';btn.className='rt-shortcut-btn w-100 p-3 h-100 border-0';
       btn.style.setProperty('--shortcut-color',pair[0]);btn.style.setProperty('--shortcut-bg',pair[1]);btn.style.setProperty('--shortcut-border',pair[0]+'24');
-      btn.innerHTML=label==='Security On Duty'?'<img src="assets/img/i-security-duty.png" alt="" style="width:42px;height:42px;object-fit:contain;display:block;margin:0 auto 8px"><span>'+esc(label)+'</span>':'<i class="fa-solid '+iconName+'" aria-hidden="true"></i><span>'+esc(label)+'</span>';
+      btn.innerHTML=label==='Security On Duty'?'<img class="rt-gi" src="assets/img/i-security.png" alt="" style="width:52px;height:52px;object-fit:contain;display:block;margin:0 auto 8px"><span>'+esc(label)+'</span>':'<i class="fa-solid '+iconName+'" aria-hidden="true"></i><span>'+esc(label)+'</span>'; 
       btn.addEventListener('click',action);item.appendChild(btn);grid.appendChild(item);
     }
     var portal=document.createElement('div');portal.className='col-6 col-md-4';
@@ -9092,7 +9077,7 @@
       // Pertahankan pembatasan navigasi bawaan aplikasi.
       show('navUserMgmt',['Admin','Staff'].indexOf(r)>=0);
       show('navSettings',['Admin','Bendahara','Staff'].indexOf(r)>=0);
-      show('navDataWarga',['Admin','Staff','Warga'].indexOf(r)>=0);
+      show('navDataWarga',['Admin','Bendahara','Staff','Warga'].indexOf(r)>=0);
       show('navVerifikasiPembayaran',['Admin','Bendahara'].indexOf(r)>=0);
       show('navRekapIuran',r!=='Security');show('navRekapProject',false);
       show('navUmkm',r!=='Security');show('navSecurity',true);
@@ -9141,7 +9126,7 @@ body{font-family:'Plus Jakarta Sans','Inter',sans-serif;background:var(--light-b
 .rt-help{margin:8px 12px 4px;background:var(--mint);border-radius:18px;padding:14px 10px;text-align:center;font-size:.8rem;color:#12302b}.rt-help img{height:54px;display:block;margin:0 auto 4px}.rt-help b{display:block;font-size:.92rem}
 .main-content{padding-top:78px}.content-body{padding:1.1rem 1.5rem}
 #page-menu-utama{max-width:1240px}
-.rt-mu{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px}
+.rt-mu{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
 .rt-menu-greeting-block{background:linear-gradient(90deg,#fff 38%,rgba(255,255,255,0) 72%),#fff url(assets/img/w-house.png) right bottom/auto 100% no-repeat;border-radius:20px;padding:16px 22px;box-shadow:0 6px 20px rgba(20,60,55,.07);min-height:84px}
 .rt-menu-greeting{font-size:1.35rem!important;font-weight:800;color:#12302b}.rt-menu-tagline{font-size:.95rem!important;color:#44524f!important}
 #menuUtamaRoleCard{margin-top:16px}
@@ -9162,6 +9147,7 @@ body{font-family:'Plus Jakarta Sans','Inter',sans-serif;background:var(--light-b
 .rt-env{display:flex;gap:12px;align-items:center;background:var(--mint);border-radius:14px;overflow:hidden}.rt-env img{height:76px;width:48%;object-fit:cover}.rt-env span{font-weight:500;font-size:.92rem}.rt-env i{margin-left:auto;margin-right:12px;background:#27ae60;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .mbb{border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(20,60,55,.10);border:0}.mbb-item{color:#5d6f7b;font-weight:500}.mbb-item.active{background:var(--mint);color:var(--g1);font-weight:700}
 @media(max-width:1199.98px){.rt-mu{grid-template-columns:1fr}.rt-mu-right{display:none}}
+.rt-mu-right{display:none!important}
 @media(max-width:991.98px){.main-header{padding:.7rem 1rem}.sidebar{top:0!important;height:100vh!important}.sidebar-menu{padding-top:16px}.content-body{padding:1rem}.rt-menu-greeting-block{background-image:none;box-shadow:none;background:transparent;padding:6px 2px}.rt-menu-greeting{font-size:1.25rem!important}.rt-sal{position:static;transform:none;margin-top:12px;justify-content:flex-end}.rt-sal img{width:52px;height:52px}.rt-shortcut-btn .rt-gi{width:56px;height:56px}.rt-shortcut-btn{font-size:.8rem!important}}
 @media(max-width:575.98px){.rt-shortcut-btn{font-size:.74rem!important;min-height:104px!important}.rt-sal{position:absolute;right:12px;top:auto;bottom:14px;margin:0}.rt-sal img{width:44px;height:44px}}
 </style>
@@ -9203,7 +9189,7 @@ body{font-family:'Plus Jakarta Sans','Inter',sans-serif;background:var(--light-b
 <script id="rtGreenDashJs">
 (function(){'use strict';var A='assets/img/',$=function(i){return document.getElementById(i)};
 var SB={'Menu Utama':'s-home','Beranda':'s-home','Dashboard':'i-dashboard','Data Warga':'i-residents','Arus Kas':'i-cashflow','Rekap Iuran':'s-iuran','Rekap Iuran Project/Sosial':'s-iuran','Verifikasi Pembayaran':'st-ok','Aset & Inventaris':'i-inventory','Layanan Warga':'i-resident-services','Kegiatan Lingkungan':'s-lingkungan','Agenda & Pengumuman':'s-agenda','Daftar UMKM':'s-umkm','Security On Duty':'s-security','Data User & Audit':'i-users-audit','Pengaturan':'s-settings'};
-var GI={'Semua Menu':'i-all-menu','Akun Saya':'i-account','Dashboard':'i-dashboard','Data Warga':'i-residents','Arus Kas':'i-cashflow','Rekap Iuran':'i-dues','Verifikasi Pembayaran':'i-verification','Aset & Inventaris':'i-inventory','Layanan Warga':'i-resident-services','Kegiatan Lingkungan':'i-environment','Agenda & Pengumuman':'i-agenda','Daftar UMKM':'i-umkm','Security On Duty':'i-security','Data User & Audit':'i-users-audit','Pengaturan':'i-settings','Iuran Saya':'i-dues','Portal Informasi':'i-dashboard','Keuangan':'i-cashflow'};
+var GI={'Semua Menu':'i-all-menu','Akun Saya':'i-account','Dashboard':'i-dashboard','Data Warga':'i-residents','Arus Kas':'sal3','Rekap Iuran':'i-dues','Verifikasi Pembayaran':'i-verification','Aset & Inventaris':'i-inventory','Layanan Warga':'i-resident-services','Kegiatan Lingkungan':'i-environment','Agenda & Pengumuman':'i-agenda','Daftar UMKM':'i-umkm','Security On Duty':'i-security','Data User & Audit':'i-users-audit','Pengaturan':'i-settings','Iuran Saya':'i-dues','Portal Informasi':'i-dashboard','Keuangan':'i-cashflow'};
 GI['Verifikasi Pembayaran']='st-ok';
 function skin(){
  var sb=$('appSidebar');if(sb){sb.setAttribute('data-sb-theme','light');
@@ -9212,7 +9198,7 @@ function skin(){
  var hi=$('headerLogoImg'),hf=$('headerLogoFallback');if(hi&&!hi.dataset.rt){hi.dataset.rt=1;hi.onerror=null;hi.src=A+'logo-white.png';hi.style.cssText='height:44px;width:auto;display:block;border-radius:0';if(hf)hf.style.display='none';}
  document.querySelectorAll('#menuUtamaShortcuts .rt-shortcut-btn').forEach(function(b){if(b.querySelector('.rt-gi'))return;var s=b.querySelector('span'),f=s&&GI[s.textContent.trim()];if(f){var im=document.createElement('img');im.className='rt-gi';im.alt='';im.src=A+f+'.png';b.insertBefore(im,b.firstChild);}});
  var rc=$('menuUtamaRoleCard');if(rc&&$('rtSaldoTerkini')&&!rc.querySelector('.rt-sal')){var c=rc.querySelector('.kas-summary-card'),d=document.createElement('div');d.className='rt-sal';
-  [['sal1',"var s=document.getElementById('appSidebar');if(window.innerWidth<=991.98)toggleMobileSidebar();"],['sal2',"openMyAccount()"],['sal3',"showPage('arus-kas')"],['sal4',"showPage('dashboard')"]].forEach(function(x){var b=document.createElement('button');b.type='button';b.setAttribute('onclick',x[1]);b.innerHTML='<img src="'+A+x[0]+'.png" alt="">';d.appendChild(b);});c.appendChild(d);}
+  [['sal3',"showPage('arus-kas')"],['sal4',"showPage('dashboard')"]].forEach(function(x){var b=document.createElement('button');b.type='button';b.setAttribute('onclick',x[1]);b.innerHTML='<img src="'+A+x[0]+'.png" alt="">';d.appendChild(b);});c.appendChild(d);}
  widgets();}
 function widgets(){var pg=$('page-menu-utama');if(!pg)return;
  if(!$('rtMu')){var w=document.createElement('div');w.id='rtMu';w.className='rt-mu';var L=document.createElement('div');L.className='rt-mu-left';while(pg.firstChild)L.appendChild(pg.firstChild);var R=document.createElement('div');R.className='rt-mu-right';R.id='rtMuRight';w.appendChild(L);w.appendChild(R);pg.appendChild(w);}

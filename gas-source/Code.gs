@@ -5244,7 +5244,7 @@ function getSecurityJadwal(token, filter) {
   }
   for (var i = 1; i < d.length; i++) {
     var id = String(v2Cell_(d[i], m, 'ID_JADWAL', '') || '');
-    if (!id) continue;
+    if (!id || id.indexOf('__SHIFT_CONFIG__') === 0) continue;
     var tgl = auditDateKey_(v2Cell_(d[i], m, 'TANGGAL', ''));
     if (filter && filter.tahun && String(tgl).substring(0, 4) !== String(filter.tahun)) continue;
     if (filter && filter.bulan && String(tgl).substring(5, 7) !== String(filter.bulan)) continue;
@@ -5618,44 +5618,47 @@ function getSecurityAbsensi(token, filter) {
   var psh = getAppSheet_('SecurityPetugas');
   if (!sh) return { success: true, data: [] };
 
-  var d = sh.getDataRange().getValues();
-  var m = getColumnMap_(sh);
-  var jm = jsh ? getColumnMap_(jsh) : {};
-  var pm = psh ? getColumnMap_(psh) : {};
-
-  var jadwalMap = {};
-  if (jsh) {
-    var jd = jsh.getDataRange().getValues();
-    for (var j = 1; j < jd.length; j++) { var scheduleId = String(v2Cell_(jd[j], jm, 'ID_JADWAL', '') || ''); if (!scheduleId || scheduleId.indexOf('__SHIFT_CONFIG__') === 0) continue; jadwalMap[scheduleId] = jd[j]; }
+  var d = sh.getDataRange().getValues(), m = getColumnMap_(sh);
+  var jd = jsh ? jsh.getDataRange().getValues() : [], jm = jsh ? getColumnMap_(jsh) : {};
+  var pd = psh ? psh.getDataRange().getValues() : [], pm = psh ? getColumnMap_(psh) : {};
+  function cell(row, map, key) { var ix = map[String(key).toLowerCase()]; return ix === undefined ? '' : row[ix]; }
+  function isoDateTime(value) {
+    if (!value) return '';
+    var dt = value instanceof Date ? value : new Date(value);
+    return isNaN(dt.getTime()) ? String(value) : dt.toISOString();
   }
-  var petugasMap = {};
-  if (psh) {
-    var pd = psh.getDataRange().getValues();
-    for (var p = 1; p < pd.length; p++) petugasMap[String(pd[p][pm['id_security']])] = pd[p];
+  var jadwalMap = {}, petugasMap = {};
+  for (var j = 1; j < jd.length; j++) {
+    var scheduleId = String(cell(jd[j], jm, 'id_jadwal') || '');
+    if (scheduleId && scheduleId.indexOf('__SHIFT_CONFIG__') !== 0) jadwalMap[scheduleId] = jd[j];
   }
-
+  for (var p = 1; p < pd.length; p++) {
+    var securityId = String(cell(pd[p], pm, 'id_security') || '');
+    if (securityId) petugasMap[securityId] = pd[p];
+  }
   var a = [];
   for (var i = 1; i < d.length; i++) {
-    if (!d[i][m['id_absensi']]) continue;
-    var jadwal = jadwalMap[String(d[i][m['id_jadwal']])] || [];
-    var petugas = petugasMap[String(d[i][m['id_security']])] || [];
-    var tgl = safeDateFormat_(d[i][m['tanggal']]);
-    if (filter && filter.tahun && tgl.substring(0, 4) !== String(filter.tahun)) continue;
-    if (filter && filter.bulan && tgl.substring(5, 7) !== String(filter.bulan)) continue;
-
+    var idAbsensi = cell(d[i], m, 'id_absensi');
+    if (!idAbsensi) continue;
+    var idJadwal = String(cell(d[i], m, 'id_jadwal') || '');
+    var idSecurity = String(cell(d[i], m, 'id_security') || '');
+    var jadwal = jadwalMap[idJadwal] || [], petugas = petugasMap[idSecurity] || [];
+    var tgl = auditDateKey_(cell(d[i], m, 'tanggal'));
+    if (filter && filter.tahun && String(tgl).substring(0, 4) !== String(filter.tahun)) continue;
+    if (filter && filter.bulan && String(tgl).substring(5, 7) !== String(filter.bulan)) continue;
+    var shiftCode = cell(jadwal, jm, 'shift_code') || cell(jadwal, jm, 'shift');
+    var mulai = securityShiftTime_(shiftCode, 'start', cell(jadwal, jm, 'jam_mulai'));
+    var selesai = securityShiftTime_(shiftCode, 'end', cell(jadwal, jm, 'jam_selesai'));
     a.push({
-      id_absensi: d[i][m['id_absensi']],
-      id_jadwal: d[i][m['id_jadwal']],
-      id_security: d[i][m['id_security']],
-      nama_security: petugas[pm['nama']] || 'Unknown',
-      tanggal: tgl,
-      shift_code: jadwal[jm['shift_code']] || '',
-      jam_shift: auditTimeText_(jadwal[jm['jam_mulai']] || '') + ' - ' + auditTimeText_(jadwal[jm['jam_selesai']] || ''),
-      jam_checkin: d[i][m['jam_checkin']] ? new Date(d[i][m['jam_checkin']]).toISOString() : '',
-      foto_checkin: d[i][m['foto_checkin']],
-      jam_checkout: d[i][m['jam_checkout']] ? new Date(d[i][m['jam_checkout']]).toISOString() : '',
-      foto_checkout: d[i][m['foto_checkout']],
-      status: d[i][m['status']]
+      id_absensi: idAbsensi, id_jadwal: idJadwal, id_security: idSecurity,
+      nama_security: cell(petugas, pm, 'nama') || cell(d[i], m, 'nama') || 'Unknown',
+      tanggal: tgl, shift_code: shiftCode || '',
+      jam_shift: (mulai || '-') + ' - ' + (selesai || '-'),
+      jam_checkin: isoDateTime(cell(d[i], m, 'jam_checkin')),
+      foto_checkin: cell(d[i], m, 'foto_checkin') || '',
+      jam_checkout: isoDateTime(cell(d[i], m, 'jam_checkout')),
+      foto_checkout: cell(d[i], m, 'foto_checkout') || '',
+      status: cell(d[i], m, 'status') || ''
     });
   }
   return { success: true, data: a };
