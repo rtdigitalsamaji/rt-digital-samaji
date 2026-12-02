@@ -2106,7 +2106,7 @@
         <div class="mb-3" id="choiceMonthStatic"><label class="form-label small fw-semibold" for="choiceMonthSelect">Pilih bulan yang akan dibayar</label><select id="choiceMonthSelect" class="form-select" onchange="changePaymentMonth(this.value)"><option value="">Memuat bulan...</option></select><div class="form-text">Pilih salah satu bulan yang masih dapat dibayar.</div><span id="choiceBulan" class="d-none">-</span></div>
         <div class="mb-3 d-none" id="choiceMonthPicker"><label class="form-label small fw-semibold">Pilih bulan yang akan dibayar</label><div id="choiceMonthChecks" class="row g-2"></div></div>
         <div class="mb-3" id="choiceTahunWrap"><label class="form-label small fw-semibold" for="choiceTahun">Tahun Iuran</label><select id="choiceTahun" class="form-select" onchange="changePaymentTahun(this.value)"></select><div class="form-text">Ubah tahun bila pembayaran ini untuk tahun berbeda (mis. iuran Desember 2025 yang dibayar pada Januari 2026).</div></div>
-        <div class="rounded-3 bg-light p-3 mb-3"><div class="d-flex align-items-center justify-content-between gap-2"><div><div class="text-muted small">Nominal Tagihan</div><input type="text" inputmode="numeric" class="form-control form-control-lg fw-bold text-primary" id="choiceNominal" value="0" aria-label="Nominal tagihan" oninput="formatInputRupiah(this); updateChoiceNominalManual_()" style="max-width:190px;"></div><button type="button" class="btn btn-outline-primary btn-sm" onclick="copyPaymentText('choiceNominal')"><i class="fa-regular fa-copy me-1"></i>Salin</button></div></div>
+        <div class="rounded-3 bg-light p-3 mb-3"><div class="d-flex align-items-center justify-content-between gap-2"><div><div class="text-muted small">Nominal Tagihan</div><strong class="fs-4 text-primary" id="choiceNominal">Rp0</strong></div><button type="button" class="btn btn-outline-primary btn-sm" onclick="copyPaymentText('choiceNominal')"><i class="fa-regular fa-copy me-1"></i>Salin</button></div></div>
         <div class="rounded-3 border p-3 mb-3"><div class="small text-muted mb-1">Transfer ke rekening bendahara</div><div class="d-flex justify-content-between"><span class="text-muted small">Bank</span><strong id="choiceBank">-</strong></div><div class="d-flex align-items-center justify-content-between gap-2"><span class="text-muted small">No. Rekening</span><div class="d-flex align-items-center gap-2"><strong id="choiceRekening" class="font-monospace">-</strong><button type="button" class="btn btn-outline-secondary btn-sm" onclick="copyPaymentText('choiceRekening')"><i class="fa-regular fa-copy"></i></button></div></div><div class="d-flex justify-content-between"><span class="text-muted small">Atas Nama</span><strong id="choiceAtasNama">-</strong></div></div>
         <label class="form-label small fw-semibold" for="choiceMetode">Metode Pembayaran</label><select id="choiceMetode" class="form-select"><option value="Transfer">Transfer</option><option value="Tunai">Cash</option></select>
         <div class="small text-muted mt-2">Nominal mengikuti tarif pada pengaturan sesuai tahun dan status tinggal.</div>
@@ -2136,14 +2136,14 @@
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
       <div class="modal-header bg-primary text-white"><h5 class="modal-title fw-bold"><i class="fa-solid fa-credit-card me-2"></i>Konfirmasi Pembayaran Iuran Sosial/Project</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
       <div class="modal-body">
-        
+        <div class="d-flex align-items-center gap-2 small mb-3"><span class="badge bg-primary rounded-circle p-2">1</span><b class="text-primary">Pilih Detail Pembayaran</b><span class="text-muted">────────</span><span class="badge bg-secondary rounded-circle p-2">2</span><span class="text-muted">Upload Bukti</span></div><div class="alert alert-info small">Pembayaran Project dapat dicicil. Periksa jumlah yang sudah dibayar dan sisa tagihan.</div>
         <div class="p-3 bg-light rounded-3 mb-3 small">
           <div class="d-flex justify-content-between"><span class="text-muted">Bank</span><strong id="projChoiceBank">-</strong></div>
           <div class="d-flex justify-content-between"><span class="text-muted">No. Rekening</span><strong id="projChoiceNo" class="font-monospace">-</strong></div>
           <div class="d-flex justify-content-between"><span class="text-muted">Atas Nama</span><strong id="projChoiceNama">-</strong></div>
         </div>
-        <div class="mb-3" id="projChoiceWargaBox"><label class="form-label small fw-semibold" for="projectChoiceWarga">Nama Warga</label><select class="form-select" id="projectChoiceWarga"></select></div>
-        <div class="mb-3"><label class="form-label small fw-semibold" for="projectChoiceCategory">Kategori Pembayaran</label><select class="form-select" id="projectChoiceCategory" onchange="updateProjectChoiceHint()"><option value="">Memuat kategori...</option></select><div class="small text-muted mt-1" id="projectChoiceHint"></div><div class="mt-3"><label class="form-label small fw-semibold" for="projectChoiceNominal">Nominal Pembayaran (Rp)</label><div class="input-group"><input type="text" inputmode="numeric" class="form-control fw-semibold" id="projectChoiceNominal" value="" oninput="this.dataset.userEdited='1'; formatInputRupiah(this)"><button type="button" class="btn btn-outline-primary" onclick="copyPaymentText('projectChoiceNominal')"><i class="fa-regular fa-copy me-1"></i>Salin</button></div></div></div>
+        <div class="mb-3" id="projChoiceWargaBox"><label class="form-label small fw-semibold" for="projectChoiceWarga">Pilih Warga</label><select class="form-select" id="projectChoiceWarga"></select></div>
+        <div class="mb-3"><label class="form-label small fw-semibold" for="projectChoiceCategory">Kategori Pembayaran</label><select class="form-select" id="projectChoiceCategory" onchange="updateProjectChoiceHint()"><option value="">Memuat kategori...</option></select><div class="small text-muted mt-1" id="projectChoiceHint"></div></div>
         <div class="mb-2"><label class="form-label small fw-semibold" for="projectChoiceMethod">Metode Pembayaran</label><select class="form-select" id="projectChoiceMethod"><option value="Transfer">Transfer</option><option value="Tunai">Cash</option></select></div>
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button type="button" class="btn btn-success fw-semibold" onclick="continueProjectPaymentFlow()"><i class="fa-solid fa-arrow-right me-1"></i>Setuju / Lanjut</button></div>
@@ -4644,7 +4644,6 @@
         var now = new Date();
         var form = document.getElementById('projectPaymentForm');
         if (form) form.reset();
-        var projectNominalInput = document.getElementById('projectChoiceNominal'); if(projectNominalInput){projectNominalInput.dataset.userEdited='';projectNominalInput.value='';}
         document.getElementById('proj_pay_bulan').value = months[now.getMonth()];
         document.getElementById('proj_pay_tahun').value = String(now.getFullYear());
         document.getElementById('projPayWargaSelectBox').classList.toggle('d-none', isWarga);
@@ -4681,8 +4680,7 @@
       }
       var cat = document.getElementById('projectChoiceCategory');
       var names = (PROJECT_KATEGORI || []).slice();
-      Object.keys((dbSettings && dbSettings.nominal_project) || {}).forEach(function(n){if(names.indexOf(n)<0)names.push(n);});
-      Object.keys(dbProjectTargets || {}).forEach(function(n){if(names.indexOf(n)<0)names.push(n);});
+      if (!names.length) names = Object.keys((dbSettings && dbSettings.nominal_project) || {});
       var categoryOptions = names.filter(Boolean).map(function(n) {
         return '<option value="' + escapeHTML(n) + '">' + escapeHTML(n) + '</option>';
       }).join('');
@@ -4708,7 +4706,6 @@
         else if (String(r.verifikasi || '').toUpperCase() === 'MENUNGGU VERIFIKASI') pending += Number(r.nominal || 0);
       });
       var sisa = Math.max(0, target - terbayar);
-      var nominalInput = document.getElementById('projectChoiceNominal'); if (nominalInput && !nominalInput.dataset.userEdited) nominalInput.value = sisa.toLocaleString('id-ID');
       hint.innerHTML = '<div class="d-flex justify-content-between"><span>Target pembayaran</span><b>' + formatRupiah(target) + '</b></div><div class="d-flex justify-content-between"><span>Sudah terbayar (terverifikasi)</span><b class="text-success">' + formatRupiah(terbayar) + '</b></div>' + (pending ? '<div class="d-flex justify-content-between"><span>Menunggu verifikasi</span><b class="text-warning">' + formatRupiah(pending) + '</b></div>' : '') + '<div class="d-flex justify-content-between border-top mt-1 pt-1"><span>Sisa pembayaran</span><b class="text-primary">' + formatRupiah(sisa) + '</b></div>' + (cat.value === 'DONASI' ? '<div class="text-muted mt-1">Donasi sukarela, target tidak mengikat.</div>' : '');
     };
     window.continueProjectPaymentFlow = function() {
@@ -4729,7 +4726,7 @@
       var target = Number((dbProjectTargets && dbProjectTargets[cat.value] !== undefined) ? dbProjectTargets[cat.value] : (((dbSettings || {}).nominal_project || {})[cat.value] || 0));
       var paidVerified = 0; (dbProjectRekap || []).forEach(function(r){ if(String(r.id_warga)===String(hiddenWarga.value||Auth.getIdWarga()) && String(r.kategori)===String(cat.value) && String(r.tahun||new Date().getFullYear())===String(new Date().getFullYear()) && String(r.verifikasi||'').toUpperCase()==='SUDAH TERVERIFIKASI') paidVerified += Number(r.nominal||0); });
       var remaining = Math.max(0,target-paidVerified);
-      var projectNominalInput=document.getElementById('projectChoiceNominal');var selectedProjectNominal=projectNominalInput?Number(String(projectNominalInput.value||'').replace(/[^0-9]/g,''))||0:remaining;document.getElementById('proj_pay_nominal').value = selectedProjectNominal.toLocaleString('id-ID');
+      document.getElementById('proj_pay_nominal').value = target > 0 ? remaining.toLocaleString('id-ID') : '';
       updateProjectChoiceHint();
       var sum = document.getElementById('projPaySummaryText'); if (sum) { var hintText = (document.getElementById('projectChoiceHint') || {}).innerText || ''; sum.textContent = name + ' · ' + cat.value + ' · Target ' + formatRupiah(target) + (hintText ? ' · ' + hintText.replace(/\s+/g,' ') : ''); }
       var info = document.getElementById('projWarningText');
@@ -7155,7 +7152,7 @@
     var _paymentFlow = { idWarga:'', nama:'', tahun:'', months:[], quote:0, method:'Transfer', multi:false };
     var _paymentMonthKeys = ['jan','feb','mar','apr','mei','jun','jul','agt','sep','okt','nov','des'];
     var _paymentMonthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-    window.copyPaymentText = function(id) { var el=document.getElementById(id); if(!el)return; var val=('value' in el)?el.value:el.textContent; if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(val).then(function(){showToast('Disalin ke clipboard','success');}).catch(function(){fallbackCopyPayment_(val);});}else fallbackCopyPayment_(val); };
+    window.copyPaymentText = function(id) { var el=document.getElementById(id); if(!el)return; var val=el.textContent||el.value||''; if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(val).then(function(){showToast('Disalin ke clipboard','success');}).catch(function(){fallbackCopyPayment_(val);});}else fallbackCopyPayment_(val); };
     function fallbackCopyPayment_(val){var t=document.createElement('textarea');t.value=val;document.body.appendChild(t);t.select();try{document.execCommand('copy');showToast('Disalin ke clipboard','success');}catch(e){Swal.fire('Salin manual',val,'info');}t.remove();}
     function getPaymentWargaName_(id){var w=(dbWarga||[]).find(function(x){return String(x.id_warga)===String(id);});return w&&w.nama||((Auth.getUser()||{}).fullname)||'-';}
     function fillPaymentBank_(){fillRekeningText();var vals=[dbSettings.rekening_bank||'BCA',dbSettings.rekening_no||'6822090890',dbSettings.rekening_atas_nama||'Joni Evendi'];['choiceBank','choiceRekening','choiceAtasNama'].forEach(function(id,i){var e=document.getElementById(id);if(e)e.textContent=vals[i];});}
@@ -7173,7 +7170,7 @@
         document.getElementById('choiceNama').textContent='Menyiapkan pembayaran sekaligus';
         document.getElementById('choiceMonthStatic').classList.add('d-none');document.getElementById('choiceMonthPicker').classList.remove('d-none');
         document.getElementById('choiceMonthChecks').innerHTML='<div class="text-center text-muted py-3"><span class="spinner-border spinner-border-sm me-2"></span>Memuat daftar warga...</div>';
-        document.getElementById('choiceNominal').value='';
+        document.getElementById('choiceNominal').textContent='-';
         bootstrap.Modal.getOrCreateInstance(cmEl).show();
         gasRun('getWargaData',Auth.getToken()).then(function(r){if(!r||!r.success)throw new Error(r&&r.message||'Gagal memuat warga.');dbWarga=r.data||[];if(ws)ws.disabled=false;startBulk();}).catch(function(e){var cm=bootstrap.Modal.getInstance(cmEl);if(cm)cm.hide();Swal.fire('Gagal',e.message,'error');});
       }else startBulk();
@@ -7187,7 +7184,7 @@
       document.getElementById('choiceMonthPicker').classList.toggle('d-none',!_paymentFlow.multi);
       document.getElementById('choiceBulan').textContent=_paymentFlow.months.join(', ');
       document.getElementById('choiceMonthChecks').innerHTML='Memeriksa status pembayaran...';
-      document.getElementById('choiceNominal').value='';
+      document.getElementById('choiceNominal').textContent='Memuat...';
       fillPaymentTahunOptions_();
       var choiceModal=bootstrap.Modal.getOrCreateInstance(document.getElementById('paymentChoiceModal'));
       choiceModal.show();
@@ -7245,11 +7242,11 @@
       _paymentFlow.tahun=y;_paymentFlow.quote=0;
       if(_paymentFlow.multi){_paymentFlow.months=[];document.getElementById('choiceBulan').textContent='Belum memilih bulan';}
       document.getElementById('choiceMonthChecks').innerHTML='Memeriksa status pembayaran...';
-      document.getElementById('choiceNominal').value='';
+      document.getElementById('choiceNominal').textContent='Memuat...';
       loadPaymentQuote_(prev);
     };
     window.changePaymentWarga=function(id){var w=(dbWarga||[]).find(function(x){return String(x.id_warga)===String(id);});if(!w)return;_paymentFlow.idWarga=String(id);_paymentFlow.nama=w.nama||'-';_paymentFlow.months=[];showPaymentChoice_();};
-    window.recalculatePaymentQuote=function(){var total=0,months=[];if(_paymentFlow.multi){document.querySelectorAll('.payment-month-check:checked').forEach(function(cb){total+=Number(cb.dataset.rate)||0;months.push(cb.value);});_paymentFlow.months=months;}else total=_paymentFlow.quote;_paymentFlow.quote=total;var nominalEl=document.getElementById('choiceNominal');if(nominalEl)nominalEl.value=Number(total||0).toLocaleString('id-ID');if(_paymentFlow.multi)document.getElementById('choiceBulan').textContent=months.length?months.join(', '):'Belum memilih bulan';};window.updateChoiceNominalManual_=function(){var el=document.getElementById('choiceNominal');_paymentFlow.manualNominal=el?Number(String(el.value||'').replace(/[^0-9]/g,''))||0:0;};
+    window.recalculatePaymentQuote=function(){var total=0,months=[];if(_paymentFlow.multi){document.querySelectorAll('.payment-month-check:checked').forEach(function(cb){total+=Number(cb.dataset.rate)||0;months.push(cb.value);});_paymentFlow.months=months;}else total=_paymentFlow.quote;_paymentFlow.quote=total;document.getElementById('choiceNominal').textContent=formatRupiah(total);if(_paymentFlow.multi)document.getElementById('choiceBulan').textContent=months.length?months.join(', '):'Belum memilih bulan';};
     window.continuePaymentFlow=function(){
       if(_paymentFlow.loading){return;}
       if(!_paymentFlow.months.length){Swal.fire('Pilih bulan','Pilih minimal satu bulan yang belum lunas.','warning');return;}
@@ -7257,11 +7254,11 @@
       document.getElementById('pay_id_warga').value=_paymentFlow.idWarga;
       document.getElementById('pay_bulan').value=_paymentFlow.months.join(', ');
       document.getElementById('pay_tahun').value=_paymentFlow.tahun;
-      var choiceNominalEl=document.getElementById('choiceNominal');var chosenNominal=choiceNominalEl?Number(String(choiceNominalEl.value||'').replace(/[^0-9]/g,''))||0:Number(_paymentFlow.quote||0);document.getElementById('pay_nominal').value=chosenNominal.toLocaleString('id-ID');
+      document.getElementById('pay_nominal').value=Number(_paymentFlow.quote||0).toLocaleString('id-ID');
       document.getElementById('pay_metode').value=document.getElementById('choiceMetode').value;
       _paymentFlow.method=document.getElementById('choiceMetode').value;
       document.getElementById('pay_catatan').value='';document.getElementById('pay_bukti_file').value='';
-      document.getElementById('paySummaryText').textContent='Nama: '+_paymentFlow.nama+' • Bulan: '+_paymentFlow.months.join(', ')+' '+_paymentFlow.tahun+' • Tagihan: '+formatRupiah(chosenNominal);
+      document.getElementById('paySummaryText').textContent='Nama: '+_paymentFlow.nama+' • Bulan: '+_paymentFlow.months.join(', ')+' '+_paymentFlow.tahun+' • Tagihan: '+formatRupiah(_paymentFlow.quote);
       updatePaymentAmountWarning();
       document.getElementById('btnSubmitPayment').textContent=_paymentFlow.method==='Tunai'?'SAYA SUDAH BAYAR':'SAYA SUDAH TRANSFER';
       var showSecond=function(){bootstrap.Modal.getOrCreateInstance(document.getElementById('paymentSubmitModal')).show();};
