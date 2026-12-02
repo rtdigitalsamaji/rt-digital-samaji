@@ -8,9 +8,9 @@
 <script src="config.js"></script>
 <script src="assets/gas-bridge.js?v=3bb9e314"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
-<script src="assets/web-pdf.js?v=20261202-final"></script>
+<script src="assets/web-pdf.js?v=fb53d2d5"></script>
 <script src="assets/native-shim.js?v=07c959d6"></script>
-<script src="assets/pwa.js?v=20261202-final"></script>
+<script src="assets/pwa.js?v=48aa7de0"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -5444,7 +5444,7 @@
       var roles=window.RT_DOCUMENT_SIGNATORY_MATRIX[kind]||['Ketua RT','Sekretaris'];
       var signHtml=roles.map(function(role){var person=(dbKontakPengurus||[]).find(function(p){return String(p.jabatan||'').toLowerCase().replace(/\s+/g,' ').trim()===role.toLowerCase();});return '<div class="sign"><div>'+escapeHTML(role)+'</div>'+(person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:150px;max-height:75px;margin:8px auto;object-fit:contain">':'<div style="height:90px"></div>')+'<b><u>'+(person?escapeHTML(person.nama):'________________')+'</u></b></div>';}).join('');
       var dateText='Bogor, '+new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak surat.','warning');return;}
-      w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="rt-pdf-max-pages" content="2"><title>'+escapeHTML(title)+'</title><style>@page{size:A4 portrait;margin:14mm 16mm}*{box-sizing:border-box}body{font:11pt Arial;margin:0;line-height:1.5;color:#111}.head{display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;break-inside:avoid}.head>div{text-align:left}.head h2{font-size:15pt;margin:0}.head .addr{font-size:9.5pt}.meta{margin:12px 0}.body{white-space:pre-wrap;text-align:justify;overflow-wrap:anywhere}.signatures{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;margin-top:32px;break-inside:avoid;page-break-inside:avoid}.sign{width:42%;text-align:center;margin:0;break-inside:avoid}.date{margin:10px 0 4px}.meta div{margin:2px 0}p{margin:8px 0}</style></head><body><div class="head">'+logo+'<div><h2>'+escapeHTML(brand.perumahan||'PENGURUS RT')+'</h2><div>BLOK C-D RT 04 RW 06</div><div class="addr">'+escapeHTML(address)+'</div></div></div><div class="date">'+escapeHTML(dateText)+'</div><div class="meta"><div>Nomor: '+escapeHTML(o.no_surat||'-')+'</div><div>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><div>Perihal: '+escapeHTML(title||'-')+'</div></div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+escapeHTML(body)+'</div><div class="signatures">'+signHtml+'</div></body></html>');w.document.close();
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="rt-pdf-max-pages" content="2"><title>'+escapeHTML(title)+'</title><style>@page{size:A4 portrait;margin:14mm 16mm}*{box-sizing:border-box}body{font:11pt Arial;margin:0;line-height:1.5;color:#111}.head{display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;break-inside:avoid}.head>div{text-align:left}.head h2{font-size:15pt;margin:0}.head .addr{font-size:9.5pt}.meta{margin:12px 0}.body{white-space:pre-wrap;text-align:justify;overflow-wrap:anywhere}.signatures{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;margin-top:32px;break-inside:avoid;page-break-inside:avoid}.sign{width:42%;text-align:center;margin:0;break-inside:avoid}.date{margin:10px 0 4px}.meta div{margin:2px 0}p{margin:8px 0}</style></head><body><div class="head">'+logo+'<div><h2>'+escapeHTML(brand.perumahan||'PENGURUS RT')+'</h2><div>BLOK C-D RT 04 RW 06</div><div class="addr">'+escapeHTML(address)+'</div></div></div><div class="date">'+escapeHTML(dateText)+'</div><div class="meta"><div>Nomor: '+escapeHTML(o.no_surat||'-')+'</div><div>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><div>Perihal: '+escapeHTML(title||'-')+'</div></div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+escapeHTML(body)+'</div><div class="signatures">'+signHtml+'</div></body></html>');w.onload=function(){try{var fit=function(){var bodyEl=w.document.body;if(!bodyEl)return;var maxHeight=2*(297-28)*96/25.4;var contentHeight=Math.max(bodyEl.scrollHeight,bodyEl.offsetHeight);if(contentHeight>maxHeight)bodyEl.style.zoom=String(Math.max(.55,maxHeight/contentHeight));};var imgs=Array.prototype.slice.call(w.document.images||[]);Promise.all(imgs.map(function(im){return im.complete?Promise.resolve():new Promise(function(resolve){im.onload=im.onerror=resolve;});})).then(function(){setTimeout(fit,80);});}catch(e){}};w.document.close();
     };
     window.renderAgendaPengumuman = renderAgendaPengumuman;
 
@@ -5817,6 +5817,8 @@
     // ==================== SECURITY ====================
     window.fetchSecurityData = function() {
       var requestedPage = 'security';
+      // Kalender dibaca bersama oleh seluruh role, termasuk akun Security.
+      // Data absensi rinci tetap dimuat hanya untuk pengurus.
       var secRole = Auth.getRole();
       var calls = [
         gasRun('getSecurityPetugas', Auth.getToken()),
@@ -8912,7 +8914,7 @@
       if(++attempts<20)setTimeout(scrollWhenReady,250);
     })();
   };
-  // Replace the previous plain role card with the shared cash-summary design.
+  // Replace the previous plain role card with the image-backed role card.
   window.renderMenuUtamaRoleCard=renderRoleCard;
   // Hook navigation so the integrated category state and role-aware cards stay current.
   var oldShow=window.showPage;
