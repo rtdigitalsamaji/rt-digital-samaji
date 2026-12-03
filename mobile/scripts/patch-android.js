@@ -69,6 +69,21 @@ const valuesDir = path.join(mainDir, 'res', 'values'); fs.mkdirSync(valuesDir, {
 fs.writeFileSync(path.join(valuesDir, 'rt_colors.xml'),
   '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="rt_notification">#0D6EFD</color>\n</resources>\n');
 
+// splash screen Android 12+: pakai ikon BULAT (rt_splash_icon.png) di tema peluncuran
+(function () {
+  const stylesPath = path.join(valuesDir, 'styles.xml');
+  if (!fs.existsSync(stylesPath)) { console.log('PERINGATAN: styles.xml tidak ditemukan, ikon splash bulat dilewati.'); return; }
+  let st = fs.readFileSync(stylesPath, 'utf8');
+  if (st.indexOf('rt_splash_icon') !== -1) return;
+  const re = /(<style\s+name="AppTheme\.NoActionBarLaunch"[^>]*parent="[^"]*SplashScreen[^"]*"[^>]*>)([\s\S]*?)(<\/style>)/;
+  if (!re.test(st)) { console.log('PERINGATAN: tema peluncuran bukan Theme.SplashScreen, ikon splash bulat dilewati.'); return; }
+  st = st.replace(re, (m, a, b, c) => a + b +
+    '    <item name="windowSplashScreenBackground">#FFFFFF</item>\n' +
+    '        <item name="windowSplashScreenAnimatedIcon">@drawable/rt_splash_icon</item>\n    ' + c);
+  fs.writeFileSync(stylesPath, st);
+  console.log('Ikon splash bulat terpasang pada tema peluncuran.');
+})();
+
 // 4) google-services.json (opsional, untuk push)
 const gs = process.env.GOOGLE_SERVICES_JSON || '';
 if (gs.trim()) {

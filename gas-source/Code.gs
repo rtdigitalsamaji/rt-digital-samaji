@@ -46,46 +46,6 @@ function simpanSaldoAktualRekonsiliasi(token, request){
 }
 function ambilRiwayatRekonsiliasi(token,limit){var auth=requireRole_(token,'Bendahara');if(!auth.authorized)return {success:false,message:auth.message};reconEnsureLogSheets_();var sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('LOG_REKONSILIASI'),d=sh.getDataRange().getValues(),rows=d.slice(Math.max(1,d.length-(Number(limit)||50))).reverse().map(function(r){return r.map(function(v){return v instanceof Date?v.toISOString():v;});});return {success:true,rows:rows};}
 
-/**
- * Terapkan format tanggal baku ke seluruh sheet database.
- * Nilai tanggal tetap disimpan sebagai Date serial Google Sheets (bukan teks),
- * sehingga filter, sorting, formula, dan perhitungan tanggal tidak rusak.
- * Kolom tanggal baru juga otomatis mengikuti format karena seluruh kolom diformat.
- */
-function applyGlobalDateFormat_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  if (!ss) return;
-  var dateFmt = 'dd-MM-yyyy';
-  var dateTimeFmt = 'dd-MM-yyyy HH:mm:ss';
-  ss.getSheets().forEach(function(sh) {
-    var lastCol = sh.getLastColumn();
-    if (lastCol < 1 || sh.getLastRow() < 1) return;
-    var headers = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
-    headers.forEach(function(raw, idx) {
-      var h = String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_');
-      if (!h) return;
-      var isDateTime = /(^|_)(CREATED_AT|UPDATED_AT|TIMESTAMP|TANGGAL_JAM|CUT_OFF)(_|$)/.test(h) || h === 'TIMESTAMP';
-      var isDate = !isDateTime && (
-        h === 'TANGGAL' || h === 'TGL' || h === 'DATE' || h === 'TANGGAL_LAHIR' ||
-        h.indexOf('TANGGAL_') === 0 || h.indexOf('_TANGGAL') >= 0 ||
-        h.indexOf('TGL_') === 0 || h.indexOf('_TGL') >= 0 || h.endsWith('_DATE')
-      );
-      if (isDateTime || isDate) {
-        // Format seluruh tinggi kolom agar record baru ikut konsisten.
-        sh.getRange(2, idx + 1, Math.max(1, sh.getMaxRows() - 1), 1)
-          .setNumberFormat(isDateTime ? dateTimeFmt : dateFmt);
-      }
-    });
-  });
-}
-
-// Jalankan satu kali setelah deploy untuk menerapkan format tanggal ke seluruh sheet.
-function jalankanNormalisasiTanggalGlobal() {
-  applyGlobalDateFormat_();
-  SpreadsheetApp.flush();
-  return 'Format tanggal seluruh database berhasil diterapkan: dd-MM-yyyy.';
-}
-
 function setupDatabase_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) throw new Error('Tidak ada spreadsheet aktif.');
@@ -184,9 +144,6 @@ function setupDatabase_() {
     }
     sh.setFrozenRows(1);
   });
-
-  // Standarisasi tampilan tanggal di seluruh sheet/database.
-  applyGlobalDateFormat_();
 
   // Database keuangan menggunakan empat sheet kas gabungan aktif; tidak membuat sheet kas lama.
   // Setup hanya menyiapkan struktur dan konfigurasi. Jangan hitung ulang saldo di sini
@@ -1186,7 +1143,6 @@ function ensureFinanceSheet_(name, headers) {
   if (!current.some(function(v){return !!v;})) sh.getRange(1,1,1,headers.length).setValues([headers]);
   else headers.forEach(function(h){ if (current.indexOf(h) < 0) { sh.getRange(1,sh.getLastColumn()+1).setValue(h); current.push(h); } });
   sh.setFrozenRows(1);
-  applyGlobalDateFormat_();
   return sh;
 }
 function financeId_(prefix) { return prefix + '-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMddHHmmss') + '-' + Math.floor(Math.random()*9000+1000); }
@@ -2025,6 +1981,8 @@ function getDashboardData(token, opts) {
         if (parsed === null) continue; // sel kosong: pakai default
       } else if (typeof val === 'string' && lowerKey === 'nominal_project') {
         try { parsed = JSON.parse(val); } catch (e2) { parsed = {}; }
+      } else if (typeof val === 'string' && lowerKey === 'tarif_iuran_bulanan') {
+        try { parsed = JSON.parse(val); } catch (e3) { parsed = {}; }
       }
       settings[lowerKey] = parsed;
     }
@@ -5267,17 +5225,6 @@ function legacy_securityShiftTime_(shiftCode, field, existingValue) {
   return value;
 }
 
-function securityScheduleDateKey_(value) {
-  if (!value) return '';
-  if (value instanceof Date) return Utilities.formatDate(value, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  var s = String(value).trim(), iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (iso) return iso[1] + '-' + ('0' + iso[2]).slice(-2) + '-' + ('0' + iso[3]).slice(-2);
-  // Nilai teks dari Google Sheets pada database ini memakai format M/D/YYYY.
-  var us = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (us) return us[3] + '-' + ('0' + us[1]).slice(-2) + '-' + ('0' + us[2]).slice(-2);
-  return auditDateKey_(value);
-}
-
 function getSecurityJadwal(token, filter) {
   var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return { success: false, data: [], message: auth.message };
@@ -5300,7 +5247,7 @@ function getSecurityJadwal(token, filter) {
   for (var i = 1; i < d.length; i++) {
     var id = String(v2Cell_(d[i], m, 'ID_JADWAL', '') || '');
     if (!id || id.indexOf('__SHIFT_CONFIG__') === 0) continue;
-    var tgl = securityScheduleDateKey_(v2Cell_(d[i], m, 'TANGGAL', ''));
+    var tgl = auditDateKey_(v2Cell_(d[i], m, 'TANGGAL', ''));
     if (filter && filter.tahun && String(tgl).substring(0, 4) !== String(filter.tahun)) continue;
     if (filter && filter.bulan && String(tgl).substring(5, 7) !== String(filter.bulan)) continue;
     var securityId = String(v2Cell_(d[i], m, 'ID_SECURITY', '') || '');
@@ -7891,7 +7838,7 @@ function importArsipTransaksiCSV(token, sheetName, csvData) {
     if (sheetName === 'KAS_MASUK_PROJECT') projectSyncAllRekap_();
     // Pastikan tipe tampilan tanggal dan angka konsisten pada baris yang baru diimpor.
     for (var fc = 0; fc < sheetHeaders.length; fc++) {
-      if (importIsDateHeader_(sheetHeaders[fc])) sh.getRange(start, fc + 1, output.length, 1).setNumberFormat('dd-MM-yyyy');
+      if (importIsDateHeader_(sheetHeaders[fc])) sh.getRange(start, fc + 1, output.length, 1).setNumberFormat('dd/MM/yyyy');
       else if (importIsNumericHeader_(sheetHeaders[fc])) sh.getRange(start, fc + 1, output.length, 1).setNumberFormat('#,##0.##');
     }
     logAction_(auth.username,'IMPORT_ARSIP_'+sheetName,'Impor '+generated+' baris arsip; ID transaksi digenerate otomatis.');
@@ -8342,7 +8289,9 @@ function perbaikiHyperlinkBukti() {
 
 function getAppSheet_(logicalName) {
   if(CASH_VIEWS_[logicalName]) return cashVirtualSheet_(CASH_VIEWS_[logicalName]);
-  return getAppSheetLegacyImpl_(logicalName);
+  var sh = getAppSheetLegacyImpl_(logicalName);
+  try { dmyEnsureFormatOnce_(sh); } catch (eFmt) {}
+  return sh;
 }
 function getColumnMap_(sheetOrData) {
   var map=getColumnMapLegacyImpl_(sheetOrData);
@@ -8656,7 +8605,7 @@ function isSecurityShiftConfigRow_(row, map) {
 }
 /** Konfigurasi shift disimpan di SECURITY_JADWAL; tidak membuat sheet baru. */
 function getSecurityShiftConfig_() {
-  var cache = CacheService.getScriptCache(), cached = cache.get('security_shift_cfg_v3');
+  var cache = CacheService.getScriptCache(), cached = cache.get('security_shift_cfg_v2');
   if (cached) { try { return JSON.parse(cached); } catch (e) {} }
   var sh = getAppSheet_('SecurityJadwal'), out = {}, metadata = {};
   if (!sh || sh.getLastRow() < 2) return out;
@@ -8674,7 +8623,7 @@ function getSecurityShiftConfig_() {
     } else out[code] = item;
   }
   Object.keys(metadata).forEach(function (code) { out[code] = metadata[code]; });
-  try { cache.put('security_shift_cfg_v3', JSON.stringify(out), 300); } catch (e) {}
+  try { cache.put('security_shift_cfg_v2', JSON.stringify(out), 300); } catch (e) {}
   return out;
 }
 function getSecurityShiftOptions(token) {
@@ -8686,10 +8635,9 @@ function saveSecurityShift(token, form) {
   var auth = requireRole_(token, 'Staff'); if (!auth.authorized) return auth;
   form = form || {};
   var code = String(form.kode_shift || '').trim().toUpperCase();
-  var oldCode = String(form.kode_shift_lama || '').trim().toUpperCase();
   var start = String(form.jam_mulai || '').trim(), end = String(form.jam_selesai || '').trim();
   if (!/^[A-Z0-9_-]{1,6}$/.test(code)) return { success: false, message: 'Kode shift wajib 1–6 karakter (huruf/angka).' };
-  function validTime(v) { return !v || /^([01]\\d|2[0-3]):[0-5]\\d$/.test(v); }
+  function validTime(v) { return !v || /^([01]\d|2[0-3]):[0-5]\d$/.test(v); }
   if (!validTime(start) || !validTime(end)) return { success: false, message: 'Format jam harus HH:MM.' };
   if (code !== 'O' && (!start || !end)) return { success: false, message: 'Jam mulai dan selesai wajib diisi untuk shift aktif.' };
   var sh = getAppSheet_('SecurityJadwal');
@@ -8697,31 +8645,24 @@ function saveSecurityShift(token, form) {
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(15000);
-    var m = getColumnMap_(sh), d = sh.getDataRange().getValues(), sourceCode = oldCode || code;
-    var configRow = 0, updated = 0, targetExists = false;
-    // Cegah benturan kode saat mengubah nama kode shift.
-    if (sourceCode !== code) {
-      for (var j = 1; j < d.length; j++) {
-        var found = String(v2Cell_(d[j], m, 'SHIFT_CODE', v2Cell_(d[j], m, 'SHIFT', '')) || '').trim().toUpperCase();
-        if (found === code) targetExists = true;
-      }
-      if (targetExists) return { success: false, message: 'Kode shift ' + code + ' sudah digunakan. Gunakan kode lain.' };
-    }
-    // Perubahan kode/jam berlaku pada seluruh jadwal lama yang memakai kode asal.
+    var m = getColumnMap_(sh), d = sh.getDataRange().getValues(), configRow = 0, updated = 0;
+    // Perubahan jam berlaku global ke semua jadwal lama untuk kode shift yang sama.
     for (var i = 1; i < d.length; i++) {
       var existingCode = String(v2Cell_(d[i], m, 'SHIFT_CODE', v2Cell_(d[i], m, 'SHIFT', '')) || '').trim().toUpperCase();
-      if (existingCode !== sourceCode) continue;
-      if (isSecurityShiftConfigRow_(d[i], m)) configRow = i + 1;
-      if (m['shift_code'] !== undefined) sh.getRange(i + 1, m['shift_code'] + 1).setValue(code);
+      if (existingCode !== code) continue;
+      if (isSecurityShiftConfigRow_(d[i], m)) { configRow = i + 1; continue; }
       if (m['jam_mulai'] !== undefined) sh.getRange(i + 1, m['jam_mulai'] + 1).setValue(start);
       if (m['jam_selesai'] !== undefined) sh.getRange(i + 1, m['jam_selesai'] + 1).setValue(end);
-      if (m['keterangan'] !== undefined && isSecurityShiftConfigRow_(d[i], m)) sh.getRange(i + 1, m['keterangan'] + 1).setValue(String(form.keterangan || '').trim().substring(0, 80));
       updated++;
     }
     var note = String(form.keterangan || '').trim().substring(0, 80);
     if (!note) note = code === 'O' ? 'Libur' : (code === 'S' ? 'Shift Siang' : (code === 'M' ? 'Shift Malam' : 'Shift ' + code));
-    if (!configRow) {
-      // Metadata khusus untuk konfigurasi shift baru, tidak mencampuri record jadwal.
+    if (configRow) {
+      if (m['jam_mulai'] !== undefined) sh.getRange(configRow, m['jam_mulai'] + 1).setValue(start);
+      if (m['jam_selesai'] !== undefined) sh.getRange(configRow, m['jam_selesai'] + 1).setValue(end);
+      if (m['keterangan'] !== undefined) sh.getRange(configRow, m['keterangan'] + 1).setValue(note);
+    } else {
+      // Baris metadata di SECURITY_JADWAL: tanpa petugas/tanggal, bukan penugasan.
       var row = new Array(sh.getLastColumn()).fill('');
       if (m['id_jadwal'] !== undefined) row[m['id_jadwal']] = securityShiftConfigRowId_(code);
       if (m['shift_code'] !== undefined) row[m['shift_code']] = code;
@@ -8729,12 +8670,10 @@ function saveSecurityShift(token, form) {
       if (m['jam_selesai'] !== undefined) row[m['jam_selesai']] = end;
       if (m['keterangan'] !== undefined) row[m['keterangan']] = note;
       sh.appendRow(row);
-    } else if (m['keterangan'] !== undefined) {
-      sh.getRange(configRow, m['keterangan'] + 1).setValue(note);
     }
-    try { CacheService.getScriptCache().remove('security_shift_cfg_v1'); CacheService.getScriptCache().remove('security_shift_cfg_v2'); CacheService.getScriptCache().remove('security_shift_cfg_v3'); } catch (e) {}
-    logAction_(auth.username, 'SAVE_SECURITY_SHIFT', 'Mengatur shift ' + sourceCode + ' menjadi ' + code + ' ' + start + '-' + end + '; jadwal diperbarui ' + updated);
-    return { success: true, updated: updated, message: 'Shift ' + sourceCode + ' disimpan sebagai ' + code + '. ' + updated + ' jadwal lama ikut diperbarui.' };
+    try { CacheService.getScriptCache().remove('security_shift_cfg_v1'); CacheService.getScriptCache().remove('security_shift_cfg_v2'); } catch (e) {}
+    logAction_(auth.username, 'SAVE_SECURITY_SHIFT', 'Mengatur shift ' + code + ' ' + start + '-' + end + '; jadwal diperbarui ' + updated);
+    return { success: true, updated: updated, message: 'Shift ' + code + ' disimpan. ' + updated + ' jadwal lama ikut diperbarui.' };
   } catch (e) { return { success: false, message: e.message || String(e) }; }
   finally { try { lock.releaseLock(); } catch (e2) {} }
 }
@@ -8819,3 +8758,149 @@ function setupNotifikasiShiftSecurity(){
   ScriptApp.newTrigger('kirimNotifikasiPergantianSecurity').timeBased().everyDays(1).atHour(21).nearMinute(0).create();
   return 'Trigger notifikasi security dibuat untuk setiap hari pukul 09.00 dan 21.00 (zona waktu project Apps Script).';
 }
+
+// ============================================================================
+// FORMAT TANGGAL SERAGAM dd-MM-yyyy (tampilan di Google Sheets)
+// ----------------------------------------------------------------------------
+// Nilai di sheet tetap berupa tanggal ASLI (bukan teks) supaya semua perhitungan
+// tetap benar; yang diseragamkan adalah format tampilannya: dd-MM-yyyy
+// (kolom tanggal+jam: dd-MM-yyyy HH:mm:ss).
+//
+// Cara pakai (jalankan manual dari editor Apps Script):
+//   1) cekFormatTanggalDatabase()      -> PRATINJAU saja, tidak mengubah data.
+//   2) rapikanFormatTanggalDatabase()  -> menerapkan ke seluruh sheet.
+// Disarankan File > Make a copy pada spreadsheet sebelum menjalankan nomor 2.
+// Hasil/ringkasan ada di menu View > Logs (Execution log).
+//
+// Data baru: format kolom tanggal dipasang otomatis (sekali tiap 6 jam per sheet)
+// saat sheet diakses, sehingga tanggal baru langsung tampil dd-MM-yyyy.
+// ============================================================================
+var DMY_DATE_FORMAT_ = 'dd-MM-yyyy';
+var DMY_DATETIME_FORMAT_ = 'dd-MM-yyyy HH:mm:ss';
+var DMY_SEEN_ = {};
+
+/** Jenis kolom berdasarkan judul header: 'date' | 'datetime' | '' (bukan kolom tanggal). */
+function dmyHeaderKind_(header) {
+  var h = String(header || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+  if (!h) return '';
+  if (h === 'TANGGAL_JAM') return '';            // teks gabungan tanggal+jam (agenda): tidak diubah
+  if (/^JAM_|_JAM$/.test(h)) return '';
+  if (/(^|_)TANGGAL($|_)/.test(h) || /^TGL($|_)/.test(h) || /_TGL($|_)/.test(h)) return 'date';
+  if (h === 'TIMESTAMP' || h === 'CUT_OFF' || /_AT$/.test(h) || /^WAKTU($|_)/.test(h)) return 'datetime';
+  return '';
+}
+
+function dmyTimeZone_() {
+  try { return SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || Session.getScriptTimeZone(); }
+  catch (e) { return Session.getScriptTimeZone(); }
+}
+
+/** Ubah teks tanggal (yyyy-MM-dd, dd-MM-yyyy, dd/MM/yyyy, ISO) menjadi Date. null bila tidak dikenali. */
+function dmyParseText_(value, tz) {
+  var s = String(value === null || value === undefined ? '' : value).trim();
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:?\d{2})$/.test(s)) {
+    var iso = new Date(s);
+    return isNaN(iso.getTime()) ? null : iso;
+  }
+  var y, mo, d, hh = 0, mi = 0, ss = 0, m;
+  var tm = s.match(/[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (tm) { hh = Number(tm[1]); mi = Number(tm[2]); ss = Number(tm[3] || 0); }
+  if ((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?!\d)/))) { y = Number(m[1]); mo = Number(m[2]); d = Number(m[3]); }
+  else if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})(?!\d)/))) { d = Number(m[1]); mo = Number(m[2]); y = Number(m[3]); }
+  else return null;
+  if (mo < 1 || mo > 12 || d < 1 || hh > 23 || mi > 59 || ss > 59) return null;
+  if (d > new Date(Date.UTC(y, mo, 0)).getUTCDate()) return null;
+  try {
+    return Utilities.parseDate(Utilities.formatString('%04d-%02d-%02d %02d:%02d:%02d', y, mo, d, hh, mi, ss), tz, 'yyyy-MM-dd HH:mm:ss');
+  } catch (e) { return null; }
+}
+
+/** Pasang format tampilan saja (tanpa mengubah nilai) pada semua kolom tanggal sebuah sheet. */
+function dmyApplyFormatOnly_(sh) {
+  var lastCol = sh.getLastColumn();
+  if (lastCol < 1) return 0;
+  var headers = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+  var rows = Math.max(1, sh.getMaxRows() - 1), n = 0;
+  for (var c = 0; c < lastCol; c++) {
+    var kind = dmyHeaderKind_(headers[c]);
+    if (!kind) continue;
+    sh.getRange(2, c + 1, rows, 1).setNumberFormat(kind === 'date' ? DMY_DATE_FORMAT_ : DMY_DATETIME_FORMAT_);
+    n++;
+  }
+  return n;
+}
+
+/** Dipanggil getAppSheet_: pasang format tanggal sekali per sheet (cache 6 jam) agar data baru seragam. */
+function dmyEnsureFormatOnce_(sh) {
+  if (!sh || typeof sh.getLastColumn !== 'function' || sh._cashView) return;
+  var name = sh.getName();
+  if (DMY_SEEN_[name]) return;
+  DMY_SEEN_[name] = true;
+  var cache = CacheService.getScriptCache(), key = 'dmyfmt_v1_' + String(name).replace(/[^A-Za-z0-9_]/g, '_');
+  if (cache.get(key)) return;
+  dmyApplyFormatOnly_(sh);
+  cache.put(key, '1', 21600);
+}
+
+/** Proses satu sheet: ubah teks tanggal -> tanggal asli + pasang format. Mengembalikan baris laporan. */
+function dmyProcessSheet_(sh, apply) {
+  var out = [], lastCol = sh.getLastColumn(), lastRow = sh.getLastRow();
+  if (lastCol < 1) return out;
+  var tz = dmyTimeZone_();
+  var headers = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+  for (var c = 0; c < lastCol; c++) {
+    var kind = dmyHeaderKind_(headers[c]);
+    if (!kind) continue;
+    var st = { converted: 0, already: 0, empty: 0, formula: 0, skip: [] };
+    if (lastRow >= 2) {
+      var rng = sh.getRange(2, c + 1, lastRow - 1, 1);
+      var vals = rng.getValues(), forms = rng.getFormulas(), changed = false;
+      for (var r = 0; r < vals.length; r++) {
+        if (forms[r][0]) { vals[r][0] = forms[r][0]; st.formula++; continue; }   // rumus dipertahankan
+        var v = vals[r][0];
+        if (v === '' || v === null || v === undefined) { st.empty++; continue; }
+        if (v instanceof Date) { st.already++; continue; }
+        var dt = (typeof v === 'string') ? dmyParseText_(v, tz) : null;
+        if (!dt) { if (st.skip.length < 3) st.skip.push('baris ' + (r + 2) + ': "' + String(v).substring(0, 30) + '"'); else st.skip.push(null); continue; }
+        vals[r][0] = dt; st.converted++; changed = true;
+      }
+      if (apply && changed) rng.setValues(vals);
+    }
+    if (apply) sh.getRange(2, c + 1, Math.max(1, sh.getMaxRows() - 1), 1)
+      .setNumberFormat(kind === 'date' ? DMY_DATE_FORMAT_ : DMY_DATETIME_FORMAT_);
+    var skipped = st.skip.length, samples = st.skip.filter(function (x) { return x; }).join('; ');
+    out.push('  - ' + headers[c] + ': ' + (apply ? 'diubah ' : 'akan diubah ') + st.converted + ', sudah tanggal ' + st.already +
+      ', kosong ' + st.empty + (st.formula ? ', rumus ' + st.formula : '') +
+      (skipped ? ', TIDAK DIKENALI ' + skipped + ' (' + samples + ')' : ''));
+  }
+  return out;
+}
+
+function dmyRun_(apply) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('Proses lain sedang berjalan. Coba lagi sebentar.');
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet(), lines = [];
+    ss.getSheets().forEach(function (sh) {
+      var rows = dmyProcessSheet_(sh, apply);
+      if (rows.length) { lines.push('[' + sh.getName() + ']'); rows.forEach(function (x) { lines.push(x); }); }
+      if (apply) SpreadsheetApp.flush();
+    });
+    if (apply) {
+      try { CacheService.getScriptCache().removeAll([]); } catch (e1) {}
+      DMY_SEEN_ = {};
+    }
+    var head = apply ? 'FORMAT TANGGAL dd-MM-yyyy SELESAI DITERAPKAN.' : 'PRATINJAU (belum ada data yang diubah). Jalankan rapikanFormatTanggalDatabase() untuk menerapkan.';
+    var report = head + '\n' + (lines.length ? lines.join('\n') : 'Tidak ada kolom tanggal ditemukan.');
+    Logger.log(report);
+    try { ss.toast(head, 'Format Tanggal', 8); } catch (e2) {}
+    return report;
+  } finally { try { lock.releaseLock(); } catch (e3) {} }
+}
+
+/** PRATINJAU: menampilkan kolom tanggal yang akan dirapikan. Tidak mengubah apa pun. */
+function cekFormatTanggalDatabase() { return dmyRun_(false); }
+
+/** TERAPKAN: ubah teks tanggal lama menjadi tanggal asli + format dd-MM-yyyy di semua sheet. */
+function rapikanFormatTanggalDatabase() { return dmyRun_(true); }

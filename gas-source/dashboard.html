@@ -2096,44 +2096,7 @@
         <div class="mb-3" id="choiceMonthStatic"><label class="form-label small fw-semibold" for="choiceMonthSelect">Pilih bulan yang akan dibayar</label><select id="choiceMonthSelect" class="form-select" onchange="changePaymentMonth(this.value)"><option value="">Memuat bulan...</option></select><div class="form-text">Pilih salah satu bulan yang masih dapat dibayar.</div><span id="choiceBulan" class="d-none">-</span></div>
         <div class="mb-3 d-none" id="choiceMonthPicker"><label class="form-label small fw-semibold">Pilih bulan yang akan dibayar</label><div id="choiceMonthChecks" class="row g-2"></div></div>
         <div class="mb-3" id="choiceTahunWrap"><label class="form-label small fw-semibold" for="choiceTahun">Tahun Iuran</label><select id="choiceTahun" class="form-select" onchange="changePaymentTahun(this.value)"></select><div class="form-text">Ubah tahun bila pembayaran ini untuk tahun berbeda (mis. iuran Desember 2025 yang dibayar pada Januari 2026).</div></div>
-        <div class="rounded-3 bg-light p-3 mb-3"><div class="d-flex align-items-center justify-content-between gap-2"><div><div class="text-muted small">Nominal Tagihan</div><input type="text" inputmode="numeric" class="form-control fw-bold text-primary" id="choiceNominal" value="0" aria-label="Nominal tagihan" oninput="formatInputRupiah(this); updateChoiceNominalManual_()" style="max-width:145px;width:145px;font-size:1rem;padding:.375rem .65rem;"></div><button type="button" class="btn btn-outline-primary btn-sm" onclick="copyPaymentText('choiceNominal')"><i class="fa-regular fa-copy me-1"></i>Salin</button></div></div>
-        <div class="rounded-3 border p-3 mb-3"><div class="small text-muted mb-1">Transfer ke rekening bendahara</div><div class="d-flex justify-content-between"><span class="text-muted small">Bank</span><strong id="choiceBank">-</strong></div><div class="d-flex align-items-center justify-content-between gap-2"><span class="text-muted small">No. Rekening</span><div class="d-flex align-items-center gap-2"><strong id="choiceRekening" class="font-monospace">-</strong><button type="button" class="btn btn-outline-secondary btn-sm" onclick="copyPaymentText('choiceRekening')"><i class="fa-regular fa-copy"></i></button></div></div><div class="d-flex justify-content-between"><span class="text-muted small">Atas Nama</span><strong id="choiceAtasNama">-</strong></div></div>
-        <label class="form-label small fw-semibold" for="choiceMetode">Metode Pembayaran</label><select id="choiceMetode" class="form-select"><option value="Transfer">Transfer</option><option value="Tunai">Cash</option></select>
-        <div class="small text-muted mt-2">Nominal mengikuti tarif pada pengaturan sesuai tahun dan status tinggal.</div>
-      </div>
-      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button type="button" class="btn btn-primary" onclick="continuePaymentFlow()">Setuju / Lanjut</button></div>
-    </div></div>
-  </div>
-
-  <!-- Popup 2: Konfirmasi dan upload bukti (wajib) -->
-  <div class="modal fade" id="paymentSubmitModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
-      <div class="modal-header bg-primary text-white"><h5 class="modal-title fw-bold">Konfirmasi Pembayaran</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-      <form id="paymentSubmitForm"><div class="modal-body">
-        <div class="small mb-3" id="paySummaryText">Tagihan pembayaran</div>
-        <input type="hidden" id="pay_id_warga"><input type="hidden" id="pay_bulan"><input type="hidden" id="pay_tahun"><input type="hidden" id="pay_metode">
-        <div class="mb-3"><label class="form-label small fw-semibold" for="pay_nominal">Nominal yang dibayarkan (Rp)</label><input type="text" inputmode="numeric" class="form-control" id="pay_nominal" required oninput="formatInputRupiah(this); updatePaymentAmountWarning()"></div>
-        <div id="payAmountWarning" class="alert alert-warning small d-none">Nominal berbeda dari tagihan. Pembayaran akan dialokasikan berurutan sesuai tarif setiap bulan.</div>
-        <div class="mb-3"><label class="form-label small fw-semibold" for="pay_bukti_file">Upload Bukti Pembayaran (Wajib, gambar maks. 10MB)</label><input type="file" class="form-control" id="pay_bukti_file" accept="image/*" required></div>
-        <div class="mb-2"><label class="form-label small fw-semibold" for="pay_catatan">Deskripsi / Catatan</label><textarea class="form-control" id="pay_catatan" rows="2" placeholder="Keterangan tambahan (opsional)"></textarea></div>
-        <div class="alert alert-info small mb-0">Status pembayaran setelah dikirim adalah <b>Menunggu Verifikasi</b>. Bukti pembayaran wajib diunggah untuk metode Transfer maupun Cash.</div>
-      </div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Kembali</button><button type="submit" class="btn btn-primary" id="btnSubmitPayment">SAYA SUDAH TRANSFER</button></div></form>
-    </div></div>
-  </div>
-
-  <!-- Popup 1: Pilih warga dan kategori pembayaran sosial/project -->
-  <div class="modal fade" id="projectPaymentChoiceModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
-      <div class="modal-header bg-primary text-white"><h5 class="modal-title fw-bold"><i class="fa-solid fa-credit-card me-2"></i>Konfirmasi Pembayaran Iuran Sosial/Project</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-      <div class="modal-body">
-        
-        <div class="p-3 bg-light rounded-3 mb-3 small">
-          <div class="d-flex justify-content-between"><span class="text-muted">Bank</span><strong id="projChoiceBank">-</strong></div>
-          <div class="d-flex justify-content-between"><span class="text-muted">No. Rekening</span><strong id="projChoiceNo" class="font-monospace">-</strong></div>
-          <div class="d-flex justify-content-between"><span class="text-muted">Atas Nama</span><strong id="projChoiceNama">-</strong></div>
-        </div>
-        <div class="mb-3" id="projChoiceWargaBox"><label class="form-label small fw-semibold" for="projectChoiceWarga">Nama Warga</label><select class="form-select" id="projectChoiceWarga"></select></div>
-        <div class="mb-3"><label class="form-label small fw-semibold" for="projectChoiceCategory">Kategori Pembayaran</label><select class="form-select" id="projectChoiceCategory" onchange="updateProjectChoiceHint()"><option value="">Memuat kategori...</option></select><div class="small text-muted mt-1" id="projectChoiceHint"></div><div class="mt-3"><label class="form-label small fw-semibold" for="projectChoiceNominal">Nominal Pembayaran (Rp)</label><div class="input-group"><input type="text" inputmode="numeric" class="form-control fw-semibold" id="projectChoiceNominal" value="" oninput="this.dataset.userEdited='1'; formatInputRupiah(this)"><button type="button" class="btn btn-outline-primary" onclick="copyPaymentText('projectChoiceNominal')"><i class="fa-regular fa-copy me-1"></i>Salin</button></div></div></div>
+        <div class="mb-3"><label class="form-label small fw-semibold" for="choiceNominal">Nominal Tagihan (Rp)</label><div class="input-group"><input type="text" inputmode="numeric" class="form-control fw-semibold" id="choiceNominal" value="0" aria-label="Nominal tagihan" oninput="formatInputRupiah(this); updateChoiceNominalManual_()"><button type="button" class="btn btn-outline-primary" onclick="copyPaymentText('choiceNominal')"><i class="fa-regular fa-copy me-1"></i>Salin</button></div></div>
         <div class="mb-2"><label class="form-label small fw-semibold" for="projectChoiceMethod">Metode Pembayaran</label><select class="form-select" id="projectChoiceMethod"><option value="Transfer">Transfer</option><option value="Tunai">Cash</option></select></div>
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button type="button" class="btn btn-success fw-semibold" onclick="continueProjectPaymentFlow()"><i class="fa-solid fa-arrow-right me-1"></i>Setuju / Lanjut</button></div>
@@ -4581,7 +4544,7 @@
       _broadcastSent[id]=true;window.open('https://wa.me/'+formatWaLinkNumber(w.hp)+'?text='+encodeURIComponent(msg),'_blank');renderIuranBroadcastRecipients();
     };
 
-    window.renderMenuUtamaRoleCard=function(){var c=document.getElementById('menuUtamaRoleCard');if(!c)return;var role=Auth.getRole(),user=Auth.getUser()||{},name=user.fullname||user.username||'Warga';var iuran=document.getElementById('menuShortcutIuran'),jadwal=document.getElementById('menuShortcutJadwal');if(iuran){iuran.classList.toggle('d-none',role==='Security');var ib=iuran.querySelector('button');if(ib)ib.innerHTML='<i class="fa-solid fa-file-invoice-dollar fa-lg d-block mb-2 text-primary"></i>'+(role==='Warga'?'Iuran Saya':'Rekap Iuran');}if(jadwal)jadwal.classList.toggle('d-none',role!=='Security');if(role==='Security'){c.innerHTML='<div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-muted">Jadwal Security Hari Ini</div><h5 class="fw-bold mb-1">'+new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</h5><div id="menuSecurityStatus" class="text-muted small">Memuat jadwal dan status absensi...</div></div></div>';gasRun('getSecuritySelfStatus',Auth.getToken()).then(function(r){var e=document.getElementById('menuSecurityStatus');if(!e)return;var a=r&&r.data||[];e.innerHTML=a.length?a.map(function(x){return '<div class="border-top pt-2 mt-2"><b>Shift '+escapeHTML(x.shift_code||'-')+'</b> · '+escapeHTML(x.jam_mulai||'')+'–'+escapeHTML(x.jam_selesai||'')+'<div class="mt-1">'+(x.sudah_checkout?'Selesai':x.sudah_checkin?'Sudah check-in':'Belum check-in')+'</div><button class="btn btn-sm btn-success mt-2" onclick="openSecurityAbsenModal(\'checkin\',\''+escapeHTML(x.id_jadwal)+'\')" '+(x.sudah_checkin?'disabled':'')+'>Check-in</button> <button class="btn btn-sm btn-outline-primary mt-2" onclick="openSecurityAbsenModal(\'checkout\',\''+escapeHTML(x.id_jadwal)+'\')" '+(!x.sudah_checkin||x.sudah_checkout?'disabled':'')+'>Check-out</button></div>';}).join(''):'Tidak ada jadwal jaga hari ini.';}).catch(function(){var e=document.getElementById('menuSecurityStatus');if(e)e.textContent='Jadwal belum dapat dimuat.';});}else if(role==='Warga'){c.innerHTML='<div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-muted">Iuran Bulan Berjalan</div><h5 class="fw-bold mb-1">'+name+'</h5><div id="menuWargaIuranStatus" class="text-muted small">Memuat status pembayaran...</div></div></div>';var y=new Date().getFullYear(),m=new Date().getMonth(),keys=_paymentMonthKeys;gasRun('getCeklistIuranData',Auth.getToken(),String(y)).then(function(r){var row=(r&&r.data||[]).find(function(x){return String(x.id_warga)===String(Auth.getIdWarga());}),key=keys[m],paid=row&&row[key],pending=row&&row[key+'_pending'],e=document.getElementById('menuWargaIuranStatus');if(!e)return;var mn=_paymentMonthNames[m];e.innerHTML='<div class="fs-5 fw-bold">'+mn+' '+y+'</div><div class="fw-bold text-primary" id="menuWargaIuranNominal">Memuat nominal...</div><div class="my-2">'+(paid?'<span class="badge bg-success">LUNAS</span>':pending?'<span class="badge bg-warning text-dark">Menunggu Verifikasi</span>':'<span class="badge bg-danger">Belum Bayar</span>')+'</div>'+(paid?'<div class="text-success">Terima kasih atas partisipasinya.</div>':pending?'Pembayaran Anda sedang diperiksa.':'<button class="btn btn-primary btn-sm" onclick="openPaymentModal(\''+escapeHTML(Auth.getIdWarga())+'\',\''+escapeHTML(name)+'\',\''+mn+'\',\''+y+'\')">Klik Bayar</button>');getPaymentQuoteCached_(Auth.getIdWarga(),String(y)).then(function(q){var ne=document.getElementById('menuWargaIuranNominal');if(ne&&q&&q.success&&q.months[key])ne.textContent=formatRupiah(q.months[key].tarif||0);});}).catch(function(){var e=document.getElementById('menuWargaIuranStatus');if(e)e.textContent='Status iuran belum dapat dimuat.';});}else{c.innerHTML='<div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-muted">Saldo Terkini</div><h4 class="fw-bold text-primary mb-1" id="menuSaldoTerkini">Memuat saldo...</h4><div class="text-muted small">Pintasan menu tersedia di bawah.</div></div></div>';gasRun('getPublicFinancialAndAssetData').then(function(r){var e=document.getElementById('menuSaldoTerkini');if(e)e.textContent=formatRupiah(r&&r.financials?r.financials.totalSaldo:r&&r.totalSaldo||0);}).catch(function(){var e=document.getElementById('menuSaldoTerkini');if(e)e.textContent='-';});}};
+    window.renderMenuUtamaRoleCard=function(){var c=document.getElementById('menuUtamaRoleCard');if(!c)return;var role=Auth.getRole(),user=Auth.getUser()||{},name=user.fullname||user.username||'Warga';var iuran=document.getElementById('menuShortcutIuran'),jadwal=document.getElementById('menuShortcutJadwal');if(iuran){iuran.classList.toggle('d-none',role==='Security');var ib=iuran.querySelector('button');if(ib)ib.innerHTML='<i class="fa-solid fa-file-invoice-dollar fa-lg d-block mb-2 text-primary"></i>'+(role==='Warga'?'Iuran Saya':'Rekap Iuran');}if(jadwal)jadwal.classList.toggle('d-none',role!=='Security');if(role==='Security'){c.innerHTML='<div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-muted">Jadwal Security Hari Ini</div><h5 class="fw-bold mb-1">'+new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</h5><div id="menuSecurityStatus" class="text-muted small">Memuat jadwal dan status absensi...</div></div></div>';gasRun('getSecuritySelfStatus',Auth.getToken()).then(function(r){var e=document.getElementById('menuSecurityStatus');if(!e)return;var a=r&&r.data||[];e.innerHTML=a.length?a.map(function(x){return '<div class="border-top pt-2 mt-2"><b>Shift '+escapeHTML(x.shift_code||'-')+'</b> · '+escapeHTML(x.jam_mulai||'')+'–'+escapeHTML(x.jam_selesai||'')+'<div class="mt-1">'+(x.sudah_checkout?'Selesai':x.sudah_checkin?'Sudah check-in':'Belum check-in')+'</div><button class="btn btn-sm btn-success mt-2" onclick="openSecurityAbsenModal(\'checkin\',\''+escapeHTML(x.id_jadwal)+'\')" '+(x.sudah_checkin?'disabled':'')+'>Check-in</button> <button class="btn btn-sm btn-outline-primary mt-2" onclick="openSecurityAbsenModal(\'checkout\',\''+escapeHTML(x.id_jadwal)+'\')" '+(!x.sudah_checkin||x.sudah_checkout?'disabled':'')+'>Check-out</button></div>';}).join(''):'Tidak ada jadwal jaga hari ini.';}).catch(function(){var e=document.getElementById('menuSecurityStatus');if(e)e.textContent='Jadwal belum dapat dimuat.';});}else if(role==='Warga'){c.innerHTML='<div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-muted">Iuran Bulan Berjalan</div><h5 class="fw-bold mb-1">'+name+'</h5><div id="menuWargaIuranStatus" class="text-muted small">Memuat status pembayaran...</div></div></div>';var y=new Date().getFullYear(),m=new Date().getMonth(),keys=_paymentMonthKeys;gasRun('getCeklistIuranData',Auth.getToken(),String(y)).then(function(r){var row=(r&&r.data||[]).find(function(x){return String(x.id_warga)===String(Auth.getIdWarga());}),key=keys[m],paid=row&&row[key],pending=row&&row[key+'_pending'],e=document.getElementById('menuWargaIuranStatus');if(!e)return;var mn=_paymentMonthNames[m];e.innerHTML='<div class="fs-5 fw-bold">'+mn+' '+y+'</div><div class="fw-bold text-primary" id="menuWargaIuranNominal">Memuat nominal...</div><div class="my-2">'+(paid?'<span class="badge bg-success">LUNAS</span>':pending?'<span class="badge bg-warning text-dark">Menunggu Verifikasi</span>':'<span class="badge bg-danger">Belum Bayar</span>')+'</div>'+(paid?'<div class="text-success">Terima kasih atas partisipasinya.</div>':pending?'Pembayaran Anda sedang diperiksa.':'<button class="btn btn-primary btn-sm" onclick="openPaymentModal(\''+escapeHTML(Auth.getIdWarga())+'\',\''+escapeHTML(name)+'\',\''+mn+'\',\''+y+'\')">Klik Bayar</button>');gasRun('getIuranPaymentQuote',Auth.getToken(),Auth.getIdWarga(),String(y)).then(function(q){var ne=document.getElementById('menuWargaIuranNominal');if(ne&&q&&q.success&&q.months[key])ne.textContent=formatRupiah(q.months[key].tarif||0);});}).catch(function(){var e=document.getElementById('menuWargaIuranStatus');if(e)e.textContent='Status iuran belum dapat dimuat.';});}else{c.innerHTML='<div class="card border-0 shadow-sm"><div class="card-body"><div class="small text-muted">Saldo Terkini</div><h4 class="fw-bold text-primary mb-1" id="menuSaldoTerkini">Memuat saldo...</h4><div class="text-muted small">Pintasan menu tersedia di bawah.</div></div></div>';gasRun('getPublicFinancialAndAssetData').then(function(r){var e=document.getElementById('menuSaldoTerkini');if(e)e.textContent=formatRupiah(r&&r.financials?r.financials.totalSaldo:r&&r.totalSaldo||0);}).catch(function(){var e=document.getElementById('menuSaldoTerkini');if(e)e.textContent='-';});}};
 
     window.renderCeklistIuranTable = function() {
       var c = document.getElementById('ceklistIuranContainer'); if (!c) return;
@@ -4876,13 +4839,27 @@
       return list.sort(compareWargaByRumah);
     }
 
+    // Muat data kategori/target/rekap project sekali (tanpa harus membuka filter di Rekap Iuran).
+    window.ensureProjectPayData_ = function() {
+      if (isProjectRekapLoaded && Object.keys(dbProjectTargets || {}).length) return Promise.resolve();
+      return Promise.resolve(gasRun('getRekapProject', Auth.getToken(), String(new Date().getFullYear()))).then(function(res) {
+        if (!res || !res.success) throw new Error((res && res.message) || 'Data kategori project tidak dapat dimuat.');
+        dbProjectRekap = res.data || [];
+        dbProjectTargets = res.targets || {};
+        var catList = (res.categories || PROJECT_KATEGORI).filter(function(k) { return k !== 'PEMBANGUNAN LINGKUNGAN'; });
+        Object.keys(dbProjectTargets).forEach(function(k) { if (k !== 'PEMBANGUNAN LINGKUNGAN' && catList.indexOf(k) < 0) catList.push(k); });
+        PROJECT_KATEGORI = catList;
+        isProjectRekapLoaded = true;
+      });
+    };
     window.openProjectPayModal = function() {
       var trigger = document.getElementById('btnBayarProject') || document.getElementById('btnBayarProjectIntegrated');
       if (trigger) trigger.disabled = true;
       var choiceModal = document.getElementById('projectPaymentChoiceModal');
       if (choiceModal) bootstrap.Modal.getOrCreateInstance(choiceModal).show();
       var bankStatus = document.getElementById('projChoiceBank'); if (bankStatus) bankStatus.textContent = 'Memuat...';
-      gasRun('getProjectPaymentInfo', Auth.getToken()).then(function(res) {
+      Promise.all([gasRun('getProjectPaymentInfo', Auth.getToken()), window.ensureProjectPayData_().catch(function(e) { console.warn('Data kategori project:', e); })]).then(function(pair) {
+        var res = pair[0];
         if (!res || !res.success) throw new Error((res && res.message) || 'Gagal membaca rekening Project/Sosial.');
         var info = res.data || {};
         if (!res.configured) throw new Error('Rekening khusus Project/Sosial belum lengkap di Pengaturan. Pembayaran dihentikan agar tidak salah rekening.');
@@ -6053,10 +6030,10 @@
       if(body)body.innerHTML=(dbSecurityShiftOptions||[]).map(function(x){return '<tr><td><b>'+escapeHTML(x.kode_shift)+'</b></td><td>'+escapeHTML(x.jam_mulai||'-')+' – '+escapeHTML(x.jam_selesai||'-')+'</td><td>'+escapeHTML(x.keterangan||'-')+'</td><td><button class="btn btn-sm btn-outline-primary" onclick="editSecurityShift(\''+escapeHTML(x.kode_shift)+'\')">Edit</button></td></tr>';}).join('');
       if(chips)chips.innerHTML=(dbSecurityShiftOptions||[]).map(function(x){return '<span class="badge bg-light text-dark border">'+escapeHTML(x.kode_shift)+' · '+escapeHTML(x.jam_mulai||'Libur')+'–'+escapeHTML(x.jam_selesai||'')+'</span>';}).join('');
     }
-    window.openSecurityShiftManager=function(){renderSecurityShiftOptions();document.getElementById('securityShiftForm').reset();document.getElementById('securityShiftCode').disabled=false;document.getElementById('securityShiftCode').dataset.originalCode='';bootstrap.Modal.getOrCreateInstance(document.getElementById('securityShiftManagerModal')).show();};
-    window.editSecurityShift=function(code){var x=(dbSecurityShiftOptions||[]).find(function(v){return v.kode_shift===code;});if(!x)return;var c=document.getElementById('securityShiftCode');c.value=x.kode_shift;c.disabled=false;c.dataset.originalCode=x.kode_shift;document.getElementById('securityShiftStart').value=x.jam_mulai||'';document.getElementById('securityShiftEnd').value=x.jam_selesai||'';document.getElementById('securityShiftNote').value=x.keterangan||'';};
+    window.openSecurityShiftManager=function(){renderSecurityShiftOptions();document.getElementById('securityShiftForm').reset();document.getElementById('securityShiftCode').disabled=false;bootstrap.Modal.getOrCreateInstance(document.getElementById('securityShiftManagerModal')).show();};
+    window.editSecurityShift=function(code){var x=(dbSecurityShiftOptions||[]).find(function(v){return v.kode_shift===code;});if(!x)return;document.getElementById('securityShiftCode').value=x.kode_shift;document.getElementById('securityShiftCode').disabled=true;document.getElementById('securityShiftStart').value=x.jam_mulai||'';document.getElementById('securityShiftEnd').value=x.jam_selesai||'';document.getElementById('securityShiftNote').value=x.keterangan||'';};
     window.updateShiftJam=function(){var s=document.getElementById('sec_jadwal_shift'),o=s&&s.options[s.selectedIndex];if(!o)return;document.getElementById('sec_jadwal_jam_mulai').value=o.dataset.start||'';document.getElementById('sec_jadwal_jam_selesai').value=o.dataset.end||'';};
-    document.addEventListener('submit',function(e){if(e.target&&e.target.id==='securityShiftForm'){e.preventDefault();var payload={kode_shift:document.getElementById('securityShiftCode').value,kode_shift_lama:document.getElementById('securityShiftCode').dataset.originalCode||'',jam_mulai:document.getElementById('securityShiftStart').value,jam_selesai:document.getElementById('securityShiftEnd').value,keterangan:document.getElementById('securityShiftNote').value};gasRun('saveSecurityShift',Auth.getToken(),payload).then(function(r){if(!r||!r.success)throw new Error(r&&r.message||'Gagal menyimpan shift.');return gasRun('getSecurityShiftOptions',Auth.getToken());}).then(function(r){dbSecurityShiftOptions=r.data||[];renderSecurityShiftOptions();renderSecurityJadwal();Swal.fire('Berhasil','Kode shift disimpan.','success');}).catch(function(err){Swal.fire('Gagal',err.message,'error');});}});
+    document.addEventListener('submit',function(e){if(e.target&&e.target.id==='securityShiftForm'){e.preventDefault();var payload={kode_shift:document.getElementById('securityShiftCode').value,jam_mulai:document.getElementById('securityShiftStart').value,jam_selesai:document.getElementById('securityShiftEnd').value,keterangan:document.getElementById('securityShiftNote').value};gasRun('saveSecurityShift',Auth.getToken(),payload).then(function(r){if(!r||!r.success)throw new Error(r&&r.message||'Gagal menyimpan shift.');return gasRun('getSecurityShiftOptions',Auth.getToken());}).then(function(r){dbSecurityShiftOptions=r.data||[];renderSecurityShiftOptions();renderSecurityJadwal();Swal.fire('Berhasil','Kode shift disimpan.','success');}).catch(function(err){Swal.fire('Gagal',err.message,'error');});}});
 
     // -------------------- Dokumentasi kegiatan (sheet khusus) --------------------
     window.openDokumentasiKegiatan=function(jenis,id){var x=null;if(id){x=(jenis==='pembangunan'?dbPembangunan:dbPemeliharaan).find(function(v){return String(v.id_kegiatan||v.id_tiket)===String(id);});}var f=document.getElementById('dokumentasiKegiatanForm');f.reset();document.getElementById('dokumentasiKegiatanId').value=x?(x.id_kegiatan||x.id_tiket):'';document.getElementById('dokumentasiKegiatanJenis').value=jenis||'pemeliharaan';document.getElementById('dokumentasiKegiatanTanggal').value=x?x.tanggal:new Date().toISOString().slice(0,10);document.getElementById('dokumentasiKegiatanKeterangan').value=x?x.keterangan||'':'';document.getElementById('dokumentasiKegiatanFoto').required=!x;document.getElementById('dokumentasiKegiatanFotoExisting').innerHTML=x&&x.bukti_kegiatan?'<a target="_blank" href="'+escapeHTML(x.bukti_kegiatan)+'">Lihat foto tersimpan (unggah foto baru untuk mengganti)</a>':'';document.getElementById('dokumentasiKegiatanTitle').textContent=x?'Edit Dokumentasi Kegiatan':'Tambah Dokumentasi Kegiatan';bootstrap.Modal.getOrCreateInstance(document.getElementById('dokumentasiKegiatanModal')).show();};
@@ -6100,13 +6077,13 @@
         dbSecurityPetugas = (rs[0].success && Array.isArray(rs[0].data)) ? rs[0].data : [];
         dbSecurityJadwal = (rs[1].success && Array.isArray(rs[1].data)) ? rs[1].data : [];
         dbSecurityAbsensi = (rs[2].success && Array.isArray(rs[2].data)) ? rs[2].data : [];
-        dbSecurityShiftOptions = (rs[3].success && Array.isArray(rs[3].data)) ? rs[3].data : []; renderSecurityShiftOptions();
+        dbSecurityShiftOptions = (rs[3].success && Array.isArray(rs[3].data)) ? rs[3].data : []; if(!dbSecurityShiftOptions.length){var seenShift={};dbSecurityJadwal.forEach(function(j){var kd=String(j.shift_code||'').trim().toUpperCase();if(!kd||seenShift[kd])return;seenShift[kd]=true;dbSecurityShiftOptions.push({kode_shift:kd,jam_mulai:j.jam_mulai||'',jam_selesai:j.jam_selesai||'',keterangan:kd==='O'?'Libur':(kd==='S'?'Shift Siang':(kd==='M'?'Shift Malam':'Shift '+kd))});});dbSecurityShiftOptions.sort(function(a,b){return a.kode_shift.localeCompare(b.kode_shift);});} renderSecurityShiftOptions();
         [rs[0],rs[1],rs[2],rs[3]].forEach(function(x,i){if(x&&!x.success)console.warn('Security endpoint '+i+': '+(x.message||'gagal'));});
         var secNow = new Date(), secMonth = document.getElementById('filterSecurityBulan'), secYear = document.getElementById('filterSecurityTahun');
         if (secMonth && !secMonth.value) secMonth.value = ('0' + (secNow.getMonth()+1)).slice(-2);
         if (secYear) {
           var oldYear = secYear.value, years = {}; years[String(secNow.getFullYear())] = true;
-          dbSecurityJadwal.forEach(function(j){var y=securityDateKeyClient_(j.tanggal).slice(0,4);if(/^\d{4}$/.test(y))years[y]=true;});
+          dbSecurityJadwal.forEach(function(j){var y=String(j.tanggal||'').slice(0,4);if(/^\d{4}$/.test(y))years[y]=true;});
           secYear.innerHTML = '<option value="">Semua Tahun</option>' + Object.keys(years).sort().reverse().map(function(y){return '<option value="'+y+'">'+y+'</option>';}).join('');
           secYear.value = oldYear || String(secNow.getFullYear());
         }
@@ -6131,14 +6108,6 @@
       renderSecuritySelfAbsen();
     }
 
-    function securityDateKeyClient_(value){
-      if(value instanceof Date && !isNaN(value.getTime())) return value.getFullYear()+'-'+('0'+(value.getMonth()+1)).slice(-2)+'-'+('0'+value.getDate()).slice(-2);
-      var v=String(value||'').trim(),m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-      if(m)return m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);
-      m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
-      if(m)return m[3]+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2);
-      var d=new Date(v);return isNaN(d.getTime())?'':d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
-    }
     function renderSecurityJadwal() {
       var tb=document.getElementById('securityJadwalTableBody'); if(!tb) return;
       var head=document.getElementById('securityJadwalTableHead');
@@ -6148,12 +6117,12 @@
       if(mi<0||mi>11||!/^[0-9]{4}$/.test(tahun)){if(head)head.innerHTML='';tb.innerHTML='<tr><td class="text-center text-muted py-4">Pilih bulan dan tahun yang valid.</td></tr>';return;}
       var days=new Date(Number(tahun),mi+1,0).getDate();
       if(head){var top='<tr><th class="security-id-col" rowspan="2">ID SECURITY</th><th class="security-name-col" rowspan="2">NAMA PETUGAS</th><th colspan="'+days+'">'+monthNames[mi].toUpperCase()+' '+tahun+'</th></tr><tr>';for(var d=1;d<=days;d++)top+='<th class="security-day-head">'+d+'</th>';head.innerHTML=top+'</tr>';}
-      var filtered=dbSecurityJadwal.filter(function(j){return securityDateKeyClient_(j.tanggal).substring(0,7)===tahun+'-'+bulan;});
+      var filtered=dbSecurityJadwal.filter(function(j){return String(j.tanggal||'').substring(0,7)===tahun+'-'+bulan;});
       var staff=(dbSecurityPetugas||[]).filter(function(p){return String(p.status||'Aktif').toLowerCase().replace(/[- ]/g,'')!=='nonaktif';}).slice();
       filtered.forEach(function(j){if(!staff.some(function(p){return String(p.id_security)===String(j.id_security);}))staff.push({id_security:j.id_security,nama:j.nama_security||j.id_security,status:'Aktif'});});
       staff.sort(function(a,b){return String(a.id_security||'').localeCompare(String(b.id_security||''),'id',{numeric:true,sensitivity:'base'});});
       if(!staff.length){tb.innerHTML='<tr><td colspan="'+(days+2)+'" class="text-center text-muted py-4">Belum ada data petugas security.</td></tr>';var emptyMobile=document.getElementById('securityJadwalMobileList'),emptyDesktop=document.getElementById('securityJadwalDesktopWrap');if(window.innerWidth<768&&emptyMobile&&emptyDesktop){emptyDesktop.classList.add('d-none');emptyMobile.classList.remove('d-none');emptyMobile.innerHTML='<div class="text-center text-muted py-4">Belum ada data petugas security.</div>';}return;}
-      var by={};filtered.forEach(function(j){var day=Number(securityDateKeyClient_(j.tanggal).substring(8,10)),key=String(j.id_security)+'|'+day;by[key]=j;});
+      var by={};filtered.forEach(function(j){var day=Number(String(j.tanggal||'').substring(8,10)),key=String(j.id_security)+'|'+day;by[key]=j;});
       var canEdit=['Admin','Bendahara','Staff'].indexOf(Auth.getRole())!==-1;var mobileList=document.getElementById('securityJadwalMobileList'),desktopWrap=document.getElementById('securityJadwalDesktopWrap');
       if(window.innerWidth<768&&mobileList&&desktopWrap){desktopWrap.classList.add('d-none');mobileList.classList.remove('d-none');var daily='';for(var dd=1;dd<=days;dd++){var entries=staff.map(function(p){return {p:p,j:by[String(p.id_security)+'|'+dd]};}).filter(function(o){return !!o.j||['Admin','Bendahara','Staff'].indexOf(Auth.getRole())>=0;});if(!entries.length)continue;daily+='<div class="card border-0 shadow-sm mb-2"><div class="card-header bg-light fw-bold">'+dd+' '+monthNames[mi]+' '+tahun+'</div><div class="card-body py-2">';entries.forEach(function(o){var code=o.j?String(o.j.shift_code||'').toUpperCase():'';daily+='<div class="d-flex align-items-center justify-content-between gap-2 border-bottom py-2"><div class="min-w-0"><div class="fw-semibold small">'+escapeHTML(o.p.nama||'-')+'</div><div class="text-muted" style="font-size:11px">'+escapeHTML(o.p.id_security||'')+'</div><div class="small text-muted">'+(function(){var z=dbSecurityShiftOptions.find(function(v){return v.kode_shift===code;});return z?(z.jam_mulai&&z.jam_selesai?z.jam_mulai+'–'+z.jam_selesai:(z.keterangan||'Libur')):'-';})()+'</div></div>'+(canEdit?'<select class="form-select form-select-sm security-shift-select" style="max-width:100px" data-security="'+escapeHTML(o.p.id_security)+'" data-day="'+dd+'" onchange="markSecurityMatrixChanged(this)"><option value="" '+(!code?'selected':'')+'>-</option>'+dbSecurityShiftOptions.map(function(z){return '<option value="'+escapeHTML(z.kode_shift)+'" '+(code===z.kode_shift?'selected':'')+'>'+escapeHTML(z.kode_shift)+'</option>';}).join('')+'</select>':'<span class="badge bg-secondary-subtle text-secondary">'+(code||'-')+'</span>')+'</div>';});daily+='</div></div>';}mobileList.innerHTML=daily||'<div class="text-center text-muted py-3">Belum ada jadwal untuk periode ini.</div>';}
       else if(mobileList&&desktopWrap){desktopWrap.classList.remove('d-none');mobileList.classList.add('d-none');}
@@ -7414,15 +7383,6 @@
     };
 
     // ==================== KARTU IURAN (CETAK) ====================
-    var _paymentQuoteCache_ = {};
-    function getPaymentQuoteCached_(idWarga,tahun){
-      var key=String(idWarga||'')+'|'+String(tahun||''),hit=_paymentQuoteCache_[key],now=Date.now();
-      if(hit&&now-hit.time<30000)return Promise.resolve(hit.data);
-      return gasRun('getIuranPaymentQuote',Auth.getToken(),idWarga,tahun).then(function(res){
-        if(res&&res.success)_paymentQuoteCache_[key]={time:Date.now(),data:res};
-        return res;
-      });
-    }
     var _paymentFlow = { idWarga:'', nama:'', tahun:'', months:[], quote:0, method:'Transfer', multi:false };
     var _paymentMonthKeys = ['jan','feb','mar','apr','mei','jun','jul','agt','sep','okt','nov','des'];
     var _paymentMonthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -7466,34 +7426,80 @@
     }
     // Dropdown tahun iuran (default = tahun tagihan; bisa diganti untuk pembayaran lintas tahun)
     function fillPaymentTahunOptions_(){var sel=document.getElementById('choiceTahun');if(!sel)return;var cur=new Date().getFullYear(),sy=Number(_paymentFlow.tahun)||cur,from=Math.min(cur-5,sy),to=Math.max(cur+2,sy),h='';for(var y=to;y>=from;y--)h+='<option value="'+y+'">'+y+'</option>';sel.innerHTML=h;sel.value=String(sy);}
+    // Nominal dihitung dari data yang sudah ada di browser (instan, seperti form Iuran Sosial),
+    // lalu diverifikasi ke server di latar belakang. Server tetap menjadi acuan akhir.
+    window.localIuranQuote_=function(idWarga,tahun){
+      try{
+        var yr=String(tahun||''),keys=_paymentMonthKeys;
+        if(!idWarga||!/^\d{4}$/.test(yr))return null;
+        var w=(dbWarga||[]).find(function(x){return String(x.id_warga)===String(idWarga);})||{};
+        var row=(dbCeklistIuran||[]).find(function(r){return String(r.id_warga)===String(idWarga)&&String(r.tahun)===yr;})||null;
+        var stay=String(w.status_tinggal||(row&&row.status_tinggal)||'');
+        if(!stay&&Auth.getRole()==='Warga'){var u=Auth.getUser()||{};stay=String(u.status_tinggal||'');}
+        if(!stay)return null;
+        var cfg=dbSettings||{},tarif=cfg.tarif_iuran_bulanan;
+        if(typeof tarif==='string'){try{tarif=JSON.parse(tarif);}catch(e0){tarif=null;}}
+        if(!tarif||typeof tarif!=='object')return null;
+        var tipe=stay.toUpperCase().indexOf('TIDAK')>=0?'tidak_menetap':'menetap';
+        var fallback=tipe==='tidak_menetap'?(Number(cfg.nominal_iuran_tidak_menetap)||85000):(Number(cfg.nominal_iuran_menetap)||115000);
+        var y=tarif[yr]||{},map=(y[tipe]&&typeof y[tipe]==='object')?y[tipe]:(tipe==='menetap'?y:{});
+        var months={};
+        keys.forEach(function(k){
+          var rate=Number(map[k])>0?Number(map[k]):fallback,available=true,status='BELUM BAYAR';
+          if(row){if(row[k]){available=false;status='LUNAS';}else if(row[k+'_pending']){available=false;status='MENUNGGU VERIFIKASI';}}
+          months[k]={tarif:rate,available:available,status:status};
+        });
+        return {success:true,id_warga:String(idWarga),tahun:yr,status_tinggal:stay,months:months,_local:true};
+      }catch(e){return null;}
+    };
+    function renderPaymentQuote_(res,keepUser){
+      var flow=_paymentFlow;
+      flow.quoteData=res;
+      if(flow.multi){
+        var prevChecked={};
+        if(keepUser)document.querySelectorAll('.payment-month-check:checked').forEach(function(cb){prevChecked[cb.value]=true;});
+        var html='';
+        _paymentMonthKeys.forEach(function(k,i){var m=res.months[k]||{},disabled=!m.available;html+='<div class="col-6 col-md-4"><label class="border rounded-3 p-2 d-flex gap-2 align-items-center small '+(disabled?'text-muted bg-light':'')+'"><input type="checkbox" class="form-check-input payment-month-check" value="'+_paymentMonthNames[i]+'" data-key="'+k+'" data-rate="'+(m.tarif||0)+'" '+(disabled?'disabled':(prevChecked[_paymentMonthNames[i]]?'checked':''))+' onchange="recalculatePaymentQuote()"><span>'+_paymentMonthNames[i]+'<small class="d-block">'+(disabled?m.status:formatRupiah(m.tarif||0))+'</small></span></label></div>';});
+        document.getElementById('choiceMonthChecks').innerHTML=html;
+      }else{
+        var monthSelect=document.getElementById('choiceMonthSelect');
+        var preferred=flow.months[0]||'';
+        var options=_paymentMonthNames.map(function(label,i){
+          var mk=_paymentMonthKeys[i],item=res.months[mk]||{},disabled=!item.available;
+          return '<option value="'+label+'" '+(disabled?'disabled':'')+'>'+label+(disabled?' — '+(item.status||'Tidak tersedia'):' — '+formatRupiah(item.tarif||0))+'</option>';
+        }).join('');
+        if(monthSelect)monthSelect.innerHTML='<option value="">Pilih bulan</option>'+options;
+        var preferredIndex=_paymentMonthNames.indexOf(preferred);
+        var selected=(preferredIndex>=0&&res.months[_paymentMonthKeys[preferredIndex]]&&res.months[_paymentMonthKeys[preferredIndex]].available)?preferred:
+          (_paymentMonthNames.find(function(label,i){return res.months[_paymentMonthKeys[i]]&&res.months[_paymentMonthKeys[i]].available;})||'');
+        if(monthSelect)monthSelect.value=selected;
+        if(!selected)throw new Error('Tidak ada bulan yang dapat dibayar untuk tahun '+flow.tahun+'.');
+        flow.months=[selected];
+        var selectedKey=_paymentMonthKeys[_paymentMonthNames.indexOf(selected)];
+        flow.quote=Number((res.months[selectedKey]||{}).tarif)||0;
+        var monthLabel=document.getElementById('choiceBulan');if(monthLabel)monthLabel.textContent=selected;
+      }
+    }
     function loadPaymentQuote_(prevYear){
-      _paymentFlow.loading=true;var tsel=document.getElementById('choiceTahun');if(tsel)tsel.disabled=true;
-      getPaymentQuoteCached_(_paymentFlow.idWarga,_paymentFlow.tahun).then(function(res){
+      var flow=_paymentFlow;flow.nominalEdited=false;
+      var seq=flow._seq=(flow._seq||0)+1;
+      var tsel=document.getElementById('choiceTahun');
+      var shown=false,local=null;
+      try{local=window.localIuranQuote_(flow.idWarga,flow.tahun);}catch(e0){local=null;}
+      if(local){try{renderPaymentQuote_(local,false);flow.loading=false;if(tsel)tsel.disabled=false;recalculatePaymentQuote();shown=true;}catch(e1){shown=false;}}
+      if(!shown){flow.loading=true;if(tsel)tsel.disabled=true;}
+      gasRun('getIuranPaymentQuote',Auth.getToken(),flow.idWarga,flow.tahun).then(function(res){
+        if(flow!==_paymentFlow||seq!==flow._seq)return;
         if(!res||!res.success)throw new Error(res&&res.message||'Gagal mengambil tarif iuran.');
-        _paymentFlow.quoteData=res;
-        if(_paymentFlow.multi){var html='';_paymentMonthKeys.forEach(function(k,i){var m=res.months[k]||{},disabled=!m.available;html+='<div class="col-6 col-md-4"><label class="border rounded-3 p-2 d-flex gap-2 align-items-center small '+(disabled?'text-muted bg-light':'')+'"><input type="checkbox" class="form-check-input payment-month-check" value="'+_paymentMonthNames[i]+'" data-key="'+k+'" data-rate="'+(m.tarif||0)+'" '+(disabled?'disabled':'')+' onchange="recalculatePaymentQuote()"><span>'+_paymentMonthNames[i]+'<small class="d-block">'+(disabled?m.status:formatRupiah(m.tarif||0))+'</small></span></label></div>';});document.getElementById('choiceMonthChecks').innerHTML=html;}
-        else {
-          var monthSelect=document.getElementById('choiceMonthSelect');
-          var preferred=_paymentFlow.months[0]||'';
-          var options=_paymentMonthNames.map(function(label,i){
-            var mk=_paymentMonthKeys[i],item=res.months[mk]||{},disabled=!item.available;
-            return '<option value="'+label+'" '+(disabled?'disabled':'')+'>'+label+(disabled?' — '+(item.status||'Tidak tersedia'):' — '+formatRupiah(item.tarif||0))+'</option>';
-          }).join('');
-          if(monthSelect)monthSelect.innerHTML='<option value="">Pilih bulan</option>'+options;
-          var preferredIndex=_paymentMonthNames.indexOf(preferred);
-          var selected=(preferredIndex>=0&&res.months[_paymentMonthKeys[preferredIndex]]&&res.months[_paymentMonthKeys[preferredIndex]].available)?preferred:
-            (_paymentMonthNames.find(function(label,i){return res.months[_paymentMonthKeys[i]]&&res.months[_paymentMonthKeys[i]].available;})||'');
-          if(monthSelect)monthSelect.value=selected;
-          if(!selected)throw new Error('Tidak ada bulan yang dapat dibayar untuk tahun '+_paymentFlow.tahun+'.');
-          _paymentFlow.months=[selected];
-          var selectedKey=_paymentMonthKeys[_paymentMonthNames.indexOf(selected)];
-          _paymentFlow.quote=Number((res.months[selectedKey]||{}).tarif)||0;
-          var monthLabel=document.getElementById('choiceBulan');if(monthLabel)monthLabel.textContent=selected;
-        }
-        _paymentFlow.loading=false;var tsl=document.getElementById('choiceTahun');if(tsl)tsl.disabled=false;
+        var ne=document.getElementById('choiceNominal'),typed=(flow.nominalEdited&&ne)?ne.value:null;
+        renderPaymentQuote_(res,shown);
+        flow.loading=false;var ts1=document.getElementById('choiceTahun');if(ts1)ts1.disabled=false;
         recalculatePaymentQuote();
+        if(typed!==null){var ne2=document.getElementById('choiceNominal');if(ne2)ne2.value=typed;}
       }).catch(function(e){
-        _paymentFlow.loading=false;var ts2=document.getElementById('choiceTahun');if(ts2)ts2.disabled=false;
+        if(flow!==_paymentFlow||seq!==flow._seq)return;
+        flow.loading=false;var ts2=document.getElementById('choiceTahun');if(ts2)ts2.disabled=false;
+        if(shown){console.warn('Verifikasi tarif ke server gagal (memakai data lokal):',e);return;}
         if(prevYear){Swal.fire('Tahun tidak dapat dipilih',e.message,'warning');_paymentFlow.tahun=prevYear;fillPaymentTahunOptions_();loadPaymentQuote_(null);return;}
         var cm=bootstrap.Modal.getInstance(document.getElementById('paymentChoiceModal'));if(cm)cm.hide();Swal.fire('Gagal',e.message,'error');
       });
@@ -7520,7 +7526,7 @@
       loadPaymentQuote_(prev);
     };
     window.changePaymentWarga=function(id){var w=(dbWarga||[]).find(function(x){return String(x.id_warga)===String(id);});if(!w)return;_paymentFlow.idWarga=String(id);_paymentFlow.nama=w.nama||'-';_paymentFlow.months=[];showPaymentChoice_();};
-    window.recalculatePaymentQuote=function(){var total=0,months=[];if(_paymentFlow.multi){document.querySelectorAll('.payment-month-check:checked').forEach(function(cb){total+=Number(cb.dataset.rate)||0;months.push(cb.value);});_paymentFlow.months=months;}else total=_paymentFlow.quote;_paymentFlow.quote=total;var nominalEl=document.getElementById('choiceNominal');if(nominalEl)nominalEl.value=Number(total||0).toLocaleString('id-ID');if(_paymentFlow.multi)document.getElementById('choiceBulan').textContent=months.length?months.join(', '):'Belum memilih bulan';};window.updateChoiceNominalManual_=function(){var el=document.getElementById('choiceNominal');_paymentFlow.manualNominal=el?Number(String(el.value||'').replace(/[^0-9]/g,''))||0:0;};
+    window.recalculatePaymentQuote=function(){var total=0,months=[];if(_paymentFlow.multi){document.querySelectorAll('.payment-month-check:checked').forEach(function(cb){total+=Number(cb.dataset.rate)||0;months.push(cb.value);});_paymentFlow.months=months;}else total=_paymentFlow.quote;_paymentFlow.quote=total;var nominalEl=document.getElementById('choiceNominal');if(nominalEl)nominalEl.value=Number(total||0).toLocaleString('id-ID');if(_paymentFlow.multi)document.getElementById('choiceBulan').textContent=months.length?months.join(', '):'Belum memilih bulan';};window.updateChoiceNominalManual_=function(){var el=document.getElementById('choiceNominal');_paymentFlow.nominalEdited=true;_paymentFlow.manualNominal=el?Number(String(el.value||'').replace(/[^0-9]/g,''))||0:0;};
     window.continuePaymentFlow=function(){
       if(_paymentFlow.loading){return;}
       if(!_paymentFlow.months.length){Swal.fire('Pilih bulan','Pilih minimal satu bulan yang belum lunas.','warning');return;}
@@ -9175,7 +9181,7 @@
             '<span class="small text-secondary">Segera lakukan pembayaran</span><button type="button" class="btn btn-success btn-sm" id="rtWargaBayar">Bayar Sekarang</button>';
         }
         if(!paid&&!pending&&pay){var b=byId('rtWargaBayar');if(b)b.addEventListener('click',function(){if(typeof openPaymentModal==='function')openPaymentModal(Auth.getIdWarga(),name,names[m],String(y));});}
-        getPaymentQuoteCached_(Auth.getIdWarga(),String(y)).then(function(q){var ne=byId('rtWargaNominal');if(ne&&q&&q.success&&q.months&&q.months[k])ne.textContent=formatRupiah(q.months[k].tarif||0);else if(ne)ne.textContent='Nominal belum tersedia';});
+        var lq0=null;try{lq0=window.localIuranQuote_&&window.localIuranQuote_(Auth.getIdWarga(),String(y));}catch(e0){}var ne0=byId('rtWargaNominal');if(ne0&&lq0&&lq0.months&&lq0.months[k])ne0.textContent=formatRupiah(lq0.months[k].tarif||0);gasRun('getIuranPaymentQuote',Auth.getToken(),Auth.getIdWarga(),String(y)).then(function(q){var ne=byId('rtWargaNominal');if(ne&&q&&q.success&&q.months&&q.months[k])ne.textContent=formatRupiah(q.months[k].tarif||0);else if(ne&&!lq0)ne.textContent='Nominal belum tersedia';});
       }).catch(function(){var st=byId('rtWargaStatus');if(st)st.textContent='Status iuran belum dapat dimuat.';});
     }else if(r==='Security'){
       c.innerHTML='<section class="rt-new-status-card rt-new-security-card"><div class="rt-new-card-head"><span><i class="fa-solid fa-calendar-check me-2"></i>Jadwal Security</span><button type="button" onclick="showPage(\'security\')" class="rt-new-seeall">Lihat Semua <i class="fa-solid fa-arrow-right"></i></button></div><div class="rt-new-security-main"><img src="assets/img/st-guard.png" alt="" onerror="this.style.display=\'none\'"><div class="rt-new-security-info"><b>Security On Duty</b><span class="rt-security-tag">Jadwal Jaga</span><div id="rtSecurityStatus" class="small">Memuat jadwal hari ini...</div></div></div><div id="rtSecurityActions" class="rt-new-security-actions"></div></section>';
