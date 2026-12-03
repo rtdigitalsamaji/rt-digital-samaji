@@ -3324,9 +3324,16 @@
     };
 
     // ==================== DASHBOARD ====================
+    // PERFORMA: data dashboard ditampilkan SEGERA dari simpanan sesi (bila ada) lalu diperbarui diam-diam
+    // begitu data terbaru tiba. gasRunSWR memakai RTApi.swr (situs/APK); di Apps Script biasa jatuh ke gasRun.
+    window.gasRunSWR = function(funcName, args, onData, onError) {
+      if (window.RTApi && typeof window.RTApi.swr === 'function') return window.RTApi.swr(funcName, args, onData, onError);
+      return gasRun.apply(null, [funcName].concat(args || [])).then(function(r) { onData(r, { stale: false }); }, function(e) { if (onError) onError(e, false); });
+    };
     function fetchDashboardData(silent) {
       var requestedPage = 'dashboard';
-      gasRun('getDashboardData', Auth.getToken(), { light: true, stats: true }).then(function(res) {
+      var paintedFromCache = false;
+      function renderDashboardResponse(res) {
         if (handleSessionExpired(res)) return;
         if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak merespons. Muat ulang halaman.');
         
@@ -3382,13 +3389,22 @@
         // jadi seluruh card tampil bersamaan dan tidak ada render ulang susulan.
         updateNotifBadge();
         if (activePage === requestedPage) calculateAndRenderDashboard();
-      }).catch(function(err) {
+      }
+      function handleDashFetchError(err) {
         console.error('Fetch dashboard error:', err);
-        if (activePage === requestedPage && !(silent && isDashboardLoaded)) { 
+        if (activePage === requestedPage && !((silent || paintedFromCache) && isDashboardLoaded)) { 
           var c = document.getElementById('viewContainer'); 
           if (c) c.innerHTML = '<div class="text-center py-5 text-danger"><i class="fa-solid fa-triangle-exclamation fa-2x mb-3"></i><p>Gagal memuat: ' + escapeHTML(err.message || 'Error') + '</p><button class="btn btn-outline-danger btn-sm" onclick="showPage(\'dashboard\')">Coba Lagi</button></div>'; 
         }
-      });
+      }
+      gasRunSWR('getDashboardData', [Auth.getToken(), { light: true, stats: true }], function(res, meta) {
+        try {
+          var isStale = !!(meta && meta.stale);
+          if (isStale && (!res || !res.success)) return;
+          renderDashboardResponse(res);
+          if (isStale) paintedFromCache = true;
+        } catch (err) { handleDashFetchError(err); }
+      }, function(err) { handleDashFetchError(err); });
     }
 
       window.loadDashIuranStatus = function() {

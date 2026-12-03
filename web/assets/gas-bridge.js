@@ -15,6 +15,52 @@
   var READ_CACHE_TTL = 8000;
   var READ_CACHE = Object.create(null);
   var BRAND_KEY = 'rt_brand_v1';
+  // Permintaan baca yang sedang berjalan dibagi ke semua pemanggil (mencegah panggilan ganda ke server saat
+  // beberapa bagian halaman meminta data yang sama bersamaan).
+  var INFLIGHT = Object.create(null);
+
+  // ---------- Cache persisten "tampilkan dulu, segarkan kemudian" (stale-while-revalidate) ----------
+  // Data publik (halaman depan)  -> localStorage  (tidak sensitif, tetap ada saat aplikasi dibuka lagi)
+  // Data berizin (dashboard)     -> sessionStorage (hilang saat tab/aplikasi ditutup, sama seperti token login)
+  // Selalu diikuti pengambilan data terbaru dari server; cache dibuang otomatis saat ada penulisan/logout.
+  var PERSIST_PUBLIC = /^(getPublicIndexData|getPublicFinancialAndAssetData)$/;
+  var PERSIST_AUTH = /^(getDashboardData)$/;
+  var PERSIST_PREFIX = 'rt_swr_v1|';
+  var PERSIST_MAX_AGE = 7 * 24 * 3600 * 1000;
+  var NON_DATA_WRITES = /^(loginUser|destroySession|registerPushToken|unregisterPushToken|markNotificationsRead|acceptTerms)$/;
+  function hashStr(s) { var h = 5381; for (var i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; } return (h >>> 0).toString(36); }
+  function persistStore(fn) { try { return PERSIST_PUBLIC.test(fn) ? global.localStorage : global.sessionStorage; } catch (e) { return null; } }
+  function persistKey(fn, args) {
+    var a = args || [];
+    if (PERSIST_PUBLIC.test(fn)) return PERSIST_PREFIX + fn + '|' + JSON.stringify(a);
+    return PERSIST_PREFIX + fn + '|' + hashStr(String(a[0] || '')) + '|' + JSON.stringify(a.slice(1));
+  }
+  function persistRead(fn, args) {
+    if (!PERSIST_PUBLIC.test(fn) && !PERSIST_AUTH.test(fn)) return undefined;
+    try {
+      var st = persistStore(fn); if (!st) return undefined;
+      var raw = st.getItem(persistKey(fn, args)); if (!raw) return undefined;
+      var o = JSON.parse(raw);
+      if (!o || !o.t || (Date.now() - o.t) > PERSIST_MAX_AGE) return undefined;
+      return o.d;
+    } catch (e) { return undefined; }
+  }
+  function persistWrite(fn, args, result) {
+    if (!PERSIST_PUBLIC.test(fn) && !PERSIST_AUTH.test(fn)) return;
+    try { var st = persistStore(fn); if (st) st.setItem(persistKey(fn, args), JSON.stringify({ t: Date.now(), d: result })); } catch (e) {}
+  }
+  function persistClear(st) {
+    try {
+      if (!st) return;
+      var del = [];
+      for (var i = 0; i < st.length; i++) { var k = st.key(i); if (k && k.indexOf(PERSIST_PREFIX) === 0) del.push(k); }
+      del.forEach(function (k) { st.removeItem(k); });
+    } catch (e) {}
+  }
+  function persistClearAfterWrite(fn) {
+    try { persistClear(global.sessionStorage); } catch (e) {}
+    if (!NON_DATA_WRITES.test(fn)) { try { persistClear(global.localStorage); } catch (e2) {} }
+  }
 
   // ---------- Brand cache (pengganti injeksi template server) ----------
   try {
@@ -67,6 +113,10 @@
       }
       if (hit) delete READ_CACHE[cacheKey];
     }
+    // Pemanggilan identik yang masih berjalan dipakai bersama (hanya untuk baca yang aman di-cache).
+    if (cacheable && INFLIGHT[cacheKey]) {
+      return INFLIGHT[cacheKey].then(function (r) { try { return JSON.parse(JSON.stringify(r)); } catch (e) { return r; } });
+    }
     var p = rawCall(fn, args);
     if (READ_ONLY_RE.test(fn)) {           // retry 1x hanya untuk pemanggilan baca (aman, tidak menggandakan data)
       p = p.catch(function (err) {
@@ -74,7 +124,7 @@
         throw err;
       });
     }
-    return p.then(function (result) {
+    var done = p.then(function (result) {
       afterCall(fn, args, result);
       if (cacheable && result && result.success !== false) {
         try {
@@ -84,10 +134,16 @@
       }
       return result;
     });
+    if (cacheable) {
+      INFLIGHT[cacheKey] = done;
+      var clear = function () { if (INFLIGHT[cacheKey] === done) delete INFLIGHT[cacheKey]; };
+      done.then(clear, clear);
+    }
+    return done;
   }
 
   function afterCall(fn, args, result) {
-    if (!READ_ONLY_RE.test(fn)) READ_CACHE = Object.create(null);
+    if (!READ_ONLY_RE.test(fn)) { READ_CACHE = Object.create(null); INFLIGHT = Object.create(null); persistClearAfterWrite(fn); }
     try {
       if (fn === 'getPublicSettings' && result && typeof result === 'object') {
         localStorage.setItem(BRAND_KEY, JSON.stringify(result));
@@ -110,6 +166,7 @@
         return function () {
           var args = Array.prototype.slice.call(arguments);
           if (name === 'destroySession') {
+            try { persistClear(global.sessionStorage); } catch (ePc) {}
             try { global.dispatchEvent(new CustomEvent('rt:logout', { detail: { token: args[0] } })); } catch (e) {}
           }
           call(name, args).then(function (r) {
@@ -129,7 +186,24 @@
   global.google.script.host = { close: function () {}, setHeight: function () {}, setWidth: function () {}, editor: { focus: function () {} } };
 
   // API ringkas untuk kode baru (native-shim)
-  global.RTApi = { call: call };
+  // swr(fn, args, onData, onError): onData(result, {stale:true|false}) dipanggil SEGERA dengan data tersimpan
+  // (bila ada) lalu sekali lagi dengan data terbaru dari server. Renderer harus idempotent.
+  function swr(fn, args, onData, onError) {
+    args = args || [];
+    var painted = false, stale = persistRead(fn, args);
+    if (stale !== undefined) {
+      try { onData(stale, { stale: true }); painted = true; } catch (e) { if (global.console) console.error('[gas-bridge] swr stale ' + fn + ':', e); }
+    }
+    return call(fn, args).then(function (r) {
+      if (r && r.success !== false && !r.sessionExpired) persistWrite(fn, args, r);
+      try { onData(r, { stale: false }); } catch (e) { if (global.console) console.error('[gas-bridge] swr fresh ' + fn + ':', e); }
+      return r;
+    }, function (err) {
+      if (typeof onError === 'function') { try { onError(err, painted); } catch (e) {} }
+      else if (global.console) console.error('[gas-bridge] ' + fn + ':', err);
+    });
+  }
+  global.RTApi = { call: call, swr: swr };
 
   // Segarkan cache brand di latar belakang (tampil pada pembukaan berikutnya)
   global.addEventListener('load', function () {

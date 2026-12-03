@@ -351,13 +351,17 @@ function getAppSheetLegacyImpl_(logicalName) {
     'Pengurus': ['KONTAK_PENGURUS']
   };
   var names = map[logicalName] || [logicalName];
+  // PERFORMA: objek sheet di-memo per eksekusi (hanya yang ditemukan) -> tidak mencari ulang berkali-kali.
+  var memo = SHEET_MEMO_[logicalName];
+  if (memo) return memo;
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   for (var i = 0; i < names.length; i++) {
     var sh = ss.getSheetByName(names[i]);
-    if (sh) return sh;
+    if (sh) { SHEET_MEMO_[logicalName] = sh; return sh; }
   }
   return null;
 }
+var SHEET_MEMO_ = {};
 
 function getColumnMapLegacyImpl_(sheetOrData) {
   var headers;
@@ -518,7 +522,14 @@ function hashPassword_(password) {
 
 function logAction_(username, action, detail) {
   // Setiap aksi yang tercatat = ada perubahan data -> cache publik dibuat basi; cache role dibuat basi bila terkait akun.
-  try { publicCacheClear_(/USER|PROFILE|TERMS|LOGIN|IMPORT|SETUP/i.test(String(action || ''))); VERIF_MEMO_ = null; } catch (eC) {}
+  // PERFORMA: LOGIN & ACCEPT_TERMS tidak mengubah data publik maupun role user, jadi cache TIDAK dibuang.
+  // (Sebelumnya setiap login mengosongkan seluruh cache sehingga dashboard selalu dimuat "dingin".)
+  try {
+    if (!/^(LOGIN|ACCEPT_TERMS)$/i.test(String(action || ''))) {
+      publicCacheClear_(/USER|PROFILE|TERMS|LOGIN|IMPORT|SETUP/i.test(String(action || '')));
+      VERIF_MEMO_ = null;
+    }
+  } catch (eC) {}
   try {
     var sheet = getAppSheet_('AuditLog');
     if (!sheet) return;
@@ -1115,7 +1126,27 @@ function requireRole_(token, requiredRole) {
 }
 
 // ---------- Cache publik (data halaman depan & Portal Informasi) ----------
-var PUB_CACHE_TTL_ = 180; // detik; cache otomatis dibuang saat ada perubahan data (lihat logAction_ & cashInvalidate_)
+var PUB_CACHE_TTL_ = 900; // detik (15 menit). Cache otomatis dibuang saat ada perubahan data (logAction_ & cashInvalidate_)
+                          // dan dijaga tetap hangat oleh trigger warmPublicCache (tiap 10 menit) -> pengunjung hampir tak pernah menunggu.
+var PUB_FORCE_REFRESH_ = false; // true = lewati pembacaan cache tetapi tetap menulis hasil baru (dipakai warmPublicCache)
+var PUB_CHUNK_SIZE_ = 90000;    // CacheService membatasi 100KB per kunci -> data besar dipecah agar tetap ter-cache
+function publicCacheGet_(c, key) {
+  var head = c.get(key);
+  if (!head) return null;
+  if (head.charAt(0) !== '#') return head;            // data kecil: disimpan langsung
+  var n = parseInt(head.substring(1), 10) || 0, keys = [];
+  for (var i = 0; i < n; i++) keys.push(key + '_c' + i);
+  var parts = c.getAll(keys), out = '';
+  for (var j = 0; j < n; j++) { var p = parts[key + '_c' + j]; if (p === undefined || p === null) return null; out += p; }
+  return out;
+}
+function publicCachePut_(c, key, json, ttl) {
+  if (json.length <= PUB_CHUNK_SIZE_) { c.put(key, json, ttl); return; }
+  var n = Math.ceil(json.length / PUB_CHUNK_SIZE_), obj = {};
+  for (var i = 0; i < n; i++) obj[key + '_c' + i] = json.substring(i * PUB_CHUNK_SIZE_, (i + 1) * PUB_CHUNK_SIZE_);
+  c.putAll(obj, ttl);
+  c.put(key, '#' + n, ttl);                           // kepala ditulis terakhir: pembaca tak pernah melihat data setengah jadi
+}
 function publicCacheClear_(alsoAuth) {
   var c = CacheService.getScriptCache(), t = String(Date.now());
   try { c.put('pub_ver', t, 21600); } catch (e) {}
@@ -1126,12 +1157,43 @@ function publicCached_(name, ttl, fn) {
   var c = CacheService.getScriptCache(), key = null;
   try {
     key = 'pub_' + (c.get('pub_ver') || '0') + '_' + name;
-    var hit = c.get(key);
-    if (hit) return JSON.parse(hit);
-  } catch (e) { key = null; }
+    if (!PUB_FORCE_REFRESH_) {
+      var hit = publicCacheGet_(c, key);
+      if (hit) return JSON.parse(hit);
+    }
+  } catch (e) { key = key || null; }
   var res = fn();
-  try { if (key && res && res.success !== false) c.put(key, JSON.stringify(res), ttl || 90); } catch (e2) {}
+  try { if (key && res && res.success !== false) publicCachePut_(c, key, JSON.stringify(res), ttl || 90); } catch (e2) {}
   return res;
+}
+
+/**
+ * Pemanasan cache: jalankan sekali lewat setupWarmCacheTrigger() (editor Apps Script).
+ * Trigger memanggil warmPublicCache tiap 10 menit sehingga data halaman depan & statistik dashboard
+ * selalu sudah siap di cache ketika pengurus membuka aplikasi.
+ */
+function warmPublicCache() {
+  PUB_FORCE_REFRESH_ = true;
+  var done = [], failed = [];
+  try {
+    ['financial', 'agenda', 'umkm', 'pemeliharaan', 'pembangunan'].forEach(function(k) {
+      try { getPublicIndexData(k); done.push(k); } catch (e) { failed.push(k + ': ' + (e && e.message)); }
+    });
+    try { dashStatsCached_(); done.push('dash_stats'); } catch (e2) { failed.push('dash_stats: ' + (e2 && e2.message)); }
+  } finally { PUB_FORCE_REFRESH_ = false; }
+  Logger.log('warmPublicCache OK: ' + done.join(', ') + (failed.length ? ' | GAGAL: ' + failed.join(' ; ') : ''));
+  return { done: done, failed: failed };
+}
+function setupWarmCacheTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function(tr) { if (tr.getHandlerFunction() === 'warmPublicCache') ScriptApp.deleteTrigger(tr); });
+  ScriptApp.newTrigger('warmPublicCache').timeBased().everyMinutes(10).create();
+  warmPublicCache();
+  return 'Trigger warmPublicCache dibuat (tiap 10 menit) dan cache langsung dipanaskan.';
+}
+function removeWarmCacheTrigger() {
+  var n = 0;
+  ScriptApp.getProjectTriggers().forEach(function(tr) { if (tr.getHandlerFunction() === 'warmPublicCache') { ScriptApp.deleteTrigger(tr); n++; } });
+  return 'Trigger warmPublicCache dihapus: ' + n;
 }
 
 // ==================== UTILITAS SHEET KEUANGAN BERSAMA ====================
@@ -1883,6 +1945,27 @@ function cashBookBalanceAt_(kind, opts) {
   return out;
 }
 
+/** Statistik kas bulan berjalan + status iuran (global, cache bersama). rawWarga/mapW opsional (dibaca sendiri bila kosong). */
+function dashStatsCached_(rawWarga, mapW) {
+  var res = publicCached_('dash_stats', PUB_CACHE_TTL_, function() {
+    var snap = cashBulananSnapshot_();
+    var dashTz = Session.getScriptTimeZone();
+    var dashPeriodKey = Utilities.formatDate(new Date(), dashTz, 'yyyy-MM');
+    var dashPeriodLabel = CASH_MONTHS_ID_[Number(dashPeriodKey.substring(5, 7)) - 1] + ' ' + dashPeriodKey.substring(0, 4);
+    // Saldo Terkini = saldo buku kas bulanan riil saat ini (Cash + Bank), sama dengan card di menu Arus Kas.
+    var dashSaldoTerkini = 0, dashSaldoCash = 0, dashSaldoBank = 0;
+    try {
+      var rb = cashRunningBalance_('BULANAN');
+      dashSaldoCash = Number(rb.cash) || 0; dashSaldoBank = Number(rb.bank) || 0;
+      dashSaldoTerkini = dashSaldoCash + dashSaldoBank;
+    } catch (eSal) { dashSaldoTerkini = snap.pemasukan - snap.pengeluaran; }
+    var kas = { totalPemasukan: snap.pemasukan, totalPengeluaran: snap.pengeluaran, saldo: dashSaldoTerkini, saldoCash: dashSaldoCash, saldoBank: dashSaldoBank, periode: dashPeriodLabel };
+    var agg = publicWargaAggregate_(rawWarga, mapW);
+    return { success: true, kasStatsGlobal: kas, iuranStatusGlobal: publicIuranStatus_(snap, agg.activeKK, agg.activeHeads) };
+  });
+  return res;
+}
+
 function getDashboardData(token, opts) {
   var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return auth;
@@ -2114,20 +2197,12 @@ function getDashboardData(token, opts) {
   // 10. Statistik Portal Informasi (hanya bila diminta): kas bulan berjalan, status iuran berjalan, security on duty.
   var kasStatsGlobal = null, iuranStatusGlobal = null, securityOnDuty = null;
   if (withStats) {
-    var snap = cashBulananSnapshot_();
-    var dashTz = Session.getScriptTimeZone();
-    var dashPeriodKey = Utilities.formatDate(new Date(), dashTz, 'yyyy-MM');
-    var dashPeriodLabel = CASH_MONTHS_ID_[Number(dashPeriodKey.substring(5, 7)) - 1] + ' ' + dashPeriodKey.substring(0, 4);
-    // Saldo Terkini = saldo buku kas bulanan riil saat ini (Cash + Bank), sama dengan card di menu Arus Kas.
-    var dashSaldoTerkini = 0, dashSaldoCash = 0, dashSaldoBank = 0;
-    try {
-      var rb = cashRunningBalance_('BULANAN');
-      dashSaldoCash = Number(rb.cash) || 0; dashSaldoBank = Number(rb.bank) || 0;
-      dashSaldoTerkini = dashSaldoCash + dashSaldoBank;
-    } catch (eSal) { dashSaldoTerkini = snap.pemasukan - snap.pengeluaran; }
-    kasStatsGlobal = { totalPemasukan: snap.pemasukan, totalPengeluaran: snap.pengeluaran, saldo: dashSaldoTerkini, saldoCash: dashSaldoCash, saldoBank: dashSaldoBank, periode: dashPeriodLabel };
-    var dashWargaAgg = publicWargaAggregate_(rawWarga, mapW);
-    iuranStatusGlobal = publicIuranStatus_(snap, dashWargaAgg.activeKK, dashWargaAgg.activeHeads);
+    // PERFORMA: statistik kas & status iuran bersifat global (sama untuk semua user) dan paling berat
+    // (membaca seluruh buku kas) -> di-cache bersama cache publik. Security On Duty tetap dihitung langsung
+    // karena bergantung jam.
+    var dashStats = dashStatsCached_(rawWarga, mapW);
+    kasStatsGlobal = dashStats.kasStatsGlobal;
+    iuranStatusGlobal = dashStats.iuranStatusGlobal;
     securityOnDuty = getPublicSecurityOnDuty();
   }
 
@@ -8729,7 +8804,29 @@ function getPemeliharaanLingkungan(token,bulan,tahun){var auth=requireRole_(toke
 function getPembangunanLingkungan(token,bulan,tahun){var auth=requireRole_(token,'Warga');if(!auth.authorized)return auth;return dokumentasiKegiatanRows_('pembangunan',bulan,tahun);}
 function getPublicPemeliharaan(){try{return publicCached_('dokumentasi_pemeliharaan',PUB_CACHE_TTL_,function(){return dokumentasiKegiatanRows_('pemeliharaan',null,null,5);});}catch(e){return {success:false,data:[],message:e.message};}}
 function getPublicPembangunan(){try{return publicCached_('dokumentasi_pembangunan',PUB_CACHE_TTL_,function(){return dokumentasiKegiatanRows_('pembangunan',null,null,5);});}catch(e){return {success:false,data:[],message:e.message};}}
-function getPublicIndexData(){var out={success:true};var parts={financial:function(){return getPublicFinancialAndAssetData();},agenda:function(){return publicCached_('agenda',PUB_CACHE_TTL_,getPublicAgendaPengumuman);},umkm:function(){return publicCached_('umkm',PUB_CACHE_TTL_,getPublicUMKM);},pemeliharaan:function(){return getPublicPemeliharaan();},pembangunan:function(){return getPublicPembangunan();}};Object.keys(parts).forEach(function(k){try{out[k]=parts[k]();}catch(e){out[k]={success:false,data:[],message:e.message||String(e)};}});return out;}
+/**
+ * Data halaman depan. Tanpa argumen = semua bagian (kompatibel dengan versi lama).
+ * Dengan argumen `only` (mis. 'agenda' atau ['agenda','umkm']) hanya bagian itu yang dihitung,
+ * sehingga browser dapat meminta tiap card secara PARALEL dan menampilkannya begitu siap,
+ * tanpa menunggu bagian terlambat (keuangan) seperti pada panggilan tunggal sebelumnya.
+ */
+function getPublicIndexData(only){
+  var out={success:true};
+  var parts={
+    financial:function(){return getPublicFinancialAndAssetData();},
+    agenda:function(){return publicCached_('agenda',PUB_CACHE_TTL_,getPublicAgendaPengumuman);},
+    umkm:function(){return publicCached_('umkm',PUB_CACHE_TTL_,getPublicUMKM);},
+    pemeliharaan:function(){return getPublicPemeliharaan();},
+    pembangunan:function(){return getPublicPembangunan();}
+  };
+  var want=null;
+  if(only){want={};[].concat(only).forEach(function(k){want[String(k)]=true;});}
+  Object.keys(parts).forEach(function(k){
+    if(want&&!want[k])return;
+    try{out[k]=parts[k]();}catch(e){out[k]={success:false,data:[],message:e.message||String(e)};}
+  });
+  return out;
+}
 
 function kirimNotifikasiPergantianSecurity(){
   var now=new Date(),hh=Utilities.formatDate(now,Session.getScriptTimeZone(),'HH');

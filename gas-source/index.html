@@ -944,21 +944,43 @@ body{font-family:'Plus Jakarta Sans','Inter','Segoe UI',sans-serif;background:va
     // ==================== LOAD DATA ====================
     // SATU panggilan server untuk seluruh data halaman depan (keuangan, penduduk, usia, aset, agenda,
     // pengumuman, UMKM, pemeliharaan, pembangunan). Tiap bagian dirender oleh handler-nya sendiri.
-    var _pubBundleP = null;
+    // PERFORMA: tiap bagian diminta SENDIRI-SENDIRI dan PARALEL (getPublicIndexData(key)), jadi card yang datanya
+    // ringan tampil lebih dulu tanpa menunggu card keuangan yang lebih berat (sama seperti card Security On Duty).
+    // Selain itu, hasil terakhir disimpan di perangkat: saat halaman dibuka lagi, card langsung terisi dari
+    // simpanan itu, lalu otomatis diperbarui begitu data terbaru dari server tiba (renderer bersifat idempotent).
+    var _pubSlotP = {};
+    var PUB_LS_PREFIX = 'rt_pub_v2_';
+    function pubStale(key) {
+      try {
+        var c = JSON.parse(localStorage.getItem(PUB_LS_PREFIX + key) || 'null');
+        if (c && c.d && (Date.now() - c.t) < 7 * 24 * 3600 * 1000) return c.d;
+      } catch (e) {}
+      return null;
+    }
+    function pubStore(key, d) {
+      try { localStorage.setItem(PUB_LS_PREFIX + key, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+    }
     function pubSlot(key, ok, fail) {
-      if (!_pubBundleP) {
-        _pubBundleP = new Promise(function(resolve, reject) {
-          google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getPublicIndexData();
+      var painted = false, stale = pubStale(key);
+      if (stale) { try { ok(stale); painted = true; } catch (eS) { console.error('Render data tersimpan gagal (' + key + '):', eS); } }
+      if (!_pubSlotP[key]) {
+        _pubSlotP[key] = new Promise(function(resolve, reject) {
+          google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getPublicIndexData(key);
         });
       }
-      _pubBundleP.then(function(b) {
-        if (b && b[key] !== undefined) ok(b[key]);
-        else if (fail) fail(new Error('Data ' + key + ' tidak tersedia'));
-      }).catch(function(err) { if (fail) fail(err); else console.error('Gagal memuat data publik (' + key + '):', err); });
+      _pubSlotP[key].then(function(b) {
+        if (b && b[key] !== undefined) {
+          if (b[key] && b[key].success !== false) pubStore(key, b[key]);
+          ok(b[key]);
+        } else if (!painted && fail) fail(new Error('Data ' + key + ' tidak tersedia'));
+      }).catch(function(err) {
+        if (painted) { console.warn('Data ' + key + ' memakai versi tersimpan:', err); return; }
+        if (fail) fail(err); else console.error('Gagal memuat data publik (' + key + '):', err);
+      });
     }
     function loadPublicData() {
       if (typeof google !== 'undefined' && google.script && google.script.run) {
-        _pubBundleP = null;
+        _pubSlotP = {};
         
         // 1. Data Keuangan & Penduduk
         pubSlot('financial', function(res) {
