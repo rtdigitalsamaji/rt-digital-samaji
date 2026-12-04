@@ -351,17 +351,13 @@ function getAppSheetLegacyImpl_(logicalName) {
     'Pengurus': ['KONTAK_PENGURUS']
   };
   var names = map[logicalName] || [logicalName];
-  // PERFORMA: objek sheet di-memo per eksekusi (hanya yang ditemukan) -> tidak mencari ulang berkali-kali.
-  var memo = SHEET_MEMO_[logicalName];
-  if (memo) return memo;
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   for (var i = 0; i < names.length; i++) {
     var sh = ss.getSheetByName(names[i]);
-    if (sh) { SHEET_MEMO_[logicalName] = sh; return sh; }
+    if (sh) return sh;
   }
   return null;
 }
-var SHEET_MEMO_ = {};
 
 function getColumnMapLegacyImpl_(sheetOrData) {
   var headers;
@@ -520,21 +516,28 @@ function hashPassword_(password) {
   return txtHash;
 }
 
+function publicCacheModulesForAction_(act) {
+  act = String(act || '').toUpperCase();
+  var names = [];
+  if (!/PROJECT/.test(act) && /WARGA|KAS_|ARUS_KAS|APPROVE_PAYMENT|ASET|REKONSILIASI|RECONCILIATION|IMPORT_KAS|IMPORT_ARSIP|CASH_ADJUSTMENT/.test(act)) names.push('fin', 'dashboard_stats');
+  if (/AGENDA|PENGUMUMAN/.test(act)) names.push('agenda');
+  if (/UMKM/.test(act)) names.push('umkm');
+  if (/DOKUMENTASI/.test(act)) names.push('dokumentasi_pemeliharaan', 'dokumentasi_pembangunan');
+  if (/SETTINGS|LOGO|IKON/.test(act)) names.push('settings');
+  if (/KONTAK_PENGURUS/.test(act)) names.push('ketua_contact');
+  return names.filter(function(v, i, a) { return a.indexOf(v) === i; });
+}
 function logAction_(username, action, detail) {
-  // Setiap aksi yang tercatat = ada perubahan data -> cache publik dibuat basi; cache role dibuat basi bila terkait akun.
-  // PERFORMA: LOGIN & ACCEPT_TERMS tidak mengubah data publik maupun role user, jadi cache TIDAK dibuang.
-  // (Sebelumnya setiap login mengosongkan seluruh cache sehingga dashboard selalu dimuat "dingin".)
-  try {
-    if (!/^(LOGIN|ACCEPT_TERMS)$/i.test(String(action || ''))) {
-      publicCacheClear_(/USER|PROFILE|TERMS|LOGIN|IMPORT|SETUP/i.test(String(action || '')));
-      VERIF_MEMO_ = null;
-    }
-  } catch (eC) {}
+  var act = String(action || '').toUpperCase();
+  var modules = publicCacheModulesForAction_(act);
+  var authChanged = /USER|PROFILE|TERMS|LOGIN|IMPORT|SETUP/.test(act);
+  try { if (modules.length) publicCacheClear_(false, modules); if (authChanged) publicCacheClear_(true); VERIF_MEMO_ = null; } catch (eC) {}
   try {
     var sheet = getAppSheet_('AuditLog');
-    if (!sheet) return;
-    sheet.appendRow([new Date(), username || 'SISTEM', action, String(detail || '').substring(0, 500)]);
+    if (sheet) sheet.appendRow([new Date(), username || 'SISTEM', action, String(detail || '').substring(0, 500)]);
   } catch (e) { Logger.log('Gagal audit log: ' + e.toString()); }
+  // Refresh hanya modul terdampak setelah transaksi selesai; modul lain tetap warm.
+  if (modules.length) { try { warmPublicCaches_('mutation:' + act, modules); } catch (eWarm) { Logger.log('Warm cache pascatransaksi gagal: ' + eWarm); } }
 }
 
 // ==================== HEADER / KOLOM DINAMIS ====================
@@ -577,24 +580,6 @@ function driveToLh3Url_(value) {
   return u ? u.replace('drive.google.com/uc?export=view&id=', 'lh3.googleusercontent.com/d/') : '';
 }
 
-// ==================== KOP STANDAR PDF (sama dengan kop Pengumuman) ====================
-// Ubah teks blok/alamat cukup di sini (dan RT_PDF_KOP di dashboard.html).
-var PDF_KOP_BLOK_ = 'BLOK C-D RT 04 RW 06';
-var PDF_KOP_ALAMAT_ = 'Kelurahan Sukaluyu Kecamatan Tamansari - Kabupaten Bogor';
-/** Kop: logo + nama perumahan + Blok C-D + alamat, diikuti judul dokumen (opsional) dan subHtml (opsional). */
-function buildPdfKopHtml_(title, subHtml, brand) {
-  brand = brand || getPdfHeaderHtml();
-  function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-  var logoUrl = driveToLh3Url_(brand.logo_url);
-  var logo = logoUrl ? '<img src="' + esc(logoUrl) + '" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0;flex:0 0 auto;">' : '';
-  var kop = '<div style="display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid;font-family:Arial,sans-serif;color:#111;">' + logo +
-    '<div style="text-align:left;"><h2 style="font-size:15pt;margin:0;font-weight:bold;text-align:left;color:#111;">' + esc(brand.perumahan || 'PENGURUS RT') + '</h2>' +
-    '<div style="font-size:11pt;text-align:left;">' + esc(PDF_KOP_BLOK_) + '</div>' +
-    '<div style="font-size:9.5pt;text-align:left;">' + esc(PDF_KOP_ALAMAT_) + '</div></div></div>';
-  var ttl = title ? '<div style="text-align:center;font-family:Arial,sans-serif;font-weight:bold;font-size:13pt;color:#111;margin:0 0 12px;page-break-inside:avoid;break-inside:avoid;">' + esc(title) + '</div>' : '';
-  return kop + ttl + (subHtml || '');
-}
-
 /** Render blok tanda tangan dari KONTAK_PENGURUS tanpa mengubah data transaksi. */
 function buildPdfSignaturesHtml_(roles) {
   roles = roles || [];
@@ -602,16 +587,6 @@ function buildPdfSignaturesHtml_(roles) {
   var values = sheet.getDataRange().getValues();
   var map = getColumnMap_(sheet);
   function norm(v) { return String(v || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
-  function matchesRole_(actual, requested) {
-    var got = norm(actual), want = norm(requested);
-    if (got === want) return true;
-    if (want === 'ketua rt') return /ketua\s*(rt|rukun\s*tetangga)/.test(got);
-    if (want === 'admin') return /(^|\b)admin(istrator)?(\b|$)/.test(got);
-    if (want === 'bendahara') return /bendahara/.test(got);
-    if (want === 'wakil rt') return /wakil\s*rt|koordinator/.test(got);
-    if (want === 'seksi lingkungan') return /seksi\s*lingkungan/.test(got);
-    return false;
-  }
   function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
   var people = [];
   for (var i=1;i<values.length;i++) {
@@ -619,14 +594,16 @@ function buildPdfSignaturesHtml_(roles) {
     people.push({nama:values[i][map['nama']], jabatan:values[i][map['jabatan']], url:map['signature_url'] !== undefined ? values[i][map['signature_url']] : ''});
   }
   var blocks = roles.map(function(role) {
+    var wanted = norm(role);
     var p = null;
     for (var j=0;j<people.length;j++) {
-      if (matchesRole_(people[j].jabatan, role)) { p=people[j]; break; }
+      var got = norm(people[j].jabatan);
+      if (got === wanted || (wanted === 'wakil rt' && /wakil\s*rt|koordinator/.test(got)) || (wanted === 'seksi lingkungan' && /seksi\s*lingkungan/.test(got))) { p=people[j]; break; }
     }
-    var img = '<div style="height:76px;display:flex;align-items:center;justify-content:center;">' + (p && p.url ? '<img src="'+esc(driveToLh3Url_(p.url))+'" referrerpolicy="no-referrer" style="display:block;max-width:145px;max-height:70px;object-fit:contain;">' : '') + '</div>';
-    return '<td style="width:'+ (100/roles.length) +'%;text-align:center;vertical-align:top;padding:10px 8px 0;font-size:11px;"><b>'+esc(role)+'</b>'+img+'<b><u>'+(p?esc(p.nama):'................................')+'</u></b></td>';
+    var img = p && p.url ? '<img src="'+esc(driveToLh3Url_(p.url))+'" referrerpolicy="no-referrer" style="display:block;width:auto;height:auto;max-width:100%;max-height:62px;object-fit:contain;margin:6px auto;">' : '<div style="height:74px"></div>';
+    return '<td style="width:'+ (100/roles.length) +'%;max-width:'+ (100/roles.length) +'%;box-sizing:border-box;text-align:center;vertical-align:bottom;padding:8px 5px 0;font-size:11px;overflow-wrap:anywhere;word-break:normal;"><div style="font-weight:700;">'+esc(role)+'</div>'+img+'<div style="font-weight:700;overflow-wrap:anywhere;"><u>'+(p?esc(p.nama):'................................')+'</u></div></td>';
   }).join('');
-  return '<table style="width:100%;border-collapse:collapse;margin-top:28px;page-break-inside:avoid;"><tr>'+blocks+'</tr></table>';
+  return '<table class="rt-pdf-signatures" style="width:100%;table-layout:fixed;border-collapse:collapse;margin-top:24px;break-inside:avoid;page-break-inside:avoid;"><tbody><tr>'+blocks+'</tr></tbody></table>';
 }
 
 // ==================== MAPPING KODE TRANSAKSI ====================
@@ -1151,75 +1128,100 @@ function requireRole_(token, requiredRole) {
   return { authorized: false, message: 'Otoritas ditolak. Peran Anda (' + userRole + ') tidak memiliki hak akses.' };
 }
 
-// ---------- Cache publik (data halaman depan & Portal Informasi) ----------
-var PUB_CACHE_TTL_ = 900; // detik (15 menit). Cache otomatis dibuang saat ada perubahan data (logAction_ & cashInvalidate_)
-                          // dan dijaga tetap hangat oleh trigger warmPublicCache (tiap 10 menit) -> pengunjung hampir tak pernah menunggu.
-var PUB_FORCE_REFRESH_ = false; // true = lewati pembacaan cache tetapi tetap menulis hasil baru (dipakai warmPublicCache)
-var PUB_CHUNK_SIZE_ = 90000;    // CacheService membatasi 100KB per kunci -> data besar dipecah agar tetap ter-cache
-function publicCacheGet_(c, key) {
-  var head = c.get(key);
-  if (!head) return null;
-  if (head.charAt(0) !== '#') return head;            // data kecil: disimpan langsung
-  var n = parseInt(head.substring(1), 10) || 0, keys = [];
-  for (var i = 0; i < n; i++) keys.push(key + '_c' + i);
-  var parts = c.getAll(keys), out = '';
-  for (var j = 0; j < n; j++) { var p = parts[key + '_c' + j]; if (p === undefined || p === null) return null; out += p; }
-  return out;
-}
-function publicCachePut_(c, key, json, ttl) {
-  if (json.length <= PUB_CHUNK_SIZE_) { c.put(key, json, ttl); return; }
-  var n = Math.ceil(json.length / PUB_CHUNK_SIZE_), obj = {};
-  for (var i = 0; i < n; i++) obj[key + '_c' + i] = json.substring(i * PUB_CHUNK_SIZE_, (i + 1) * PUB_CHUNK_SIZE_);
-  c.putAll(obj, ttl);
-  c.put(key, '#' + n, ttl);                           // kepala ditulis terakhir: pembaca tak pernah melihat data setengah jadi
-}
-function publicCacheClear_(alsoAuth) {
+// ---------- Cache publik + hybrid warm cache ----------
+var PUB_CACHE_TTL_ = 360; // 6 menit; trigger warm berjalan tiap 5 menit
+var PUBLIC_WARM_RUNNING_ = false;
+var PUBLIC_CACHE_MODULES_ = ['fin','dashboard_stats','agenda','umkm','dokumentasi_pemeliharaan','dokumentasi_pembangunan','settings','ketua_contact'];
+function publicCacheClear_(alsoAuth, moduleNames) {
   var c = CacheService.getScriptCache(), t = String(Date.now());
-  try { c.put('pub_ver', t, 21600); } catch (e) {}
-  if (alsoAuth) { try { c.put('auth_ver', t, 21600); } catch (e2) {} }
+  if (alsoAuth) { try { c.put('auth_ver', t, 21600); } catch (eAuth) {} return; }
+  var names = Array.isArray(moduleNames) && moduleNames.length ? moduleNames : PUBLIC_CACHE_MODULES_;
+  names.forEach(function(name) { try { c.put('pub_ver_' + String(name), t, 21600); } catch (e) {} });
 }
-// Jalankan fn() dan simpan hasilnya (JSON) selama ttl detik. Gagal cache tidak pernah menggagalkan hasil.
+function publicCacheKey_(name) {
+  var c = CacheService.getScriptCache();
+  return 'pub_' + String(name) + '_' + (c.get('pub_ver_' + String(name)) || '0');
+}
+// Cache item Apps Script dibatasi 100 KB. Sisakan margin agar item besar tidak gagal tersimpan.
+function publicCachePutSafe_(cache, key, value, ttl) {
+  try {
+    var json = JSON.stringify(value);
+    var bytes = Utilities.newBlob(json, 'application/json').getBytes().length;
+    if (bytes > 95000) { Logger.log('Cache dilewati (' + key + '): payload ' + bytes + ' byte.'); return false; }
+    cache.put(key, json, Math.max(30, Math.min(21600, Number(ttl) || PUB_CACHE_TTL_)));
+    return true;
+  } catch (e) { Logger.log('Gagal menyimpan cache ' + key + ': ' + e); return false; }
+}
+// Cache miss memakai lock singkat untuk mencegah banyak request membaca sheet yang sama bersamaan.
 function publicCached_(name, ttl, fn) {
-  var c = CacheService.getScriptCache(), key = null;
+  var c = CacheService.getScriptCache(), key = null, lock = null, locked = false;
+  try { key = publicCacheKey_(name); var hit = c.get(key); if (hit) return JSON.parse(hit); } catch (e) { key = null; }
+  if (!PUBLIC_WARM_RUNNING_) {
+    try {
+      lock = LockService.getScriptLock(); locked = lock.tryLock(1200);
+      if (locked && key) { var secondHit = c.get(key); if (secondHit) { try { lock.releaseLock(); } catch (eReleaseHit) {} locked = false; return JSON.parse(secondHit); } }
+    } catch (eLock) { if (locked && lock) { try { lock.releaseLock(); } catch (eReleaseLock) {} } locked = false; }
+  }
   try {
-    key = 'pub_' + (c.get('pub_ver') || '0') + '_' + name;
-    if (!PUB_FORCE_REFRESH_) {
-      var hit = publicCacheGet_(c, key);
-      if (hit) return JSON.parse(hit);
-    }
-  } catch (e) { key = key || null; }
-  var res = fn();
-  try { if (key && res && res.success !== false) publicCachePut_(c, key, JSON.stringify(res), ttl || 90); } catch (e2) {}
-  return res;
+    var res = fn();
+    if (key && res && res.success !== false) publicCachePutSafe_(c, key, res, ttl || PUB_CACHE_TTL_);
+    return res;
+  } finally { if (locked && lock) { try { lock.releaseLock(); } catch (eRelease) {} } }
 }
-
-/**
- * Pemanasan cache: jalankan sekali lewat setupWarmCacheTrigger() (editor Apps Script).
- * Trigger memanggil warmPublicCache tiap 10 menit sehingga data halaman depan & statistik dashboard
- * selalu sudah siap di cache ketika pengurus membuka aplikasi.
- */
-function warmPublicCache() {
-  PUB_FORCE_REFRESH_ = true;
-  var done = [], failed = [];
+function publicWarmBuilders_() {
+  return [
+    {name:'fin', build:getPublicFinancialAndAssetData},
+    {name:'agenda', build:getPublicAgendaPengumuman},
+    {name:'umkm', build:getPublicUMKM},
+    {name:'dokumentasi_pemeliharaan', build:getPublicPemeliharaan},
+    {name:'dokumentasi_pembangunan', build:getPublicPembangunan},
+    {name:'dashboard_stats', build:buildDashboardStatsCache_},
+    {name:'settings', build:getPublicSettings},
+    {name:'ketua_contact', build:getPublicKetuaRTContact}
+  ];
+}
+/** Pemanasan cache aman-publik. Tidak memuat data pribadi atau status autentikasi. */
+function warmPublicCaches_(reason, onlyNames) {
+  // UserLock terpisah dari ScriptLock transaksi; warm pascatransaksi tetap bisa berjalan
+  // meskipun pemanggil sedang memegang ScriptLock untuk penulisan sheet.
+  var lock = LockService.getUserLock();
+  if (!lock.tryLock(1000)) return {success:false, skipped:true, message:'Warm cache lain sedang berjalan.'};
+  var started = Date.now(), results = [];
+  PUBLIC_WARM_RUNNING_ = true;
   try {
-    ['financial', 'agenda', 'umkm', 'pemeliharaan', 'pembangunan'].forEach(function(k) {
-      try { getPublicIndexData(k); done.push(k); } catch (e) { failed.push(k + ': ' + (e && e.message)); }
+    var builders = publicWarmBuilders_();
+    if (Array.isArray(onlyNames) && onlyNames.length) builders = builders.filter(function(b) { return onlyNames.indexOf(b.name) >= 0; });
+    var cache = CacheService.getScriptCache();
+    builders.forEach(function(item) {
+      try {
+        var versionAtStart = cache.get('pub_ver_' + item.name) || '0';
+        var value = item.build();
+        var versionNow = cache.get('pub_ver_' + item.name) || '0';
+        var json = JSON.stringify(value);
+        var bytes = Utilities.newBlob(json, 'application/json').getBytes().length;
+        var sameVersion = versionNow === versionAtStart;
+        var key = 'pub_' + item.name + '_' + versionAtStart;
+        var cached = sameVersion && value && value.success !== false ? publicCachePutSafe_(cache, key, value, PUB_CACHE_TTL_) : false;
+        results.push({name:item.name, success:!!(value && value.success !== false), cached:cached, bytes:bytes, skippedChangedDuringBuild:!sameVersion});
+      } catch (e) { results.push({name:item.name, success:false, cached:false, error:String(e && e.message || e)}); }
     });
-    try { dashStatsCached_(); done.push('dash_stats'); } catch (e2) { failed.push('dash_stats: ' + (e2 && e2.message)); }
-  } finally { PUB_FORCE_REFRESH_ = false; }
-  Logger.log('warmPublicCache OK: ' + done.join(', ') + (failed.length ? ' | GAGAL: ' + failed.join(' ; ') : ''));
-  return { done: done, failed: failed };
+    var report = {success:results.every(function(x){return x.success && !x.skippedChangedDuringBuild;}), reason:String(reason || 'scheduled'), durationMs:Date.now()-started, results:results, warmedAt:new Date().toISOString()};
+    try { cache.put('pub_warm_status', JSON.stringify(report), 600); } catch (eStatus) {}
+    return report;
+  } finally { PUBLIC_WARM_RUNNING_ = false; try { lock.releaseLock(); } catch (eRelease) {} }
 }
-function setupWarmCacheTrigger() {
-  ScriptApp.getProjectTriggers().forEach(function(tr) { if (tr.getHandlerFunction() === 'warmPublicCache') ScriptApp.deleteTrigger(tr); });
-  ScriptApp.newTrigger('warmPublicCache').timeBased().everyMinutes(10).create();
-  warmPublicCache();
-  return 'Trigger warmPublicCache dibuat (tiap 10 menit) dan cache langsung dipanaskan.';
+/** Jalankan sekali secara manual setelah deployment untuk memasang trigger 5 menit dan warm awal. */
+function installPublicWarmCacheTrigger() {
+  var handler = 'warmPublicCachesScheduled_';
+  ScriptApp.getProjectTriggers().forEach(function(t) { if (t.getHandlerFunction && t.getHandlerFunction() === handler) ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger(handler).timeBased().everyMinutes(5).create();
+  var result = warmPublicCaches_('initial-install');
+  return {success:true, trigger:'every 5 minutes', warmResult:result};
 }
-function removeWarmCacheTrigger() {
-  var n = 0;
-  ScriptApp.getProjectTriggers().forEach(function(tr) { if (tr.getHandlerFunction() === 'warmPublicCache') { ScriptApp.deleteTrigger(tr); n++; } });
-  return 'Trigger warmPublicCache dihapus: ' + n;
+function warmPublicCachesScheduled_() { return warmPublicCaches_('scheduled-5m'); }
+function getPublicWarmCacheStatus() {
+  try { var raw = CacheService.getScriptCache().get('pub_warm_status'); return raw ? JSON.parse(raw) : {success:false, message:'Belum ada riwayat warm cache.'}; }
+  catch (e) { return {success:false, message:String(e)}; }
 }
 
 // ==================== UTILITAS SHEET KEUANGAN BERSAMA ====================
@@ -1971,27 +1973,6 @@ function cashBookBalanceAt_(kind, opts) {
   return out;
 }
 
-/** Statistik kas bulan berjalan + status iuran (global, cache bersama). rawWarga/mapW opsional (dibaca sendiri bila kosong). */
-function dashStatsCached_(rawWarga, mapW) {
-  var res = publicCached_('dash_stats', PUB_CACHE_TTL_, function() {
-    var snap = cashBulananSnapshot_();
-    var dashTz = Session.getScriptTimeZone();
-    var dashPeriodKey = Utilities.formatDate(new Date(), dashTz, 'yyyy-MM');
-    var dashPeriodLabel = CASH_MONTHS_ID_[Number(dashPeriodKey.substring(5, 7)) - 1] + ' ' + dashPeriodKey.substring(0, 4);
-    // Saldo Terkini = saldo buku kas bulanan riil saat ini (Cash + Bank), sama dengan card di menu Arus Kas.
-    var dashSaldoTerkini = 0, dashSaldoCash = 0, dashSaldoBank = 0;
-    try {
-      var rb = cashRunningBalance_('BULANAN');
-      dashSaldoCash = Number(rb.cash) || 0; dashSaldoBank = Number(rb.bank) || 0;
-      dashSaldoTerkini = dashSaldoCash + dashSaldoBank;
-    } catch (eSal) { dashSaldoTerkini = snap.pemasukan - snap.pengeluaran; }
-    var kas = { totalPemasukan: snap.pemasukan, totalPengeluaran: snap.pengeluaran, saldo: dashSaldoTerkini, saldoCash: dashSaldoCash, saldoBank: dashSaldoBank, periode: dashPeriodLabel };
-    var agg = publicWargaAggregate_(rawWarga, mapW);
-    return { success: true, kasStatsGlobal: kas, iuranStatusGlobal: publicIuranStatus_(snap, agg.activeKK, agg.activeHeads) };
-  });
-  return res;
-}
-
 function getDashboardData(token, opts) {
   var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return auth;
@@ -2223,12 +2204,20 @@ function getDashboardData(token, opts) {
   // 10. Statistik Portal Informasi (hanya bila diminta): kas bulan berjalan, status iuran berjalan, security on duty.
   var kasStatsGlobal = null, iuranStatusGlobal = null, securityOnDuty = null;
   if (withStats) {
-    // PERFORMA: statistik kas & status iuran bersifat global (sama untuk semua user) dan paling berat
-    // (membaca seluruh buku kas) -> di-cache bersama cache publik. Security On Duty tetap dihitung langsung
-    // karena bergantung jam.
-    var dashStats = dashStatsCached_(rawWarga, mapW);
-    kasStatsGlobal = dashStats.kasStatsGlobal;
-    iuranStatusGlobal = dashStats.iuranStatusGlobal;
+    var snap = cashBulananSnapshot_();
+    var dashTz = Session.getScriptTimeZone();
+    var dashPeriodKey = Utilities.formatDate(new Date(), dashTz, 'yyyy-MM');
+    var dashPeriodLabel = CASH_MONTHS_ID_[Number(dashPeriodKey.substring(5, 7)) - 1] + ' ' + dashPeriodKey.substring(0, 4);
+    // Saldo Terkini = saldo buku kas bulanan riil saat ini (Cash + Bank), sama dengan card di menu Arus Kas.
+    var dashSaldoTerkini = 0, dashSaldoCash = 0, dashSaldoBank = 0;
+    try {
+      var rb = cashRunningBalance_('BULANAN');
+      dashSaldoCash = Number(rb.cash) || 0; dashSaldoBank = Number(rb.bank) || 0;
+      dashSaldoTerkini = dashSaldoCash + dashSaldoBank;
+    } catch (eSal) { dashSaldoTerkini = snap.pemasukan - snap.pengeluaran; }
+    kasStatsGlobal = { totalPemasukan: snap.pemasukan, totalPengeluaran: snap.pengeluaran, saldo: dashSaldoTerkini, saldoCash: dashSaldoCash, saldoBank: dashSaldoBank, periode: dashPeriodLabel };
+    var dashWargaAgg = publicWargaAggregate_(rawWarga, mapW);
+    iuranStatusGlobal = publicIuranStatus_(snap, dashWargaAgg.activeKK, dashWargaAgg.activeHeads);
     securityOnDuty = getPublicSecurityOnDuty();
   }
 
@@ -2253,6 +2242,36 @@ function getDashboardData(token, opts) {
 }
 
 // ==================== MODUL WARGA ====================
+
+
+/**
+ * Statistik Portal Informasi dipisahkan dari payload data dashboard agar daftar
+ * warga/layanan dapat dirender lebih dahulu. Hasilnya bersifat agregat dan aman
+ * di-cache singkat; data personal tetap hanya dikirim oleh getDashboardData.
+ */
+function buildDashboardStatsCache_() {
+  // Reuse snapshot publik yang sama dengan index agar dashboard tidak membaca ulang sheet kas/warga.
+  var pub = getPublicFinancialAndAssetData();
+  if (!pub || pub.success === false || !pub.financials) throw new Error('Snapshot keuangan publik belum tersedia.');
+  var f = pub.financials;
+  var dashPeriodKey = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM');
+  var dashPeriodLabel = CASH_MONTHS_ID_[Number(dashPeriodKey.substring(5, 7)) - 1] + ' ' + dashPeriodKey.substring(0, 4);
+  return sanitizeForClient_({
+    success:true,
+    kasStatsGlobal:{totalPemasukan:f.totalPemasukan, totalPengeluaran:f.totalPengeluaran, saldo:f.totalSaldo, saldoCash:f.saldoCash, saldoBank:f.saldoBank, periode:dashPeriodLabel},
+    iuranStatusGlobal:f.iuranStatus
+  });
+}
+function getDashboardStats(token) {
+  var auth = requireRole_(token, 'Warga');
+  if (!auth.authorized) return auth;
+  try {
+    // Statistik agregat dapat di-warm; Security On Duty sengaja dihitung langsung karena bergantung waktu.
+    var out = publicCached_('dashboard_stats', PUB_CACHE_TTL_, buildDashboardStatsCache_);
+    out.securityOnDuty = getPublicSecurityOnDuty();
+    return out;
+  } catch (e) { return {success:false, message:e.message || String(e)}; }
+}
 
 function getWargaData(token) { return v2GetWarga(token); }
 
@@ -2456,10 +2475,7 @@ function v2SaveKasKeluar(token, f) {
       DEBIT: Number(f.debit || 0),
       CODE: codeMap[String(f.kategori || '').toUpperCase()] || '',
       BUKTI_PEMBAYARAN: f.bukti_pembayaran || f.bukti || '',
-      BUKTI_KEGIATAN: f.bukti_kegiatan || '',
-      STATUS_PEMBAYARAN: 'SUDAH TERVERIFIKASI',
-      STATUS_VERIFIKASI: 'SUDAH TERVERIFIKASI',
-      VERIFIKASI_ADMIN: 'SUDAH TERVERIFIKASI'
+      BUKTI_KEGIATAN: f.bukti_kegiatan || ''
     };
     if (!vals.KATEGORI || vals.DEBIT <= 0) throw new Error('Kategori dan nominal pengeluaran wajib diisi.');
     Object.keys(vals).forEach(function(k) { v2Set_(row, m, k, vals[k]); });
@@ -5063,36 +5079,37 @@ function saveSettingsData(token, obj) {
 }
 
 function getPublicSettings() {
-  var sheet = getAppSheet_('Settings');
-  if (!sheet) return {};
-  var data = sheet.getDataRange().getValues();
-  var map = getColumnMap_(sheet);
-  var settings = {};
-  // Allowlist: hanya branding, identitas publik untuk header laporan, dan kategori surat.
-  // Jangan pernah mengirim semua isi sheet Settings ke browser publik.
-  var publicKeys = {
-    brand_index_title: true, hero_title: true, hero_subtitle: true, logo_url: true,
-    menu_logo_url: true, favicon_url: true,
-    perumahan: true, rt_name: true, rw_name: true, kelurahan: true,
-    kecamatan: true, nama_ketua: true, nama_bendahara: true,
-    kategori_surat: true
-  };
-  for (var i = 1; i < data.length; i++) {
-    var key = String(data[i][map['key']] || '').trim().toLowerCase();
-    if (!publicKeys[key]) continue;
-    var val = String(data[i][map['value']] || '');
-    if (key === 'kategori_surat') {
-      var arr = parseKategoriValue_(val);
-      if (arr !== null) settings[key] = arr;
-    } else {
-      settings[key] = val;
+  return publicCached_('settings', PUB_CACHE_TTL_, function() {
+    var sheet = getAppSheet_('Settings');
+    if (!sheet) return {};
+    var data = sheet.getDataRange().getValues();
+    var map = getColumnMap_(sheet);
+    var settings = {};
+    // Allowlist: hanya branding, identitas publik untuk header laporan, dan kategori surat.
+    // Jangan pernah mengirim semua isi sheet Settings ke browser publik.
+    var publicKeys = {
+      brand_index_title: true, hero_title: true, hero_subtitle: true, logo_url: true,
+      menu_logo_url: true, favicon_url: true,
+      perumahan: true, rt_name: true, rw_name: true, kelurahan: true,
+      kecamatan: true, nama_ketua: true, nama_bendahara: true,
+      kategori_surat: true
+    };
+    for (var i = 1; i < data.length; i++) {
+      var key = String(data[i][map['key']] || '').trim().toLowerCase();
+      if (!publicKeys[key]) continue;
+      var val = String(data[i][map['value']] || '');
+      if (key === 'kategori_surat') {
+        var arr = parseKategoriValue_(val);
+        if (arr !== null) settings[key] = arr;
+      } else settings[key] = val;
     }
-  }
-  return settings;
+    return settings;
+  });
 }
 
 /** Nomor kontak publik Ketua RT untuk footer halaman depan. Hanya satu kontak jabatan Ketua RT yang diekspos. */
 function getPublicKetuaRTContact() {
+  return publicCached_('ketua_contact', PUB_CACHE_TTL_, function() {
   var sheet = getPengurusSheet_();
   if (!sheet || sheet.getLastRow() < 2) return { success: true, nama: '', no_hp: '' };
   var data = sheet.getDataRange().getValues();
@@ -5108,6 +5125,8 @@ function getPublicKetuaRTContact() {
     }
   }
   return { success: true, nama: '', no_hp: '' };
+
+  });
 }
 
 // ==================== MODUL PENGATURAN LAPORAN ====================
@@ -6381,13 +6400,7 @@ function getLaporanBulananData(token, bulan, tahun) {
     // [FIX] Logo header laporan (URL gambar langsung) + identitas dari Pengaturan
     brand: (function() { var b = getPdfHeaderHtml(); b.logo_url = driveToLh3Url_(b.logo_url); return b; })(),
     // [FIX] Halaman 3: isi persis sama dengan Cetak PDF Arus Kas (bulan & tahun terpilih)
-    arusKas: (function() {
-      try { return buildArusKasPdfParts_({ bulan: bulan, tahun: String(tahun), excludeMutasi: true }, true); }
-      catch (eArusKasPdf) {
-        Logger.log('Bagian arus kas Laporan Bulanan gagal dibangun: ' + (eArusKasPdf && eArusKasPdf.stack ? eArusKasPdf.stack : eArusKasPdf));
-        return { summaryHtml: '', cardsHtml: '', tableHtml: '<p style="color:#b91c1c;">Rincian arus kas belum dapat dimuat. Silakan cetak Arus Kas secara terpisah.</p>' };
-      }
-    })(),
+    arusKas: buildArusKasPdfParts_({ bulan: bulan, tahun: String(tahun), excludeMutasi: true }, true),
     // [FIX TTD] Tanda tangan per halaman Laporan Bulanan, diambil dari KONTAK_PENGURUS:
     // Ringkasan & Arus Kas = Ketua RT, Admin, Bendahara; Kegiatan Pemeliharaan/Pembangunan = Wakil RT, Seksi Lingkungan.
     signatures: (function() {
@@ -6416,6 +6429,25 @@ function getPdfHeaderHtml() {
   };
 }
 
+// Kop standar seluruh PDF mengikuti format kop pada Cetak PDF Pengumuman.
+function buildPdfLetterheadHtml_(brand, documentTitle, extraLine) {
+  brand = brand || getPdfHeaderHtml();
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  var logo = driveToLh3Url_(brand.logo_url || '');
+  var logoHtml = logo ? '<img src="' + esc(logo) + '" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0;">' : '';
+  var org = brand.perumahan || 'PENGURUS RT';
+  var wilayah = 'Kelurahan Sukaluyu Kecamatan Tamansari - Kabupaten Bogor';
+  var rtRw = 'BLOK C-D RT 04 RW 06';
+  return '<div class="rt-pdf-letterhead" style="display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;break-inside:avoid;page-break-inside:avoid;">' +
+    logoHtml + '<div style="text-align:left;"><h2 style="font-size:15pt;margin:0;">' + esc(org) + '</h2>' +
+    '<div style="font-size:10pt;">' + esc(rtRw) + '</div><div style="font-size:9.5pt;">' + esc(wilayah) + '</div>' +
+    (extraLine ? '<div style="font-size:9.5pt;">' + esc(extraLine) + '</div>' : '') + '</div></div>' +
+    (documentTitle ? '<h3 style="text-align:center;font-size:13pt;margin:12px 0 16px;text-decoration:underline;">' + esc(documentTitle) + '</h3>' : '');
+}
+
 /**
  * FIX: Font "Periode" disamakan dengan "Saldo Awal/Akhir", baris total putih.
  */
@@ -6428,7 +6460,7 @@ function getArusKasPdfHtml(token, filterData) {
   var p = buildArusKasPdfParts_(filterData, true);
   var signRoles = ['Ketua RT','Admin','Bendahara'];
   var signHtml = buildPdfSignaturesHtml_(signRoles);
-  var fullHtml = '<html><head><title>Laporan Arus Kas</title><style>@page{size:A4 portrait;margin:10mm}@media print{table{width:100%;border-collapse:collapse}thead{display:table-header-group}tfoot{display:table-footer-group}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;break-inside:avoid;page-break-inside:avoid}}body{font-family:Arial,sans-serif;max-width:100%;overflow-wrap:anywhere}.rt-aruskas-pdf-table{width:100%;table-layout:fixed;border-collapse:collapse}.rt-aruskas-pdf-table td,.rt-aruskas-pdf-table th{min-width:0}.rt-aruskas-pdf-table td.rt-pdf-number{white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;font-variant-numeric:tabular-nums}</style></head><body style="font-family:Arial,sans-serif;">' + p.headerHtml + p.summaryHtml + p.cardsHtml + p.tableHtml + signHtml + '<script>window.onload=function(){var a=Array.prototype.slice.call(document.images||[]);Promise.all(a.map(function(i){if(i.complete)return Promise.resolve();return new Promise(function(r){var d=false;function f(){if(d)return;d=true;r();}i.onload=i.onerror=f;setTimeout(f,6000);});})).then(function(){setTimeout(function(){window.print();},250);});};<\/script></body></html>';
+  var fullHtml = '<html><head><title>Laporan Arus Kas</title><style>@page{size:A4 portrait;margin:10mm}@media print{table{width:100%;border-collapse:collapse}thead{display:table-header-group}tfoot{display:table-footer-group}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;break-inside:avoid;page-break-inside:avoid}}body{font-family:Arial,sans-serif;max-width:100%;overflow-wrap:anywhere}.rt-aruskas-pdf-table{width:100%;table-layout:fixed;border-collapse:collapse}.rt-aruskas-pdf-table td,.rt-aruskas-pdf-table th{min-width:0}.rt-aruskas-pdf-table td.rt-pdf-number{white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;font-variant-numeric:tabular-nums}</style></head><body style="font-family:Arial,sans-serif;">' + p.headerHtml + p.summaryHtml + p.cardsHtml + p.tableHtml + signHtml + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
   return { success: true, html: fullHtml };
 }
 
@@ -6607,7 +6639,8 @@ function buildArusKasPdfParts_(filterData, compact) {
 
   var brand = getPdfHeaderHtml();
   var logoUrl = driveToLh3Url_(brand.logo_url);
-  var headerHtml = buildPdfKopHtml_(isProject ? 'LAPORAN ARUS KAS PROJECT/SOSIAL' : 'LAPORAN ARUS KAS BULANAN', '', brand);
+  var logoHtml = logoUrl ? '<img src="' + logoUrl + '" referrerpolicy="no-referrer" style="width:80px;height:80px;object-fit:contain;margin-right:15px;">' : '';
+  var headerHtml = buildPdfLetterheadHtml_(brand, isProject ? 'LAPORAN ARUS KAS PROJECT/SOSIAL' : 'LAPORAN ARUS KAS BULANAN');
 
   // Layout ringkasan: kiri (Periode, Tanggal Cetak, Saldo Awal) | kanan (Kas Masuk, Kas Keluar, Saldo Akhir)
   // Grid 3 kolom yang SAMA dengan baris card, sehingga blok kanan tepat di atas card Kas Keluar.
@@ -6657,8 +6690,7 @@ function getUmkmPdfHtml(token) {
   if (!sheet) return { success: false, message: 'Data UMKM kosong.' };
   var data = sheet.getDataRange().getValues(), map = getColumnMap_(data);
   var brand = getPdfHeaderHtml();
-  var logoUrl = brand.logo_url ? brand.logo_url.replace('drive.google.com/uc?export=view&id=', 'lh3.googleusercontent.com/d/') : '';
-  var headerHtml = buildPdfKopHtml_('DAFTAR UMKM WARGA', '', brand);
+  var headerHtml = buildPdfLetterheadHtml_(brand, 'DAFTAR UMKM WARGA');
   var tableHtml = '<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:#e2e8f0;-webkit-print-color-adjust:exact;"><th style="border:1px solid #000;padding:8px;text-align:center;">No</th><th style="border:1px solid #000;padding:8px;text-align:left;">Nama Usaha</th><th style="border:1px solid #000;padding:8px;text-align:left;">Kategori</th><th style="border:1px solid #000;padding:8px;text-align:left;">Pemilik</th><th style="border:1px solid #000;padding:8px;text-align:left;">WhatsApp</th><th style="border:1px solid #000;padding:8px;text-align:center;">Gambar</th></tr></thead><tbody>';
   var no = 1;
   for (var i = 1; i < data.length; i++) {
@@ -6670,7 +6702,7 @@ function getUmkmPdfHtml(token) {
     tableHtml += '<tr><td style="border:1px solid #000;padding:8px;text-align:center;">' + (no++) + '</td><td style="border:1px solid #000;padding:8px;">' + v2Cell_(data[i], map, 'NAMA_USAHA', '-') + '</td><td style="border:1px solid #000;padding:8px;">' + v2Cell_(data[i], map, 'KATEGORI_USAHA', '-') + '</td><td style="border:1px solid #000;padding:8px;">' + v2Cell_(data[i], map, 'NAMA_PEMILIK', '-') + '</td><td style="border:1px solid #000;padding:8px;">' + sanitizePhone_(v2Cell_(data[i], map, 'TELP', '-')) + '</td><td style="border:1px solid #000;padding:8px;text-align:center;">' + fotoHtml + '</td></tr>';
   }
   tableHtml += '</tbody></table>';
-  var fullHtml = '<html><head><title>Daftar UMKM</title><style>@media print{@page{size:A4 portrait;margin:10mm}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tfoot{display:table-footer-group}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;break-inside:avoid;page-break-inside:avoid}}</style></head><body style="font-family:Arial,sans-serif;">' + headerHtml + tableHtml + '<script>window.onload=function(){var a=Array.prototype.slice.call(document.images||[]);Promise.all(a.map(function(i){if(i.complete)return Promise.resolve();return new Promise(function(r){var d=false;function f(){if(d)return;d=true;r();}i.onload=i.onerror=f;setTimeout(f,6000);});})).then(function(){setTimeout(function(){window.print();},250);});};<\/script></body></html>';
+  var fullHtml = '<html><head><title>Daftar UMKM</title><style>@media print{@page{size:A4 portrait;margin:10mm}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tfoot{display:table-footer-group}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;break-inside:avoid;page-break-inside:avoid}}</style></head><body style="font-family:Arial,sans-serif;">' + headerHtml + tableHtml + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
   return { success: true, html: fullHtml };
 }
 
@@ -6687,8 +6719,7 @@ function getAsetPdfHtml(token) {
   var data = sheet.getDataRange().getValues();
   var map = getColumnMap_(sheet);
   var brand = getPdfHeaderHtml();
-  var logoUrl = brand.logo_url ? brand.logo_url.replace('drive.google.com/uc?export=view&id=', 'lh3.googleusercontent.com/d/') : '';
-  var headerHtml = buildPdfKopHtml_('DAFTAR INVENTARIS & ASET RT/RW', '', brand);
+  var headerHtml = buildPdfLetterheadHtml_(brand, 'DAFTAR INVENTARIS & ASET RT/RW');
 
   var tableHtml = '<table style="width:100%;border-collapse:collapse;font-size:11px;">' +
     '<thead><tr style="background:#fbbf24;-webkit-print-color-adjust:exact;">' +
@@ -6728,7 +6759,7 @@ function getAsetPdfHtml(token) {
     '<td colspan="3" style="border:1px solid #000;padding:6px;"></td>' +
   '</tr></tbody></table>';
 
-  var fullHtml = '<html><head><title>Daftar Aset</title><style>@media print{@page{size:A4 portrait;margin:10mm}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tfoot{display:table-footer-group}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;break-inside:avoid;page-break-inside:avoid}}</style></head><body style="font-family:Arial,sans-serif;">' + headerHtml + tableHtml + '<script>window.onload=function(){var a=Array.prototype.slice.call(document.images||[]);Promise.all(a.map(function(i){if(i.complete)return Promise.resolve();return new Promise(function(r){var d=false;function f(){if(d)return;d=true;r();}i.onload=i.onerror=f;setTimeout(f,6000);});})).then(function(){setTimeout(function(){window.print();},250);});};<\/script></body></html>';
+  var fullHtml = '<html><head><title>Daftar Aset</title><style>@media print{@page{size:A4 portrait;margin:10mm}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tfoot{display:table-footer-group}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;break-inside:avoid;page-break-inside:avoid}}</style></head><body style="font-family:Arial,sans-serif;">' + headerHtml + tableHtml + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
   return { success: true, html: fullHtml };
 }
 
@@ -6738,8 +6769,7 @@ function getRekapIuranPdfHtml(token, tahun, bulanFilter) {
   var rekapRes = v2GetRekapIuran(token, tahun);
   if (!rekapRes.success) return rekapRes;
   var brand = getPdfHeaderHtml();
-  var logoUrl = brand.logo_url ? brand.logo_url.replace('drive.google.com/uc?export=view&id=', 'lh3.googleusercontent.com/d/') : '';
-  var headerHtml = buildPdfKopHtml_('REKAP IURAN WARGA TAHUN ' + tahun, '', brand);
+  var headerHtml = buildPdfLetterheadHtml_(brand, 'REKAP IURAN WARGA TAHUN ' + tahun);
   var monthKeys = ['jan','feb','mar','apr','mei','jun','jul','agt','sep','okt','nov','des'];
   var monthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   var displayMonths = [];
@@ -6766,7 +6796,7 @@ function getRekapIuranPdfHtml(token, tahun, bulanFilter) {
   });
   tableHtml += '</tbody></table>';
   var signHtml = buildPdfSignaturesHtml_(['Admin','Bendahara']);
-  var fullHtml = '<html><head><title>Rekap Iuran</title><style>@media print{@page{size:A4 portrait;margin:10mm}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tfoot{display:table-footer-group}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;break-inside:avoid;page-break-inside:avoid}}</style></head><body style="font-family:Arial,sans-serif;">' + headerHtml + tableHtml + signHtml + '<script>window.onload=function(){var a=Array.prototype.slice.call(document.images||[]);Promise.all(a.map(function(i){if(i.complete)return Promise.resolve();return new Promise(function(r){var d=false;function f(){if(d)return;d=true;r();}i.onload=i.onerror=f;setTimeout(f,6000);});})).then(function(){setTimeout(function(){window.print();},250);});};<\/script></body></html>';
+  var fullHtml = '<html><head><title>Rekap Iuran</title><style>@media print{@page{size:A4 portrait;margin:10mm}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tfoot{display:table-footer-group}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;break-inside:avoid;page-break-inside:avoid}}</style></head><body style="font-family:Arial,sans-serif;">' + headerHtml + tableHtml + signHtml + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
   return { success: true, html: fullHtml };
 }
 
@@ -7392,10 +7422,7 @@ function saveKasKeluarProject(token, f) {
       DEBIT: debit,
       CODE: getProjectCode_(kategori, 'Pengeluaran'),
       BUKTI_PEMBAYARAN: f.bukti_pembayaran || f.bukti || '',
-      BUKTI_KEGIATAN: f.bukti_kegiatan || '',
-      STATUS_PEMBAYARAN: 'SUDAH TERVERIFIKASI',
-      STATUS_VERIFIKASI: 'SUDAH TERVERIFIKASI',
-      VERIFIKASI_ADMIN: 'SUDAH TERVERIFIKASI'
+      BUKTI_KEGIATAN: f.bukti_kegiatan || ''
     };
     if (!vals.KETERANGAN) throw new Error('Keterangan wajib diisi.');
     Object.keys(vals).forEach(function(k) { v2Set_(row, m, k, vals[k]); });
@@ -7641,7 +7668,7 @@ function getRekapProjectPdfHtml(token, tahun, bulanFilter, kategoriFilter, statu
   var sub = [];
   if (kategoriFilter) sub.push('Kategori: ' + kategoriFilter);
   if (bulanFilter) sub.push('Bulan: ' + bulanFilter);
-  var headerHtml = buildPdfKopHtml_('REKAP IURAN PROJECT/SOSIAL TAHUN ' + tahun, (sub.length ? '<div style="text-align:center;font-family:Arial,sans-serif;font-size:11px;margin:-6px 0 12px;">' + sub.join(' | ') + '</div>' : ''), brand);
+  var headerHtml = buildPdfLetterheadHtml_(brand, 'REKAP IURAN PROJECT/SOSIAL TAHUN ' + tahun, sub.join(' | '));
   var th = 'border:1px solid #000;padding:6px;';
   var html = '<table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#fbbf24;-webkit-print-color-adjust:exact;">' +
     '<th style="' + th + 'text-align:center;">No</th><th style="' + th + 'text-align:left;">Nama Warga</th><th style="' + th + 'text-align:left;">Blok/No</th><th style="' + th + 'text-align:left;">Kategori</th><th style="' + th + 'text-align:left;">Bulan</th><th style="' + th + 'text-align:right;">Nominal</th><th style="' + th + 'text-align:left;">Tanggal Pembayaran</th><th style="' + th + 'text-align:right;">Total</th><th style="' + th + 'text-align:center;">Status</th></tr></thead><tbody>';
@@ -7664,7 +7691,7 @@ function getRekapProjectPdfHtml(token, tahun, bulanFilter, kategoriFilter, statu
   html += '<tr style="font-weight:bold;"><td colspan="5" style="' + th + 'text-align:right;">TOTAL TERKUMPUL (TERVERIFIKASI)</td><td style="' + th + 'text-align:right;">' + projectFmtRp_(totalTerkumpul) + '</td><td colspan="3" style="' + th + '"></td></tr>';
   html += '</tbody></table>';
   var signHtml = buildPdfSignaturesHtml_(['Admin','Bendahara']);
-  var full = '<html><head><title>Rekap Iuran Project/Sosial</title><style>@media print{@page{size:A4 portrait;margin:10mm}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tfoot{display:table-footer-group}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;break-inside:avoid;page-break-inside:avoid}}</style></head><body style="font-family:Arial,sans-serif;">' + headerHtml + html + signHtml + '<script>window.onload=function(){var a=Array.prototype.slice.call(document.images||[]);Promise.all(a.map(function(i){if(i.complete)return Promise.resolve();return new Promise(function(r){var d=false;function f(){if(d)return;d=true;r();}i.onload=i.onerror=f;setTimeout(f,6000);});})).then(function(){setTimeout(function(){window.print();},250);});};<\/script></body></html>';
+  var full = '<html><head><title>Rekap Iuran Project/Sosial</title><style>@media print{@page{size:A4 portrait;margin:10mm}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tfoot{display:table-footer-group}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;break-inside:avoid;page-break-inside:avoid}}</style></head><body style="font-family:Arial,sans-serif;">' + headerHtml + html + signHtml + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
   return { success: true, html: full };
 }
 
@@ -7991,7 +8018,7 @@ function cashPhysicalColumnMap_(sh){var h=sh.getRange(1,1,1,sh.getLastColumn()).
 // ---------------------------------------------------------------------------
 var CASH_STAMP_ = 0;
 var CASH_CACHE_ = {};
-function cashInvalidate_() { CASH_STAMP_++; CASH_CACHE_ = {}; CASH_ROWS_MEMO_ = {}; publicCacheClear_(); }
+function cashInvalidate_() { CASH_STAMP_++; CASH_CACHE_ = {}; CASH_ROWS_MEMO_ = {}; publicCacheClear_(false, ['fin','dashboard_stats']); }
 /**
  * FIX link bukti tidak valid (data hasil migrasi manual ke sheet).
  * Sel bukti yang ditulis manual biasanya berupa teks label (mis. "Lihat bukti") dengan hyperlink di baliknya,
@@ -8825,37 +8852,15 @@ function saveDokumentasiKegiatan(token,form){
   var width=sh.getLastColumn(),row=rowNum?sh.getRange(rowNum,1,1,width).getValues()[0]:new Array(width).fill('');
   Object.keys(values).forEach(function(k){var ix=m[String(k).toLowerCase()];if(ix!==undefined)row[ix]=values[k];});
   if(rowNum)sh.getRange(rowNum,1,1,width).setValues([row]);else sh.appendRow(row);
-  publicCacheClear_();logAction_(auth.username,id?'UPDATE_DOKUMENTASI_KEGIATAN':'CREATE_DOKUMENTASI_KEGIATAN',values.ID_KEGIATAN);
+  publicCacheClear_(false,['dokumentasi_pemeliharaan','dokumentasi_pembangunan']);logAction_(auth.username,id?'UPDATE_DOKUMENTASI_KEGIATAN':'CREATE_DOKUMENTASI_KEGIATAN',values.ID_KEGIATAN);
   return {success:true,id_kegiatan:values.ID_KEGIATAN};
 }
-function deleteDokumentasiKegiatan(token,id){var auth=requireRole_(token,'Staff');if(!auth.authorized)return auth;var sh=ensureDokumentasiKegiatanSheet_(),m=getColumnMap_(sh),d=sh.getDataRange().getValues();for(var i=1;i<d.length;i++)if(String(v2Cell_(d[i],m,'ID_KEGIATAN',''))===String(id)){sh.deleteRow(i+1);publicCacheClear_();logAction_(auth.username,'DELETE_DOKUMENTASI_KEGIATAN',String(id));return {success:true};}return {success:false,message:'Dokumentasi tidak ditemukan.'};}
+function deleteDokumentasiKegiatan(token,id){var auth=requireRole_(token,'Staff');if(!auth.authorized)return auth;var sh=ensureDokumentasiKegiatanSheet_(),m=getColumnMap_(sh),d=sh.getDataRange().getValues();for(var i=1;i<d.length;i++)if(String(v2Cell_(d[i],m,'ID_KEGIATAN',''))===String(id)){sh.deleteRow(i+1);publicCacheClear_(false,['dokumentasi_pemeliharaan','dokumentasi_pembangunan']);logAction_(auth.username,'DELETE_DOKUMENTASI_KEGIATAN',String(id));return {success:true};}return {success:false,message:'Dokumentasi tidak ditemukan.'};}
 function getPemeliharaanLingkungan(token,bulan,tahun){var auth=requireRole_(token,'Warga');if(!auth.authorized)return auth;return dokumentasiKegiatanRows_('pemeliharaan',bulan,tahun);}
 function getPembangunanLingkungan(token,bulan,tahun){var auth=requireRole_(token,'Warga');if(!auth.authorized)return auth;return dokumentasiKegiatanRows_('pembangunan',bulan,tahun);}
 function getPublicPemeliharaan(){try{return publicCached_('dokumentasi_pemeliharaan',PUB_CACHE_TTL_,function(){return dokumentasiKegiatanRows_('pemeliharaan',null,null,5);});}catch(e){return {success:false,data:[],message:e.message};}}
 function getPublicPembangunan(){try{return publicCached_('dokumentasi_pembangunan',PUB_CACHE_TTL_,function(){return dokumentasiKegiatanRows_('pembangunan',null,null,5);});}catch(e){return {success:false,data:[],message:e.message};}}
-/**
- * Data halaman depan. Tanpa argumen = semua bagian (kompatibel dengan versi lama).
- * Dengan argumen `only` (mis. 'agenda' atau ['agenda','umkm']) hanya bagian itu yang dihitung,
- * sehingga browser dapat meminta tiap card secara PARALEL dan menampilkannya begitu siap,
- * tanpa menunggu bagian terlambat (keuangan) seperti pada panggilan tunggal sebelumnya.
- */
-function getPublicIndexData(only){
-  var out={success:true};
-  var parts={
-    financial:function(){return getPublicFinancialAndAssetData();},
-    agenda:function(){return publicCached_('agenda',PUB_CACHE_TTL_,getPublicAgendaPengumuman);},
-    umkm:function(){return publicCached_('umkm',PUB_CACHE_TTL_,getPublicUMKM);},
-    pemeliharaan:function(){return getPublicPemeliharaan();},
-    pembangunan:function(){return getPublicPembangunan();}
-  };
-  var want=null;
-  if(only){want={};[].concat(only).forEach(function(k){want[String(k)]=true;});}
-  Object.keys(parts).forEach(function(k){
-    if(want&&!want[k])return;
-    try{out[k]=parts[k]();}catch(e){out[k]={success:false,data:[],message:e.message||String(e)};}
-  });
-  return out;
-}
+function getPublicIndexData(){var out={success:true};var parts={financial:function(){return getPublicFinancialAndAssetData();},agenda:function(){return publicCached_('agenda',PUB_CACHE_TTL_,getPublicAgendaPengumuman);},umkm:function(){return publicCached_('umkm',PUB_CACHE_TTL_,getPublicUMKM);},pemeliharaan:function(){return getPublicPemeliharaan();},pembangunan:function(){return getPublicPembangunan();}};Object.keys(parts).forEach(function(k){try{out[k]=parts[k]();}catch(e){out[k]={success:false,data:[],message:e.message||String(e)};}});return out;}
 
 function kirimNotifikasiPergantianSecurity(){
   var now=new Date(),hh=Utilities.formatDate(now,Session.getScriptTimeZone(),'HH');
