@@ -5482,6 +5482,45 @@ function deleteSecurityJadwal(token, id) {
 }
 
 /**
+ * Shift Security yang relevan untuk absen pada waktu `now`:
+ * semua shift bertanggal hari ini + shift lintas tengah malam bertanggal kemarin (mis. M 21:00-06:00).
+ * Dengan begitu check-out setelah lewat tengah malam tetap tercatat pada tanggal shift dimulai.
+ * Mengembalikan null bila sheet jadwal tidak ada.
+ */
+function securityShiftsForAbsen_(idSecurity, now) {
+  var tz = Session.getScriptTimeZone();
+  var todayStr = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+  var yesterdayStr = Utilities.formatDate(new Date(now.getTime() - 24 * 60 * 60 * 1000), tz, 'yyyy-MM-dd');
+  var nowMin = parseInt(Utilities.formatDate(now, tz, 'HH'), 10) * 60 + parseInt(Utilities.formatDate(now, tz, 'mm'), 10);
+  var sh = getAppSheet_('SecurityJadwal');
+  if (!sh) return null;
+  var jm = getColumnMap_(sh), jd = sh.getDataRange().getValues(), out = [];
+  function toMin(t) { var mt = String(t || '').match(/(\d{1,2}):(\d{2})/); return mt ? parseInt(mt[1], 10) * 60 + parseInt(mt[2], 10) : null; }
+  for (var j = 1; j < jd.length; j++) {
+    var id = String(v2Cell_(jd[j], jm, 'ID_JADWAL', '') || '');
+    if (!id || id.indexOf('__SHIFT_CONFIG__') === 0) continue;
+    if (String(v2Cell_(jd[j], jm, 'ID_SECURITY', '') || '') !== String(idSecurity)) continue;
+    var tgl = auditDateKey_(v2Cell_(jd[j], jm, 'TANGGAL', ''));
+    var isToday = tgl === todayStr, isYesterday = tgl === yesterdayStr;
+    if (!isToday && !isYesterday) continue;
+    var code = String(v2Cell_(jd[j], jm, 'SHIFT_CODE', v2Cell_(jd[j], jm, 'SHIFT', '')) || '').toUpperCase();
+    var start = securityShiftTime_(code, 'start', v2Cell_(jd[j], jm, 'JAM_MULAI', ''));
+    var end = securityShiftTime_(code, 'end', v2Cell_(jd[j], jm, 'JAM_SELESAI', ''));
+    if (!start || !end) continue; // kode libur (O) tidak punya jam
+    var sMin = toMin(start), eMin = toMin(end);
+    var lintasHari = sMin !== null && eMin !== null && eMin <= sMin;
+    if (isYesterday && !lintasHari) continue; // shift kemarin hanya relevan bila melewati tengah malam
+    out.push({
+      id_jadwal: id, tanggal: tgl, shift: code, jam_mulai: start, jam_selesai: end,
+      isYesterday: isYesterday,
+      stillInWindow: isYesterday ? (eMin !== null && nowMin <= eMin) : true
+    });
+  }
+  out.sort(function (a, b) { return a.isYesterday === b.isYesterday ? 0 : (a.isYesterday ? -1 : 1); });
+  return out;
+}
+
+/**
  * Absensi mandiri Security.
  */
 function securityAbsenSelf(token, tipe, foto) {
@@ -5498,23 +5537,9 @@ function securityAbsenSelf(token, tipe, foto) {
     var now = new Date();
     var todayStr = Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd');
 
-    var jadwalSheet = getAppSheet_('SecurityJadwal');
-    if (!jadwalSheet) return { success: false, message: 'Sheet SecurityJadwal tidak ditemukan.' };
-    var jm = getColumnMap_(jadwalSheet);
-    var jd = jadwalSheet.getDataRange().getValues();
-
-    var jadwalHariIni = [];
-    for (var j = 1; j < jd.length; j++) {
-      var sid = String(jd[j][jm['id_security']] || '');
-      if (sid !== String(auth.id_security)) continue;
-      var tgl = auditDateKey_(jd[j][jm['tanggal']]);
-      if (tgl !== todayStr) continue;
-      var shiftCode=String(jd[j][jm['shift_code']]||'').toUpperCase();
-      var shiftStart=securityShiftTime_(shiftCode,'start',jd[j][jm['jam_mulai']]||'');
-      var shiftEnd=securityShiftTime_(shiftCode,'end',jd[j][jm['jam_selesai']]||'');
-      if(!shiftStart||!shiftEnd)continue;
-      jadwalHariIni.push({id_jadwal:String(jd[j][jm['id_jadwal']]),shift:shiftCode,jam_mulai:shiftStart,jam_selesai:shiftEnd});
-    }
+    // Shift hari ini + shift lintas tengah malam dari kemarin (agar check-out dini hari tetap bisa).
+    var jadwalHariIni = securityShiftsForAbsen_(auth.id_security, now);
+    if (jadwalHariIni === null) return { success: false, message: 'Sheet SecurityJadwal tidak ditemukan.' };
     if (!jadwalHariIni.length) return { success: false, message: 'Anda tidak punya jadwal hari ini.' };
 
     var absenSheet = getAppSheet_('SecurityAbsensi');
@@ -5533,6 +5558,7 @@ function securityAbsenSelf(token, tipe, foto) {
       var target = null;
       for (var k = 0; k < jadwalHariIni.length; k++) {
         var jj = jadwalHariIni[k];
+        if (jj.isYesterday && !jj.stillInWindow) continue; // shift kemarin sudah lewat jamnya
         var ab = absenByIdJadwal[jj.id_jadwal];
         if (!ab || !ab.data[am['jam_checkin']]) { target = jj; break; }
       }
@@ -5548,7 +5574,7 @@ function securityAbsenSelf(token, tipe, foto) {
         row[am['id_absensi']] = newId;
         row[am['id_jadwal']] = target.id_jadwal;
         row[am['id_security']] = auth.id_security;
-        row[am['tanggal']] = new Date(todayStr);
+        row[am['tanggal']] = securityDateValue_(target.tanggal);
         row[am['jam_checkin']] = now;
         row[am['foto_checkin']] = foto;
         row[am['status']] = 'CHECKIN';
@@ -5603,12 +5629,10 @@ function getSecuritySelfStatus(token) {
   var now = new Date();
   var todayStr = Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd');
 
-  var jadwalSheet = getAppSheet_('SecurityJadwal');
   var absenSheet = getAppSheet_('SecurityAbsensi');
   var petugasSheet = getAppSheet_('SecurityPetugas');
-  if (!jadwalSheet) return { success: true, data: [] };
-  var jm = getColumnMap_(jadwalSheet);
-  var jd = jadwalSheet.getDataRange().getValues();
+  var shifts = securityShiftsForAbsen_(auth.id_security, now);
+  if (shifts === null) return { success: true, data: [] };
 
   var namaPetugas = '';
   if (petugasSheet) {
@@ -5619,38 +5643,31 @@ function getSecuritySelfStatus(token) {
   }
 
   var absenMap = {};
-  if (absenSheet) {
+  if (absenSheet && absenSheet.getLastRow() > 1) {
     var am = getColumnMap_(absenSheet), ad = absenSheet.getDataRange().getValues();
     for (var i = 1; i < ad.length; i++) {
-      var idj = String(ad[i][am['id_jadwal']] || '');
+      var idj = String(v2Cell_(ad[i], am, 'ID_JADWAL', '') || '');
       if (!idj) continue;
       absenMap[idj] = {
-        jam_checkin: ad[i][am['jam_checkin']],
-        jam_checkout: ad[i][am['jam_checkout']],
-        foto_checkin: ad[i][am['foto_checkin']],
-        foto_checkout: ad[i][am['foto_checkout']]
+        jam_checkin: v2Cell_(ad[i], am, 'JAM_CHECKIN', ''),
+        jam_checkout: v2Cell_(ad[i], am, 'JAM_CHECKOUT', ''),
+        foto_checkin: v2Cell_(ad[i], am, 'FOTO_CHECKIN', ''),
+        foto_checkout: v2Cell_(ad[i], am, 'FOTO_CHECKOUT', '')
       };
     }
   }
 
   var result = [];
-  for (var j = 1; j < jd.length; j++) {
-    var sid = String(jd[j][jm['id_security']] || '');
-    if (sid !== String(auth.id_security)) continue;
-    var tgl = auditDateKey_(jd[j][jm['tanggal']]);
-    if (tgl !== todayStr) continue;
-    var idJ = String(jd[j][jm['id_jadwal']]);
-    var shiftCode=String(v2Cell_(jd[j],jm,'SHIFT_CODE','')||'').toUpperCase();
-    var shiftStart=securityShiftTime_(shiftCode,'start',v2Cell_(jd[j],jm,'JAM_MULAI',''));
-    var shiftEnd=securityShiftTime_(shiftCode,'end',v2Cell_(jd[j],jm,'JAM_SELESAI',''));
-    if(!shiftStart||!shiftEnd)continue;
-    var absen = absenMap[idJ] || {};
+  shifts.forEach(function (sf) {
+    var absen = absenMap[sf.id_jadwal] || {};
+    // Shift kemarin (lintas tengah malam) hanya ditampilkan bila masih berjalan atau belum check-out.
+    if (sf.isYesterday && !sf.stillInWindow && !(absen.jam_checkin && !absen.jam_checkout)) return;
     result.push({
-      id_jadwal: idJ,
-      tanggal: tgl,
-      shift_code: shiftCode,
-      jam_mulai: shiftStart,
-      jam_selesai: shiftEnd,
+      id_jadwal: sf.id_jadwal,
+      tanggal: sf.tanggal,
+      shift_code: sf.shift,
+      jam_mulai: sf.jam_mulai,
+      jam_selesai: sf.jam_selesai,
       nama_petugas: namaPetugas,
       jam_checkin: absen.jam_checkin ? auditTimeText_(absen.jam_checkin) : '',
       jam_checkout: absen.jam_checkout ? auditTimeText_(absen.jam_checkout) : '',
@@ -5659,7 +5676,7 @@ function getSecuritySelfStatus(token) {
       sudah_checkin: !!absen.jam_checkin,
       sudah_checkout: !!absen.jam_checkout
     });
-  }
+  });
   return { success: true, data: result, nama_petugas: namaPetugas, today: todayStr };
 }
 

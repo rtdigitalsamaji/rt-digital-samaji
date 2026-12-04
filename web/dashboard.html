@@ -5982,6 +5982,11 @@
 
     window.switchSecurityTab = function(t) { currentSecurityTab = t; renderSecurityAll(); };
 
+    // Seluruh script ini dibungkus IIFE, jadi fungsi biasa TIDAK terlihat oleh atribut inline (onchange="...").
+    // Ekspos eksplisit agar filter bulan/tahun Jadwal Security & Log Absensi tidak error "is not defined".
+    window.renderSecurityJadwal = renderSecurityJadwal;
+    window.renderSecurityAbsensi = renderSecurityAbsensi;
+
     function renderSecurityAll() {
       renderSecurityJadwal();
       renderSecurityPetugas();
@@ -6076,7 +6081,7 @@
           var label = j.sudah_checkout ? 'SELESAI' : (j.sudah_checkin ? 'CHECK-IN' : 'BELUM');
           h += '<div class="border rounded p-3 mb-2">' +
             '<div class="d-flex justify-content-between align-items-center mb-2">' +
-              '<div class="fw-bold">Shift ' + escapeHTML(j.shift_code) + ' • ' + escapeHTML(j.jam_mulai + ' - ' + j.jam_selesai) + '</div>' +
+              '<div class="fw-bold">Shift ' + escapeHTML(j.shift_code) + ' • ' + escapeHTML(j.jam_mulai + ' - ' + j.jam_selesai) + (res.today && j.tanggal && j.tanggal !== res.today ? ' <span class="badge bg-secondary-subtle text-secondary fw-normal">mulai ' + escapeHTML(safeDate(j.tanggal)) + '</span>' : '') + '</div>' +
               '<span class="badge ' + badge + '">' + label + '</span>' +
             '</div>' +
             '<div class="small text-muted mb-2">' +
