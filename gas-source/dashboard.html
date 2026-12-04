@@ -2342,7 +2342,7 @@
       var t0 = Date.now();
       (function chk() {
         var pending = [].slice.call(d.images || []).some(function (i) { return !i.complete; });
-        if ((!pending && d.readyState !== 'loading') || Date.now() - t0 > 5000) setTimeout(res, 60); else setTimeout(chk, 60);
+        if ((!pending && d.readyState !== 'loading') || Date.now() - t0 > 8000) setTimeout(res, 150); else setTimeout(chk, 100);
       })();
     });
   }
@@ -2506,8 +2506,7 @@
   }
 
   // available() selalu true: pustaka dimuat otomatis saat dibutuhkan
-  // preload(): unduh html2canvas + jsPDF di latar belakang (dipanggil saat aplikasi idle) agar cetak pertama tidak menunggu CDN.
-  g.RTPdf = { render: render, saveBlob: saveBlob, makeFakeWindow: makeFakeWindow, available: function () { return true; }, libsReady: libsReady, preload: function () { return ensureLibs().catch(function () {}); } };
+  g.RTPdf = { render: render, saveBlob: saveBlob, makeFakeWindow: makeFakeWindow, available: function () { return true; }, libsReady: libsReady };
 
   // window.open('') / ('about:blank') = pola cetak aplikasi -> SELALU jadi pembuatan PDF (web maupun APK),
   // tidak pernah diteruskan ke browser. Alamat lain diteruskan seperti biasa.
@@ -4918,57 +4917,13 @@
       });
     };
     window.openProjectPayModal = function() {
-      // Bayar Iuran Sosial/Project harus bisa dibuka dari filter apa pun (Iuran Bulanan, Project, dst).
-      // Form & daftar kategori TAMPIL SEGERA dari data yang sudah ada; data berat (rekap/target/warga/rekening)
-      // dimuat paralel di latar belakang dan mengisi ulang pilihan begitu tiba (tidak ada lagi menunggu satu-satu).
       var trigger = document.getElementById('btnBayarProject') || document.getElementById('btnBayarProjectIntegrated');
       if (trigger) trigger.disabled = true;
       var choiceModal = document.getElementById('projectPaymentChoiceModal');
       if (choiceModal) bootstrap.Modal.getOrCreateInstance(choiceModal).show();
       var bankStatus = document.getElementById('projChoiceBank'); if (bankStatus) bankStatus.textContent = 'Memuat...';
-      var isWarga = Auth.getRole() === 'Warga';
-      var months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-      var now = new Date();
-      var form = document.getElementById('projectPaymentForm');
-      if (form) form.reset();
-      var projectNominalInput = document.getElementById('projectChoiceNominal'); if (projectNominalInput) { projectNominalInput.dataset.userEdited = ''; projectNominalInput.value = ''; }
-      var setVal = function(id, v) { var el = document.getElementById(id); if (el) el.value = v; };
-      setVal('proj_pay_bulan', months[now.getMonth()]);
-      setVal('proj_pay_tahun', String(now.getFullYear()));
-      var wbox = document.getElementById('projPayWargaSelectBox'); if (wbox) wbox.classList.toggle('d-none', isWarga);
-      var nbox = document.getElementById('projPayWargaNameBox'); if (nbox) nbox.classList.toggle('d-none', !isWarga);
-      if (isWarga) {
-        var u = Auth.getUser ? (Auth.getUser() || {}) : {};
-        setVal('proj_pay_nama', u.fullname || u.nama || '');
-        setVal('proj_pay_id_warga', Auth.getIdWarga ? Auth.getIdWarga() : '');
-      }
-      // 1) Tampilkan kategori + warga SEKARANG (dari data yang sudah termuat / daftar bawaan)
-      try { fillProjectChoiceOptions_(); } catch (eFill) { console.warn('Isi kategori project:', eFill); }
-      var refill = function() { try { fillProjectChoiceOptions_(); } catch (e) {} };
-
-      // 2) Data berat paralel; masing-masing mengisi ulang pilihan saat selesai
-      var tasks = [];
-      var needRekap = !(isProjectRekapLoaded && Object.keys(dbProjectTargets || {}).length);
-      if (needRekap) tasks.push(window.ensureProjectPayData_().then(refill).catch(function(e) { console.warn('Data kategori project:', e); }));
-      if (!isWarga && (!dbWarga || !dbWarga.length)) {
-        tasks.push(Promise.resolve(gasRun('getWargaData', Auth.getToken())).then(function(r) {
-          if (r && r.success) dbWarga = r.data || r.warga || [];
-          refill();
-        }).catch(function(e) { console.warn('Data warga:', e); }));
-      }
-      // Kategori aktif (ringan) -> pilihan muncul walau data rekap besar belum selesai
-      tasks.push(Promise.resolve(gasRun('getProjectCategoryOptions', Auth.getToken())).then(function(r) {
-        if (r && r.success && Array.isArray(r.data) && r.data.length) {
-          var names = r.data.map(function(x) { return typeof x === 'string' ? x : (x && x.nama); }).filter(Boolean);
-          if (names.length && !(isProjectRekapLoaded && Object.keys(dbProjectTargets || {}).length)) {
-            // Daftar ringan dari server (kategori aktif ber-target) + DONASI; nanti ditimpa data rekap lengkap bila sudah tiba.
-            PROJECT_KATEGORI = ['DONASI'].concat(names.filter(function(n) { return n !== 'DONASI' && n !== 'PEMBANGUNAN LINGKUNGAN'; }));
-            refill();
-          }
-        }
-      }).catch(function() {}));
-
-      Promise.resolve(gasRun('getProjectPaymentInfo', Auth.getToken())).then(function(res) {
+      Promise.all([gasRun('getProjectPaymentInfo', Auth.getToken()), window.ensureProjectPayData_().catch(function(e) { console.warn('Data kategori project:', e); })]).then(function(pair) {
+        var res = pair[0];
         if (!res || !res.success) throw new Error((res && res.message) || 'Gagal membaca rekening Project/Sosial.');
         var info = res.data || {};
         if (!res.configured) throw new Error('Rekening khusus Project/Sosial belum lengkap di Pengaturan. Pembayaran dihentikan agar tidak salah rekening.');
@@ -4979,11 +4934,31 @@
         fillRekeningText('project');
         var setTxt = function(id, value) { var el = document.getElementById(id); if (el) el.textContent = value || '-'; };
         setTxt('projChoiceBank', info.bank); setTxt('projChoiceNo', info.no); setTxt('projChoiceNama', info.atas_nama);
+        var isWarga = Auth.getRole() === 'Warga';
+        var months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+        var now = new Date();
+        var form = document.getElementById('projectPaymentForm');
+        if (form) form.reset();
+        var projectNominalInput = document.getElementById('projectChoiceNominal'); if(projectNominalInput){projectNominalInput.dataset.userEdited='';projectNominalInput.value='';}
+        document.getElementById('proj_pay_bulan').value = months[now.getMonth()];
+        document.getElementById('proj_pay_tahun').value = String(now.getFullYear());
+        document.getElementById('projPayWargaSelectBox').classList.toggle('d-none', isWarga);
+        document.getElementById('projPayWargaNameBox').classList.toggle('d-none', !isWarga);
+        if (isWarga) {
+          var u = Auth.getUser ? (Auth.getUser() || {}) : {};
+          document.getElementById('proj_pay_nama').value = u.fullname || u.nama || '';
+          document.getElementById('proj_pay_id_warga').value = Auth.getIdWarga ? Auth.getIdWarga() : '';
+        } else if (!dbWarga || !dbWarga.length) {
+          return gasRun('getWargaData', Auth.getToken()).then(function(r) {
+            if (r && r.success) dbWarga = r.data || r.warga || [];
+            fillProjectChoiceOptions_();
+            if (trigger) trigger.disabled = false;
+          });
+        }
+        fillProjectChoiceOptions_();
         if (trigger) trigger.disabled = false;
-        return Promise.all(tasks);
-      }).then(refill).catch(function(err) {
+      }).catch(function(err) {
         if (trigger) trigger.disabled = false;
-        var bs = document.getElementById('projChoiceBank'); if (bs && bs.textContent === 'Memuat...') bs.textContent = '-';
         Swal.fire('Rekening belum terverifikasi', err.message || String(err), 'error');
       });
     };
@@ -4994,25 +4969,31 @@
       var sel = document.getElementById('projectChoiceWarga');
       if (box) box.classList.toggle('d-none', isWarga);
       if (sel) {
-        var prevWarga = sel.value;
         sel.onchange = updateProjectChoiceHint;
         sel.innerHTML = '<option value="">-- Pilih Warga --</option>' + projectWargaOptions().map(function(w) {
           return '<option value="' + escapeHTML(w.id_warga) + '">' + escapeHTML(w.nama) + ' (' + escapeHTML((w.blok_rumah || '-') + '/' + (w.no_rumah || '-')) + ')</option>';
         }).join('');
-        if (prevWarga) sel.value = prevWarga;
       }
       var cat = document.getElementById('projectChoiceCategory');
-      var names = (PROJECT_KATEGORI || []).slice();
+      // Kategori pembayaran Project/Sosial tidak boleh bergantung pada filter halaman Rekap Iuran.
+      var names = ['THR', 'DONASI', 'MAULID NABI', '17 AGUSTUS'];
+      (PROJECT_KATEGORI || []).forEach(function(n){ if(n && names.indexOf(n)<0) names.push(n); });
       Object.keys((dbSettings && dbSettings.nominal_project) || {}).forEach(function(n){if(names.indexOf(n)<0)names.push(n);});
       Object.keys(dbProjectTargets || {}).forEach(function(n){if(names.indexOf(n)<0)names.push(n);});
       var categoryOptions = names.filter(Boolean).map(function(n) {
         return '<option value="' + escapeHTML(n) + '">' + escapeHTML(n) + '</option>';
       }).join('');
-      var prevCat = cat ? cat.value : '';
-      if (cat) cat.innerHTML = '<option value="">-- Pilih Kategori --</option>' + categoryOptions;
+      var selectedCategory = cat ? cat.value : '';
       var hiddenCategory = document.getElementById('proj_pay_kategori');
-      if (hiddenCategory) hiddenCategory.innerHTML = categoryOptions;
-      if (cat) cat.value = prevCat || (hiddenCategory && hiddenCategory.value) || '';
+      if (!selectedCategory && hiddenCategory) selectedCategory = hiddenCategory.value || '';
+      if (cat) {
+        cat.innerHTML = '<option value="">-- Pilih Kategori --</option>' + categoryOptions;
+        if (selectedCategory && names.indexOf(selectedCategory) >= 0) cat.value = selectedCategory;
+      }
+      if (hiddenCategory) {
+        hiddenCategory.innerHTML = '<option value="">-- Pilih Kategori --</option>' + categoryOptions;
+        if (selectedCategory && names.indexOf(selectedCategory) >= 0) hiddenCategory.value = selectedCategory;
+      }
       updateProjectChoiceHint();
     }
     window.updateProjectChoiceHint = function() {
@@ -5130,7 +5111,7 @@
     };
 
     window.printKartuProjectData = function(data, contactsLoaded) {
-      if (!contactsLoaded && !window.pdfReady_()) { ensurePengurusForPrint_(function(){ window.printKartuProjectData(data, true); }); return; }
+      if (!contactsLoaded && (!dbKontakPengurus || !dbKontakPengurus.length)) { ensurePengurusForPrint_(function(){ window.printKartuProjectData(data, true); }); return; }
       if (!_brand) { _brand = { logo_url: '', perumahan: '', rt_name: '', kelurahan: '', kecamatan: '', nama_ketua: '', nama_bendahara: '' }; }
       var w = data.warga || {};
       var td = 'border:1px solid #000;padding:5px;';
@@ -5454,7 +5435,7 @@
     };
 
     window.printKegiatanLingkunganPDF = function(jenis, contactsLoaded) {
-      if (!contactsLoaded && !window.pdfReady_()) { ensurePengurusForPrint_(function(){ window.printKegiatanLingkunganPDF(jenis, true); }); return; }
+      if (!contactsLoaded && (!dbKontakPengurus || !dbKontakPengurus.length)) { ensurePengurusForPrint_(function(){ window.printKegiatanLingkunganPDF(jenis, true); }); return; }
       var isPembangunan=jenis==='pembangunan',data=isPembangunan?(dbPembangunan||[]):(dbPemeliharaan||[]),prefix=isPembangunan?'Pembangunan':'Pemeliharaan';
       var b=document.getElementById('filter'+prefix+'Bulan'),t=document.getElementById('filter'+prefix+'Tahun'),bulan=b?b.value:'',tahun=t?t.value:String(new Date().getFullYear()),mn=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
       var title='DOKUMENTASI KEGIATAN '+prefix.toUpperCase()+' LINGKUNGAN '+(mn[Number(bulan)-1]||'')+' '+tahun,rows='';
@@ -5730,8 +5711,7 @@
       opts = opts || {};
       var brand = opts.brand || window._brand || {};
       var logoSrc = brand.logo_url || (window._brand && window._brand.logo_url) || '';
-      var logoData = (window.RT_PDF_ASSETS && window.RT_PDF_ASSETS.logo) || (/^data:image\//i.test(logoSrc) ? logoSrc : '');
-      var logo = (logoData || logoSrc) ? '<img src="' + escapeHTML(logoData || getDirectDriveImageUrl(logoSrc)) + '" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0;flex:0 0 auto">' : '';
+      var logo = logoSrc ? '<img src="' + escapeHTML(getDirectDriveImageUrl(logoSrc)) + '" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0;flex:0 0 auto">' : '';
       var kop = '<div style="display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid;font-family:Arial,sans-serif;color:#111">' + logo +
         '<div style="text-align:left"><h2 style="font-size:15pt;margin:0;font-weight:bold;text-align:left;color:#111">' + escapeHTML(brand.perumahan || 'PENGURUS RT') + '</h2>' +
         '<div style="font-size:11pt;text-align:left">' + escapeHTML(window.RT_PDF_KOP.blok) + '</div>' +
@@ -5739,49 +5719,6 @@
       var ttl = title ? '<div style="text-align:center;font-family:Arial,sans-serif;font-weight:bold;font-size:13pt;color:#111;margin:0 0 12px;page-break-inside:avoid;break-inside:avoid">' + escapeHTML(title) + '</div>' : '';
       return kop + ttl + (opts.subHtml || '');
     };
-    // ===== Aset gambar PDF (TTD pengurus + logo) sebagai data URI =====
-    // Gambar diambil server dari Drive lalu disimpan di sini, sehingga PDF tidak bergantung pada link Drive
-    // (CORS/kuota/lambat) saat dirender. Dimuat di latar belakang setelah login dan dipakai ulang tiap cetak.
-    window.RT_PDF_ASSETS = { signatures: {}, logo: '', loaded: false };
-    try { var _pa = JSON.parse(sessionStorage.getItem('rt_pdf_assets_v1') || 'null'); if (_pa && _pa.signatures) window.RT_PDF_ASSETS = { signatures: _pa.signatures, logo: _pa.logo || '', loaded: false }; } catch (ePa) {}
-    window.pdfSigSrc_ = function(p) {
-      if (!p) return '';
-      var d = (window.RT_PDF_ASSETS.signatures || {})[p.id_pengurus];
-      if (d) return d;
-      return p.signature_url ? getDirectDriveImageUrl(p.signature_url) : '';
-    };
-    window.ensurePdfAssets_ = function(force) {
-      if (!force && window.RT_PDF_ASSETS.loaded) return Promise.resolve(window.RT_PDF_ASSETS);
-      if (!force && window._pdfAssetsPromise) return window._pdfAssetsPromise;
-      window._pdfAssetsPromise = Promise.resolve(gasRun('getPdfAssets', Auth.getToken())).then(function(res) {
-        if (res && res.success) {
-          window.RT_PDF_ASSETS = { signatures: res.signatures || {}, logo: res.logo || '', loaded: true };
-          try { sessionStorage.setItem('rt_pdf_assets_v1', JSON.stringify({ signatures: window.RT_PDF_ASSETS.signatures, logo: window.RT_PDF_ASSETS.logo })); } catch (eS) {}
-        }
-        return window.RT_PDF_ASSETS;
-      }).catch(function(e) { console.warn('Aset PDF gagal dimuat:', e); window._pdfAssetsPromise = null; return window.RT_PDF_ASSETS; });
-      return window._pdfAssetsPromise;
-    };
-    window.pdfReady_ = function() { return !!(dbKontakPengurus && dbKontakPengurus.length && window.RT_PDF_ASSETS.loaded); };
-    // Muat daftar pengurus + gambar TTD di latar belakang begitu sesi terverifikasi (cetak jadi instan).
-    (function prefetchPdfData_() {
-      var tries = 0;
-      (function tick() {
-        tries++;
-        try {
-          if (typeof Auth !== 'undefined' && Auth && Auth.isVerified && Auth.isVerified()) {
-            setTimeout(function() {
-              try { if (!(dbKontakPengurus && dbKontakPengurus.length)) fetchKontakPengurus(); } catch (e1) {}
-              window.ensurePdfAssets_();
-              try { if (window.RTPdf && RTPdf.preload) RTPdf.preload(); } catch (e2) {}
-            }, 2500);
-            return;
-          }
-        } catch (e) {}
-        if (tries < 60) setTimeout(tick, 1500);
-      })();
-    })();
-
     // Helper tanda tangan untuk cetak bukti/kartu iuran (client-side).
     window.buildClientSignatureBlock_ = function(roles){
       roles=Array.isArray(roles)?roles:[];
@@ -5791,35 +5728,32 @@
         var want=norm(role),hit=null;
         contacts.some(function(p){
           var got=norm(p.jabatan);
-          if(got===want||(want==='wakil rt'&&/wakil\s*rt|koordinator/.test(got))||(want==='seksi lingkungan'&&/seksi\s*lingkungan/.test(got))){hit=p;return true;}
+          var match = got===want ||
+            (want==='ketua rt' && /ketua\s*(rt|rukun\s*tetangga)/.test(got)) ||
+            (want==='admin' && /(^|\b)admin(istrator)?(\b|$)/.test(got)) ||
+            (want==='bendahara' && /bendahara/.test(got)) ||
+            (want==='wakil rt' && /wakil\s*rt|koordinator/.test(got)) ||
+            (want==='seksi lingkungan' && /seksi\s*lingkungan/.test(got));
+          if(match){hit=p;return true;}
           return false;
         });
-        if(!hit){
-          var deputy=/wakil|asisten|koordinator/.test(want);
-          contacts.some(function(p){
-            var got=norm(p.jabatan);
-            if(!got||(!deputy&&/wakil|asisten/.test(got)))return false;
-            if(got.indexOf(want)===0||(want.length>4&&got.indexOf(want)>=0)){hit=p;return true;}
-            return false;
-          });
-        }
         return hit;
       }
       return '<div style="display:flex;justify-content:space-between;gap:12px;margin-top:24px;page-break-inside:avoid">'+roles.map(function(role){
         var person=findPerson(role);
-        var sigSrc=person?pdfSigSrc_(person):'';var sig='<div style="height:76px;display:flex;align-items:center;justify-content:center">'+(sigSrc?'<img src="'+escapeHTML(sigSrc)+'" referrerpolicy="no-referrer" style="display:block;max-width:120px;max-height:66px;object-fit:contain">':'')+'</div>';
+        var sig='<div style="height:76px;display:flex;align-items:center;justify-content:center">'+(person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:120px;max-height:66px;object-fit:contain">':'')+'</div>';
         return '<div style="flex:1 1 0;min-width:0;text-align:center;font-size:11px"><div>'+escapeHTML(role)+'</div>'+sig+'<b><u>'+(person?escapeHTML(person.nama||''):'________________')+'</u></b></div>';
       }).join('')+'</div>';
     };
     window.RT_DOCUMENT_SIGNATORY_MATRIX={kartu_iuran:['Ketua RT','Admin','Bendahara'],arus_kas_bulanan:['Ketua RT','Admin','Bendahara'],arus_kas_project:['Ketua RT','Admin','Bendahara'],pemeliharaan_lingkungan:['Wakil RT','Seksi Lingkungan'],pembangunan_lingkungan:['Wakil RT','Seksi Lingkungan'],rekap_iuran:['Admin','Bendahara'],pengumuman:['Ketua RT','Sekretaris'],agenda:['Ketua RT','Sekretaris']};
     window.printAgendaPengumumanLetter=function(kind,id,contactsLoaded){
       if(['Warga','Security'].indexOf(Auth.getRole())>=0){Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mencetak dokumen.','warning');return;}
-      if(!contactsLoaded&&!window.pdfReady_()){ensurePengurusForPrint_(function(){window.printAgendaPengumumanLetter(kind,id,true);});return;}
+      if(!contactsLoaded&&(!dbKontakPengurus||!dbKontakPengurus.length)){fetchKontakPengurus(function(){window.printAgendaPengumumanLetter(kind,id,true);});return;}
       var o=kind==='agenda'?(dbAgenda||[]).find(function(x){return String(x.id_agenda)===String(id)}):(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)});if(!o)return;
       var isA=kind==='agenda',title=isA?o.judul_kegiatan:o.judul,body=isA?('Dalam rangka '+(o.judul_kegiatan||'kegiatan lingkungan')+', dengan ini kami mengundang warga untuk hadir pada kegiatan berikut.\n\nHari/Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\nKategori: '+(o.kategori||'-')):(o.isi_pengumuman||''),brand=window._brand||{};
       var address='Kelurahan Sukaluyu Kecamatan Tamansari - Kabupaten Bogor',logo=brand.logo_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(brand.logo_url))+'" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0">':'';
       var roles=window.RT_DOCUMENT_SIGNATORY_MATRIX[kind]||['Ketua RT','Sekretaris'];
-      var signHtml='<table class="signatures"><tr>'+roles.map(function(role){var person=(dbKontakPengurus||[]).find(function(p){return String(p.jabatan||'').toLowerCase().replace(/\s+/g,' ').trim()===role.toLowerCase();});return '<td class="sign"><div>'+escapeHTML(role)+'</div>'+'<div style="height:90px;display:flex;align-items:center;justify-content:center">'+(person&&pdfSigSrc_(person)?'<img src="'+escapeHTML(pdfSigSrc_(person))+'" referrerpolicy="no-referrer" style="display:block;max-width:150px;max-height:80px;object-fit:contain">':'')+'</div>'+'<b><u>'+(person?escapeHTML(person.nama):'________________')+'</u></b></td>';}).join('')+'</tr></table>';
+      var signHtml='<table class="signatures"><tr>'+roles.map(function(role){var person=(dbKontakPengurus||[]).find(function(p){return String(p.jabatan||'').toLowerCase().replace(/\s+/g,' ').trim()===role.toLowerCase();});return '<td class="sign"><div>'+escapeHTML(role)+'</div>'+'<div style="height:90px;display:flex;align-items:center;justify-content:center">'+(person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:150px;max-height:80px;object-fit:contain">':'')+'</div>'+'<b><u>'+(person?escapeHTML(person.nama):'________________')+'</u></b></td>';}).join('')+'</tr></table>';
       var bodyHtml=String(body||'').replace(/\r\n?/g,'\n').split('\n').map(function(line){return '<p>'+ (line.trim()?escapeHTML(line):'&nbsp;') +'</p>';}).join('');
       var dateText='Bogor, '+new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak surat.','warning');return;}
       w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHTML(title)+'</title><style>@page{size:A4 portrait;margin:14mm 16mm}*{box-sizing:border-box}body{font:11pt Arial;margin:0;line-height:1.5;color:#111}.head{display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;break-inside:avoid;page-break-inside:avoid}.head>div{text-align:left}.head h2{font-size:15pt;margin:0}.head .addr{font-size:9.5pt}.meta{margin:12px 0}.body{text-align:justify;overflow-wrap:anywhere}.body p{margin:0 0 8px;white-space:pre-wrap;orphans:2;widows:2}.signatures{width:100%;border-collapse:collapse;margin-top:28px;break-inside:avoid;page-break-inside:avoid}.sign{width:'+Math.floor(100/roles.length)+'%;text-align:center;vertical-align:top;padding:0 8px;break-inside:avoid;page-break-inside:avoid}.date{margin:10px 0 4px}.meta div{margin:2px 0}p{margin:8px 0}</style></head><body>'+buildRtPdfKop_('',{brand:brand})+'<div class="date">'+escapeHTML(dateText)+'</div><div class="meta"><div>Nomor: '+escapeHTML(o.no_surat||'-')+'</div><div>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><div>Perihal: '+escapeHTML(title||'-')+'</div></div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+bodyHtml+'</div>'+signHtml+'</body></html>');w.onload=function(){var imgs=Array.prototype.slice.call(w.document.images||[]);Promise.all(imgs.map(function(im){return im.complete?Promise.resolve():new Promise(function(resolve){im.onload=im.onerror=resolve;});})).then(function(){w.focus();});};w.document.close();
@@ -6936,30 +6870,23 @@
     // Memastikan daftar pengurus (nama + TTD) sudah dimuat sebelum dokumen dirender.
     // Jika gagal / lambat (>6 dtk) dokumen tetap dicetak agar tombol tidak pernah "mati".
     window.ensurePengurusForPrint_ = function(cb) {
-      // Tunggu daftar pengurus (nama) DAN gambar TTD siap. Tidak lagi mencetak "kosong" setelah 6 detik:
-      // dokumen hanya dicetak setelah data tersedia, atau pengguna diberi pesan bila memang gagal dimuat.
-      var done = false, timer = null, failed = false;
-      function finish(abortMsg) {
+      var done = false, timer = null, previous = (dbKontakPengurus || []).slice();
+      function go(err) {
         if (done) return; done = true;
         if (timer) clearTimeout(timer);
         try { hideFullPageLoading(); } catch (e0) {}
-        if (abortMsg) { Swal.fire('Data TTD belum siap', abortMsg, 'warning'); return; }
+        // Jika server sedang tidak dapat dijangkau, gunakan data terakhir yang masih tersedia.
+        if (err && previous.length && (!dbKontakPengurus || !dbKontakPengurus.length)) dbKontakPengurus = previous;
+        if (err && (!dbKontakPengurus || !dbKontakPengurus.length)) {
+          Swal.fire('Data tanda tangan belum termuat', 'Periksa koneksi lalu coba cetak kembali agar tanda tangan tidak hilang.', 'warning');
+          return;
+        }
         try { cb(); } catch (e) { console.error('Cetak gagal:', e); Swal.fire('Gagal mencetak', (e && e.message) || String(e), 'error'); }
       }
-      try { showFullPageLoading('Menyiapkan dokumen...'); } catch (e1) {}
-      timer = setTimeout(function() {
-        // Waktu habis: tetap cetak bila sebagian data sudah ada, jika tidak beri tahu pengguna.
-        finish((dbKontakPengurus && dbKontakPengurus.length) ? '' : 'Daftar pengurus belum bisa dimuat. Periksa koneksi lalu coba cetak lagi.');
-      }, 35000);
-      var jobs = [];
-      if (!(dbKontakPengurus && dbKontakPengurus.length)) {
-        jobs.push(new Promise(function(resolve) { try { fetchKontakPengurus(function(err) { if (err) failed = true; resolve(); }); } catch (e2) { failed = true; resolve(); } }));
-      }
-      jobs.push(window.ensurePdfAssets_());
-      Promise.all(jobs).then(function() {
-        if (failed && !(dbKontakPengurus && dbKontakPengurus.length)) finish('Daftar pengurus (nama & tanda tangan) gagal dimuat. Periksa koneksi internet lalu coba cetak lagi.');
-        else finish('');
-      }, function() { finish(''); });
+      try { showFullPageLoading('Memuat tanda tangan pengurus...'); } catch (e1) {}
+      // Jangan gunakan cache lama untuk dokumen cetak: tanda tangan bisa saja baru diperbarui.
+      timer = setTimeout(function(){ go(new Error('Waktu pemuatan tanda tangan habis.')); }, 10000);
+      try { fetchKontakPengurus(function(err) { go(err || null); }); } catch (e2) { go(e2); }
     };
 
     function renderPengurusSettingsTable() {
@@ -7002,7 +6929,7 @@
       if (!payload.nama || !payload.jabatan || !payload.no_hp) { Swal.fire('Peringatan', 'Nama, Jabatan, dan Nomor HP wajib diisi.', 'warning'); return; }
       showFullPageLoading('Menyimpan data pengurus...');
       var sigInput=document.getElementById('pengurus_signature_file'); var sigUpload=(sigInput.files&&sigInput.files.length)?uploadFileInput(sigInput,'Tanda Tangan Pengurus'):Promise.resolve('');
-      sigUpload.then(function(url){if(url){payload.signature_url=url;window.RT_PDF_ASSETS.loaded=false;window._pdfAssetsPromise=null;}return gasRun('saveKontakPengurus', Auth.getToken(), payload);}).then(function(res) {
+      sigUpload.then(function(url){if(url)payload.signature_url=url;return gasRun('saveKontakPengurus', Auth.getToken(), payload);}).then(function(res) {
         hideFullPageLoading();
         if (handleSessionExpired(res)) return;
         if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak merespons. Muat ulang halaman.');
@@ -7172,7 +7099,7 @@
         h3 += (ak.summaryHtml || '') + (ak.cardsHtml || '') + (ak.tableHtml || '<p>Tidak ada data arus kas.</p>');
         h3 += sgArusKas + '</div>';
         
-        var fullHtml = '<html><head><title>Laporan Bulanan</title><style>@media print{@page{size:A4 portrait;margin:10mm} body{-webkit-print-color-adjust:exact;print-color-adjust:exact;} tr{page-break-inside:avoid;}}</style></head><body>' + h1 + h2 + h3 + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
+        var fullHtml = '<html><head><title>Laporan Bulanan</title><style>@media print{@page{size:A4 portrait;margin:10mm} body{-webkit-print-color-adjust:exact;print-color-adjust:exact;} tr{page-break-inside:avoid;}}</style></head><body>' + h1 + h2 + h3 + '<script>window.onload=function(){var a=Array.prototype.slice.call(document.images||[]);Promise.all(a.map(function(i){if(i.complete)return Promise.resolve();return new Promise(function(r){var d=false;function f(){if(d)return;d=true;r();}i.onload=i.onerror=f;setTimeout(f,6000);});})).then(function(){setTimeout(function(){window.print();},250);});};<\/script></body></html>';
         
         hideFullPageLoading();
         var lm = bootstrap.Modal.getInstance(document.getElementById('laporanBulananModal'));
@@ -7770,7 +7697,7 @@
     };
 
     window.printKartuIuranData = function(data, contactsLoaded) {
-    if (!contactsLoaded && !window.pdfReady_()) { ensurePengurusForPrint_(function(){ window.printKartuIuranData(data, true); }); return; }
+    if (!contactsLoaded && (!dbKontakPengurus || !dbKontakPengurus.length)) { ensurePengurusForPrint_(function(){ window.printKartuIuranData(data, true); }); return; }
     if (!_brand) { _brand = { logo_url:'', perumahan:'', rt_name:'', kelurahan:'', kecamatan:'', nama_ketua:'', nama_bendahara:'' }; }
     var months = ['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'];
     var keys = ['jan','feb','mar','apr','mei','jun','jul','agt','sep','okt','nov','des'];
@@ -7900,7 +7827,16 @@
       host.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;background:#fff;';
       host.innerHTML = html;
       document.body.appendChild(host);
-      return html2canvas(host, { scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false }).then(function(cv) {
+      var imageReady = Promise.all(Array.prototype.slice.call(host.querySelectorAll('img')).map(function(im) {
+        if (im.complete && im.naturalWidth > 0) return Promise.resolve();
+        return new Promise(function(resolve) {
+          var settled = false;
+          function finish(){ if(settled)return; settled=true; im.removeEventListener('load',finish); im.removeEventListener('error',finish); resolve(); }
+          im.addEventListener('load',finish); im.addEventListener('error',finish);
+          setTimeout(finish, 5000);
+        });
+      }));
+      return imageReady.then(function(){ return html2canvas(host, { scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false }); }).then(function(cv) {
         document.body.removeChild(host); return cv;
       }).catch(function(e) { try { document.body.removeChild(host); } catch (x) {} throw e; });
     }
