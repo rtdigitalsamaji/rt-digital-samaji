@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <script src="config.js"></script>
-<script src="assets/gas-bridge.js?v=1623f155"></script>
+<script src="assets/gas-bridge.js?v=ba66cce5"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
 <script src="assets/web-pdf.js?v=7a27e676"></script>
 <script src="assets/native-shim.js?v=07c959d6"></script>
@@ -2102,11 +2102,59 @@
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
       <div class="modal-header bg-primary text-white"><h5 class="modal-title fw-bold"><i class="fa-solid fa-receipt me-2"></i>Konfirmasi Tagihan Iuran</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
       <div class="modal-body">
+        <div class="border rounded-3 p-3 mb-3 bg-light small">
+          <div class="fw-semibold mb-2"><i class="fa-solid fa-building-columns text-primary me-1"></i>Rekening Tujuan Pembayaran</div>
+          <div class="d-flex justify-content-between"><span class="text-muted">Bank</span><strong id="choiceBank">-</strong></div>
+          <div class="d-flex justify-content-between align-items-center"><span class="text-muted">No. Rekening</span><span><strong id="choiceRekening">-</strong> <button type="button" class="btn btn-outline-primary btn-sm py-0 ms-1" onclick="copyPaymentText('choiceRekening')"><i class="fa-regular fa-copy"></i></button></span></div>
+          <div class="d-flex justify-content-between"><span class="text-muted">Atas Nama</span><strong id="choiceAtasNama">-</strong></div>
+        </div>
         <div class="mb-2 d-none" id="choiceWargaContainer"><label class="form-label small fw-semibold" for="choiceWargaSelect">Pilih Warga</label><select id="choiceWargaSelect" class="form-select" onchange="changePaymentWarga(this.value)"></select></div><div class="d-flex justify-content-between mb-2"><span class="text-muted">Nama Warga</span><strong id="choiceNama">-</strong></div>
         <div class="mb-3" id="choiceMonthStatic"><label class="form-label small fw-semibold" for="choiceMonthSelect">Pilih bulan yang akan dibayar</label><select id="choiceMonthSelect" class="form-select" onchange="changePaymentMonth(this.value)"><option value="">Memuat bulan...</option></select><div class="form-text">Pilih salah satu bulan yang masih dapat dibayar.</div><span id="choiceBulan" class="d-none">-</span></div>
         <div class="mb-3 d-none" id="choiceMonthPicker"><label class="form-label small fw-semibold">Pilih bulan yang akan dibayar</label><div id="choiceMonthChecks" class="row g-2"></div></div>
         <div class="mb-3" id="choiceTahunWrap"><label class="form-label small fw-semibold" for="choiceTahun">Tahun Iuran</label><select id="choiceTahun" class="form-select" onchange="changePaymentTahun(this.value)"></select><div class="form-text">Ubah tahun bila pembayaran ini untuk tahun berbeda (mis. iuran Desember 2025 yang dibayar pada Januari 2026).</div></div>
         <div class="mb-3"><label class="form-label small fw-semibold" for="choiceNominal">Nominal Tagihan (Rp)</label><div class="input-group"><input type="text" inputmode="numeric" class="form-control fw-semibold" id="choiceNominal" value="0" aria-label="Nominal tagihan" oninput="formatInputRupiah(this); updateChoiceNominalManual_()"><button type="button" class="btn btn-outline-primary" onclick="copyPaymentText('choiceNominal')"><i class="fa-regular fa-copy me-1"></i>Salin</button></div></div>
+        <div class="mb-2"><label class="form-label small fw-semibold" for="choiceMetode">Metode Pembayaran</label><select class="form-select" id="choiceMetode"><option value="Transfer">Transfer</option><option value="Tunai">Cash</option></select></div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button type="button" class="btn btn-success fw-semibold" onclick="continuePaymentFlow()"><i class="fa-solid fa-arrow-right me-1"></i>Setuju / Lanjut</button></div>
+    </div></div>
+  </div>
+
+  <!-- Popup 2 (Iuran bulanan): ringkasan + unggah bukti pembayaran -->
+  <div class="modal fade" id="paymentSubmitModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
+      <div class="modal-header bg-primary text-white"><h5 class="modal-title fw-bold"><i class="fa-solid fa-file-invoice-dollar me-2"></i>Form Pembayaran Iuran</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <form id="paymentSubmitForm">
+        <div class="modal-body">
+          <div class="rounded-3 bg-primary-subtle border border-primary-subtle p-3 mb-3 small"><b>Ringkasan pembayaran</b><div id="paySummaryText" class="mt-1">-</div></div>
+          <input type="hidden" id="pay_id_warga">
+          <input type="hidden" id="pay_metode" value="Transfer">
+          <div class="row g-2 mb-3"><div class="col-8"><label class="form-label small fw-semibold" for="pay_bulan">Bulan Iuran</label><input class="form-control" id="pay_bulan" readonly></div><div class="col-4"><label class="form-label small fw-semibold" for="pay_tahun">Tahun</label><input class="form-control" id="pay_tahun" readonly></div></div>
+          <div class="mb-3"><label class="form-label small fw-semibold" for="pay_nominal">Nominal Pembayaran (Rp)</label><input type="text" inputmode="numeric" class="form-control fw-semibold" id="pay_nominal" required oninput="formatInputRupiah(this); updatePaymentAmountWarning()"></div>
+          <div class="alert alert-warning small d-none" id="payAmountWarning"><i class="fa-solid fa-triangle-exclamation me-1"></i>Nominal berbeda dari tagihan. Pastikan jumlah transfer sesuai bukti yang Anda unggah.</div>
+          <div class="mb-3"><label class="form-label small fw-semibold" for="pay_bukti_file">Upload Bukti Pembayaran (Wajib, gambar maks. 10MB)</label><input type="file" class="form-control" id="pay_bukti_file" accept="image/*" required></div>
+          <div class="mb-1"><label class="form-label small fw-semibold" for="pay_catatan">Catatan (opsional)</label><textarea class="form-control" id="pay_catatan" rows="2" placeholder="Mis. dibayarkan oleh anggota keluarga"></textarea></div>
+          <div class="alert alert-info small mt-3 mb-0">Pembayaran berstatus <b>Menunggu Verifikasi</b> dan baru dihitung setelah disetujui bendahara/admin.</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Kembali</button><button type="submit" class="btn btn-success fw-semibold" id="btnSubmitPayment"><i class="fa-solid fa-check me-1"></i>SAYA SUDAH TRANSFER</button></div>
+      </form>
+    </div></div>
+  </div>
+
+  <!-- Popup 1 (Project/Sosial): pilih warga, kategori, nominal & metode -->
+  <div class="modal fade" id="projectPaymentChoiceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
+      <div class="modal-header bg-success text-white"><h5 class="modal-title fw-bold"><i class="fa-solid fa-hand-holding-heart me-2"></i>Bayar Iuran Sosial / Project</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="border rounded-3 p-3 mb-3 bg-light small">
+          <div class="fw-semibold mb-2"><i class="fa-solid fa-building-columns text-success me-1"></i>Rekening Project/Sosial</div>
+          <div class="d-flex justify-content-between"><span class="text-muted">Bank</span><strong id="projChoiceBank">-</strong></div>
+          <div class="d-flex justify-content-between align-items-center"><span class="text-muted">No. Rekening</span><span><strong id="projChoiceNo">-</strong> <button type="button" class="btn btn-outline-success btn-sm py-0 ms-1" onclick="copyPaymentText('projChoiceNo')"><i class="fa-regular fa-copy"></i></button></span></div>
+          <div class="d-flex justify-content-between"><span class="text-muted">Atas Nama</span><strong id="projChoiceNama">-</strong></div>
+        </div>
+        <div class="mb-3 d-none" id="projChoiceWargaBox"><label class="form-label small fw-semibold" for="projectChoiceWarga">Pilih Warga</label><select id="projectChoiceWarga" class="form-select"><option value="">-- Pilih Warga --</option></select></div>
+        <div class="mb-3"><label class="form-label small fw-semibold" for="projectChoiceCategory">Kategori</label><select id="projectChoiceCategory" class="form-select" onchange="updateProjectChoiceHint()"><option value="">-- Pilih Kategori --</option></select></div>
+        <div class="mb-3"><label class="form-label small fw-semibold" for="projectChoiceNominal">Nominal Pembayaran (Rp)</label><input type="text" inputmode="numeric" class="form-control fw-semibold" id="projectChoiceNominal" aria-label="Nominal pembayaran" oninput="this.dataset.userEdited='1';formatInputRupiah(this)"><div class="form-text">Iuran dapat dicicil. Terisi otomatis dengan sisa yang belum dibayar.</div></div>
+        <div class="small rounded-3 border p-2 mb-3" id="projectChoiceHint">Pilih warga dan kategori untuk melihat rincian pembayaran.</div>
         <div class="mb-2"><label class="form-label small fw-semibold" for="projectChoiceMethod">Metode Pembayaran</label><select class="form-select" id="projectChoiceMethod"><option value="Transfer">Transfer</option><option value="Tunai">Cash</option></select></div>
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button type="button" class="btn btn-success fw-semibold" onclick="continueProjectPaymentFlow()"><i class="fa-solid fa-arrow-right me-1"></i>Setuju / Lanjut</button></div>
@@ -4806,11 +4854,7 @@
       var td = 'border:1px solid #000;padding:5px;';
       var title = 'KARTU IURAN PROJECT/SOSIAL';
       var alamat = ((_brand.rt_name || 'RT 04/RW 06') + ' ' + (_brand.kelurahan || 'KEL.SUKALUYU') + ' ' + (_brand.kecamatan || 'KEC TAMANSARI') + ' KABUPATEN BOGOR').toUpperCase();
-      var headerHtml = '<div style="display:flex;align-items:center;margin-bottom:18px;">' +
-        (_brand.logo_url ? '<img src="' + getDirectDriveImageUrl(_brand.logo_url) + '" style="width:80px;height:80px;object-fit:contain;margin-right:15px;">' : '') +
-        '<div style="' + (_brand.logo_url ? '' : 'width:100%;text-align:center;') + '"><h3 style="margin:0;font-size:15px;font-weight:bold;">' + title + '</h3>' +
-        '<p style="margin:2px 0;font-size:12px;font-weight:bold;">' + escapeHTML((_brand.perumahan || 'PERUMAHAN GRAHA SAMAJI TAMANSARI').toUpperCase()) + '</p>' +
-        '<p style="margin:0;font-size:12px;font-weight:bold;">' + escapeHTML(alamat) + '</p></div></div>';
+      var headerHtml = buildRtPdfKop_(title);
 
       var rowsHtml = '';
       var items = data.items || [];
@@ -5134,7 +5178,7 @@
       var title='DOKUMENTASI KEGIATAN '+prefix.toUpperCase()+' LINGKUNGAN '+(mn[Number(bulan)-1]||'')+' '+tahun,rows='';
       data.forEach(function(x,i){var im=x.bukti_kegiatan?'<img src="'+escapeHTML(getDirectDriveImageUrl(x.bukti_kegiatan))+'" style="max-width:180px;max-height:120px;object-fit:contain">':'-';rows+='<tr><td>'+ (i+1)+'</td><td>'+escapeHTML(x.tanggal||'-')+'</td><td>'+escapeHTML(x.keterangan||'-')+'</td><td>'+im+'</td></tr>';});
       if(!rows)rows='<tr><td colspan="4">Belum ada dokumentasi pada periode ini.</td></tr>';
-      var html='<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>@page{size:A4 portrait;margin:12mm}body{font:12px Arial;color:#111}table{width:100%;border-collapse:collapse}td,th{border:1px solid #333;padding:7px}tr{break-inside:avoid}</style></head><body><h2>'+escapeHTML((window._brand||{}).perumahan||'RT DIGITAL')+'</h2><p>'+escapeHTML((window._brand||{}).rt_name||'')+' · '+escapeHTML((window._brand||{}).kelurahan||'')+' · '+escapeHTML((window._brand||{}).kecamatan||'')+'</p><hr><h3>'+title+'</h3><table><thead><tr><th>No</th><th>Tanggal</th><th>Keterangan Kegiatan</th><th>Foto</th></tr></thead><tbody>'+rows+'</tbody></table>'+buildClientSignatureBlock_(['Wakil RT','Seksi Lingkungan'])+'</body></html>';
+      var html='<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>@page{size:A4 portrait;margin:12mm}body{font:12px Arial;color:#111}table{width:100%;border-collapse:collapse}td,th{border:1px solid #333;padding:7px}th{background:#f1f1f1}tr{break-inside:avoid}</style></head><body>'+buildRtPdfKop_(title)+'<table><thead><tr><th>No</th><th>Tanggal</th><th>Keterangan Kegiatan</th><th>Foto</th></tr></thead><tbody>'+rows+'</tbody></table>'+buildClientSignatureBlock_(['Wakil RT','Seksi Lingkungan'])+'</body></html>';
       var w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak PDF.','warning');return;}w.document.write(html);w.document.close();
     };
 
@@ -5397,6 +5441,21 @@
     }
     function renderAgendaPengumumanCombined_(){ var c=document.getElementById('agendaPengumumanGabungan'); if(!c)return; var f=document.getElementById('filterStatusAgendaGabungan')?.value||''; var items=[]; (dbAgenda||[]).forEach(function(a){var st=String(a.status||'AKAN DATANG').toUpperCase(); if(st==='TERJADWAL')st='AKAN DATANG'; if(!f||st===f)items.push({kind:'agenda',date:a.tanggal_jam,title:a.judul_kegiatan,status:st,obj:a});}); (dbPengumuman||[]).forEach(function(p){items.push({kind:'pengumuman',date:p.tanggal,title:p.judul,status:'PENTING',obj:p});}); items.sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));}); if(!items.length){c.innerHTML='<div class="text-center text-muted py-4">Belum ada agenda atau pengumuman.</div>';return;} var h='<div class="row g-3 rt-article-grid">'; items.forEach(function(it){var o=it.obj, isA=it.kind==='agenda', body=isA?('Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\n'+(o.kategori||'')):(o.isi_pengumuman||''), short=body.length>170?body.substring(0,170)+'…':body; var acts=''; if(['Warga','Security'].indexOf(Auth.getRole())<0){acts=isA?'<button class="btn btn-sm btn-light border text-primary" onclick="openAgendaModal(\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deleteAgenda(\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-trash"></i></button><button class="btn btn-sm btn-outline-danger" onclick="printAgendaPengumumanLetter(\'agenda\',\''+escapeHTML(o.id_agenda)+'\')"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>':'<button class="btn btn-sm btn-light border text-primary" onclick="openPengumumanModal(\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-sm btn-light border text-danger" onclick="deletePengumuman(\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-trash"></i></button><button class="btn btn-sm btn-outline-danger" onclick="printAgendaPengumumanLetter(\'pengumuman\',\''+escapeHTML(o.id_pengumuman)+'\')"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>'; } else if(isA){var attended=(dbKehadiranUser||[]).some(function(k){return String(k.id_agenda)===String(o.id_agenda)}); acts=attended?'<span class="badge bg-success-subtle text-success">Siap Hadir</span>':'<button class="btn btn-sm btn-outline-primary" onclick="confirmAgendaAttendance(\''+escapeHTML(o.id_agenda)+'\')">Siap Hadir</button>'; } var photoUrl=String(o.foto_url||'').trim(); var photoHtml=photoUrl?'<div class="rt-article-photo mb-3"><img src="'+escapeHTML(getDirectDriveImageUrl(photoUrl))+'" alt="'+escapeHTML(it.title||'Foto agenda/pengumuman')+'" loading="lazy" style="display:block;width:100%;height:190px;object-fit:cover;border-radius:12px" onerror="this.closest(\'.rt-article-photo\').style.display=\'none\'"></div>':''; h+='<div class="col-12 col-md-6 col-xl-4"><article class="rt-article-card h-100">'+photoHtml+'<div class="d-flex justify-content-between mb-2"><span class="badge '+(isA?'bg-primary-subtle text-primary':'bg-danger-subtle text-danger')+'">'+(isA?'AGENDA':'PENTING')+'</span><span class="small text-muted">'+safeDate(it.date)+'</span></div><h6 class="fw-bold">'+escapeHTML(it.title||'-')+'</h6><p class="small text-secondary" style="white-space:pre-wrap">'+escapeHTML(short)+'</p><button class="btn btn-link btn-sm p-0" onclick="showAgendaPengumumanDetail(\''+it.kind+'\',\''+escapeHTML(isA?o.id_agenda:o.id_pengumuman)+'\')">Baca selengkapnya <i class="fa-solid fa-arrow-right"></i></button><div class="rt-article-actions mt-3">'+acts+'</div></article></div>';}); c.innerHTML=h+'</div>'; }
     window.showAgendaPengumumanDetail=function(kind,id){var a=kind==='agenda'?(dbAgenda||[]).find(function(x){return String(x.id_agenda)===String(id)}):(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)});if(!a)return;var title=kind==='agenda'?a.judul_kegiatan:a.judul;var body=kind==='agenda'?'Tanggal & Jam: '+(a.tanggal_jam||'-')+'\nLokasi: '+(a.lokasi||'-')+'\nStatus: '+(a.status||'-')+'\nKategori: '+(a.kategori||'-'):(a.isi_pengumuman||'');Swal.fire({title:escapeHTML(title),html:'<div class="text-start" style="white-space:pre-wrap">'+escapeHTML(body)+'</div>',width:650,confirmButtonText:'Tutup'});};
+    // ===== KOP STANDAR SEMUA PDF (mengikuti kop Pengumuman): logo + nama perumahan + Blok C-D + alamat =====
+    // Ubah teks blok/alamat cukup di sini (client) dan PDF_KOP_BLOK_/PDF_KOP_ALAMAT_ di Code.gs (server).
+    window.RT_PDF_KOP = { blok: 'BLOK C-D RT 04 RW 06', alamat: 'Kelurahan Sukaluyu Kecamatan Tamansari - Kabupaten Bogor' };
+    window.buildRtPdfKop_ = function(title, opts) {
+      opts = opts || {};
+      var brand = opts.brand || window._brand || {};
+      var logoSrc = brand.logo_url || (window._brand && window._brand.logo_url) || '';
+      var logo = logoSrc ? '<img src="' + escapeHTML(getDirectDriveImageUrl(logoSrc)) + '" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0;flex:0 0 auto">' : '';
+      var kop = '<div style="display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid;font-family:Arial,sans-serif;color:#111">' + logo +
+        '<div style="text-align:left"><h2 style="font-size:15pt;margin:0;font-weight:bold;text-align:left;color:#111">' + escapeHTML(brand.perumahan || 'PENGURUS RT') + '</h2>' +
+        '<div style="font-size:11pt;text-align:left">' + escapeHTML(window.RT_PDF_KOP.blok) + '</div>' +
+        '<div style="font-size:9.5pt;text-align:left">' + escapeHTML(window.RT_PDF_KOP.alamat) + '</div></div></div>';
+      var ttl = title ? '<div style="text-align:center;font-family:Arial,sans-serif;font-weight:bold;font-size:13pt;color:#111;margin:0 0 12px;page-break-inside:avoid;break-inside:avoid">' + escapeHTML(title) + '</div>' : '';
+      return kop + ttl + (opts.subHtml || '');
+    };
     // Helper tanda tangan untuk cetak bukti/kartu iuran (client-side).
     window.buildClientSignatureBlock_ = function(roles){
       roles=Array.isArray(roles)?roles:[];
@@ -5413,7 +5472,7 @@
       }
       return '<div style="display:flex;justify-content:space-between;gap:12px;margin-top:24px;page-break-inside:avoid">'+roles.map(function(role){
         var person=findPerson(role);
-        var sig=person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:120px;max-height:60px;margin:7px auto;object-fit:contain">':'<div style="height:76px"></div>';
+        var sig='<div style="height:76px;display:flex;align-items:center;justify-content:center">'+(person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:120px;max-height:66px;object-fit:contain">':'')+'</div>';
         return '<div style="flex:1 1 0;min-width:0;text-align:center;font-size:11px"><div>'+escapeHTML(role)+'</div>'+sig+'<b><u>'+(person?escapeHTML(person.nama||''):'________________')+'</u></b></div>';
       }).join('')+'</div>';
     };
@@ -5425,10 +5484,10 @@
       var isA=kind==='agenda',title=isA?o.judul_kegiatan:o.judul,body=isA?('Dalam rangka '+(o.judul_kegiatan||'kegiatan lingkungan')+', dengan ini kami mengundang warga untuk hadir pada kegiatan berikut.\n\nHari/Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\nKategori: '+(o.kategori||'-')):(o.isi_pengumuman||''),brand=window._brand||{};
       var address='Kelurahan Sukaluyu Kecamatan Tamansari - Kabupaten Bogor',logo=brand.logo_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(brand.logo_url))+'" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0">':'';
       var roles=window.RT_DOCUMENT_SIGNATORY_MATRIX[kind]||['Ketua RT','Sekretaris'];
-      var signHtml='<table class="signatures"><tr>'+roles.map(function(role){var person=(dbKontakPengurus||[]).find(function(p){return String(p.jabatan||'').toLowerCase().replace(/\s+/g,' ').trim()===role.toLowerCase();});return '<td class="sign"><div>'+escapeHTML(role)+'</div>'+(person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:150px;max-height:75px;margin:8px auto;object-fit:contain">':'<div style="height:90px"></div>')+'<b><u>'+(person?escapeHTML(person.nama):'________________')+'</u></b></td>';}).join('')+'</tr></table>';
+      var signHtml='<table class="signatures"><tr>'+roles.map(function(role){var person=(dbKontakPengurus||[]).find(function(p){return String(p.jabatan||'').toLowerCase().replace(/\s+/g,' ').trim()===role.toLowerCase();});return '<td class="sign"><div>'+escapeHTML(role)+'</div>'+'<div style="height:90px;display:flex;align-items:center;justify-content:center">'+(person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;max-width:150px;max-height:80px;object-fit:contain">':'')+'</div>'+'<b><u>'+(person?escapeHTML(person.nama):'________________')+'</u></b></td>';}).join('')+'</tr></table>';
       var bodyHtml=String(body||'').replace(/\r\n?/g,'\n').split('\n').map(function(line){return '<p>'+ (line.trim()?escapeHTML(line):'&nbsp;') +'</p>';}).join('');
       var dateText='Bogor, '+new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak surat.','warning');return;}
-      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHTML(title)+'</title><style>@page{size:A4 portrait;margin:14mm 16mm}*{box-sizing:border-box}body{font:11pt Arial;margin:0;line-height:1.5;color:#111}.head{display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;break-inside:avoid;page-break-inside:avoid}.head>div{text-align:left}.head h2{font-size:15pt;margin:0}.head .addr{font-size:9.5pt}.meta{margin:12px 0}.body{text-align:justify;overflow-wrap:anywhere}.body p{margin:0 0 8px;white-space:pre-wrap;orphans:2;widows:2}.signatures{width:100%;border-collapse:collapse;margin-top:28px;break-inside:avoid;page-break-inside:avoid}.sign td{width:'+Math.floor(100/roles.length)+'%;text-align:center;vertical-align:top;padding:0 8px;break-inside:avoid;page-break-inside:avoid}.date{margin:10px 0 4px}.meta div{margin:2px 0}p{margin:8px 0}</style></head><body><div class="head">'+logo+'<div><h2>'+escapeHTML(brand.perumahan||'PENGURUS RT')+'</h2><div>BLOK C-D RT 04 RW 06</div><div class="addr">'+escapeHTML(address)+'</div></div></div><div class="date">'+escapeHTML(dateText)+'</div><div class="meta"><div>Nomor: '+escapeHTML(o.no_surat||'-')+'</div><div>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><div>Perihal: '+escapeHTML(title||'-')+'</div></div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+bodyHtml+'</div>'+signHtml+'</body></html>');w.onload=function(){var imgs=Array.prototype.slice.call(w.document.images||[]);Promise.all(imgs.map(function(im){return im.complete?Promise.resolve():new Promise(function(resolve){im.onload=im.onerror=resolve;});})).then(function(){w.focus();});};w.document.close();
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHTML(title)+'</title><style>@page{size:A4 portrait;margin:14mm 16mm}*{box-sizing:border-box}body{font:11pt Arial;margin:0;line-height:1.5;color:#111}.head{display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;break-inside:avoid;page-break-inside:avoid}.head>div{text-align:left}.head h2{font-size:15pt;margin:0}.head .addr{font-size:9.5pt}.meta{margin:12px 0}.body{text-align:justify;overflow-wrap:anywhere}.body p{margin:0 0 8px;white-space:pre-wrap;orphans:2;widows:2}.signatures{width:100%;border-collapse:collapse;margin-top:28px;break-inside:avoid;page-break-inside:avoid}.sign{width:'+Math.floor(100/roles.length)+'%;text-align:center;vertical-align:top;padding:0 8px;break-inside:avoid;page-break-inside:avoid}.date{margin:10px 0 4px}.meta div{margin:2px 0}p{margin:8px 0}</style></head><body>'+buildRtPdfKop_('',{brand:brand})+'<div class="date">'+escapeHTML(dateText)+'</div><div class="meta"><div>Nomor: '+escapeHTML(o.no_surat||'-')+'</div><div>Lampiran: '+escapeHTML(o.lampiran||'-')+'</div><div>Perihal: '+escapeHTML(title||'-')+'</div></div><p>Kepada Yth.<br>Bapak/Ibu Warga RT<br>Di tempat</p><div class="body">'+bodyHtml+'</div>'+signHtml+'</body></html>');w.onload=function(){var imgs=Array.prototype.slice.call(w.document.images||[]);Promise.all(imgs.map(function(im){return im.complete?Promise.resolve():new Promise(function(resolve){im.onload=im.onerror=resolve;});})).then(function(){w.focus();});};w.document.close();
     };
     window.renderAgendaPengumuman = renderAgendaPengumuman;
 
@@ -6692,7 +6751,7 @@
         var sgArusKas = sg.arus_kas || buildClientSignatureBlock_(['Ketua RT','Admin','Bendahara']);
         var biayaFix = {};
         Object.keys(cfg.biaya_fix || {}).forEach(function(k) { var v = Number(cfg.biaya_fix[k]) || 0; if (v > 0) biayaFix[k] = v; });
-        var headerHtml = '<div style="display:flex;align-items:center;margin-bottom:20px;border-bottom:2px solid #000;padding-bottom:10px;">' + logoHtml + '<div><h2 style="margin:0;font-size:16px;font-weight:bold;">LAPORAN BULANAN KEUANGAN RT/RW</h2><p style="margin:2px 0;font-size:12px;">' + (brand.perumahan || '') + '</p><p style="margin:0;font-size:12px;">' + (brand.rt_name || '') + ' ' + (brand.kelurahan || '') + ' ' + (brand.kecamatan || '') + '</p></div></div>';
+        var headerHtml = buildRtPdfKop_('LAPORAN BULANAN KEUANGAN RT/RW', { brand: brand });
         
         var fmtNum = function(num) { return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
         // Angka minus pada Ringkasan Keuangan ditampilkan merah.
@@ -6922,16 +6981,7 @@
       var win = window.open('','_blank','width=1000,height=800');
       if(!win){ Swal.fire('Pop-up diblokir','Izinkan pop-up untuk mencetak.','warning'); return; }
       
-      var headerHtml = '';
-      if (_brand && _brand.logo_url) {
-        headerHtml = '<div style="display:flex;align-items:center;margin-bottom:20px;border-bottom:2px solid #000;padding-bottom:10px;">' +
-          '<img src="'+getDirectDriveImageUrl(_brand.logo_url)+'" style="width:80px;height:80px;object-fit:contain;margin-right:15px;">' +
-          '<div><h2 style="margin:0;font-size:16px;">DAFTAR HADIR</h2>' +
-          '<p style="margin:2px 0;font-size:12px;">'+(_brand.perumahan||'')+'</p>' +
-          '<p style="margin:0;font-size:12px;">'+(_brand.rt_name||'')+' '+(_brand.kelurahan||'')+' '+(_brand.kecamatan||'')+'</p></div></div>';
-      } else {
-        headerHtml = '<h2 style="text-align:center;">DAFTAR HADIR</h2>';
-      }
+      var headerHtml = buildRtPdfKop_('DAFTAR HADIR');
 
       win.document.write('<html><head><title>Daftar Hadir</title><style>@page{size:A4 portrait;margin:10mm}body{font:12px Arial;padding:24px}h2{text-align:center}p{margin:4px 0}table{width:100%;border-collapse:collapse;margin-top:18px}td,th{border:1px solid #555;padding:7px}th{background:#eee}</style></head><body>'+headerHtml+'<p><b>Kegiatan:</b> '+escapeHTML(agenda&&agenda.value||'')+'</p><p><b>Tanggal:</b> '+escapeHTML(tgl&&tgl.value||'')+'</p><p><b>Tempat:</b> '+escapeHTML(tempat&&tempat.value||'')+'</p>'+html+'<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>');
       win.document.close();
@@ -7433,15 +7483,7 @@
     });
 
     var headerHtml = '';
-    if (_brand && _brand.logo_url) {
-      headerHtml = '<div style="display:flex;align-items:center;margin-bottom:20px;">' +
-        '<img src="'+getDirectDriveImageUrl(_brand.logo_url)+'" style="width:80px;height:80px;object-fit:contain;margin-right:15px;">' +
-        '<div><h3 style="margin:0;font-size:16px;font-weight:bold;">KARTU IURAN PEMELIHARAAN LINGKUNGAN & AIR BERSIH</h3>' +
-        '<p style="margin:2px 0;font-size:12px;font-weight:bold;">'+(_brand.perumahan||'')+'</p>' +
-        '<p style="margin:0;font-size:12px;font-weight:bold;">'+(_brand.rt_name||'')+' '+(_brand.kelurahan||'')+' '+(_brand.kecamatan||'')+'</p></div></div>';
-    } else {
-      headerHtml = '<div style="text-align:center;margin-bottom:20px;"><h3 style="margin:0;font-size:16px;font-weight:bold;">KARTU IURAN PEMELIHARAAN LINGKUNGAN & AIR BERSIH</h3><p style="margin:2px 0;font-size:12px;font-weight:bold;">PERUMAHAN GRAHA SAMAJI TAMANSARI</p><p style="margin:0;font-size:12px;font-weight:bold;">RT 04/RW 06K KEL. SUKALUYU KEC TAMANSARI</p></div>';
-    }
+    headerHtml = buildRtPdfKop_('KARTU IURAN PEMELIHARAAN LINGKUNGAN & AIR BERSIH');
 
     var bodyHtml = '<div style="font-family:Arial,sans-serif;font-size:12px;color:#000;padding:20px;">' +
       headerHtml +

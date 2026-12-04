@@ -577,6 +577,24 @@ function driveToLh3Url_(value) {
   return u ? u.replace('drive.google.com/uc?export=view&id=', 'lh3.googleusercontent.com/d/') : '';
 }
 
+// ==================== KOP STANDAR PDF (sama dengan kop Pengumuman) ====================
+// Ubah teks blok/alamat cukup di sini (dan RT_PDF_KOP di dashboard.html).
+var PDF_KOP_BLOK_ = 'BLOK C-D RT 04 RW 06';
+var PDF_KOP_ALAMAT_ = 'Kelurahan Sukaluyu Kecamatan Tamansari - Kabupaten Bogor';
+/** Kop: logo + nama perumahan + Blok C-D + alamat, diikuti judul dokumen (opsional) dan subHtml (opsional). */
+function buildPdfKopHtml_(title, subHtml, brand) {
+  brand = brand || getPdfHeaderHtml();
+  function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+  var logoUrl = driveToLh3Url_(brand.logo_url);
+  var logo = logoUrl ? '<img src="' + esc(logoUrl) + '" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0;flex:0 0 auto;">' : '';
+  var kop = '<div style="display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid;font-family:Arial,sans-serif;color:#111;">' + logo +
+    '<div style="text-align:left;"><h2 style="font-size:15pt;margin:0;font-weight:bold;text-align:left;color:#111;">' + esc(brand.perumahan || 'PENGURUS RT') + '</h2>' +
+    '<div style="font-size:11pt;text-align:left;">' + esc(PDF_KOP_BLOK_) + '</div>' +
+    '<div style="font-size:9.5pt;text-align:left;">' + esc(PDF_KOP_ALAMAT_) + '</div></div></div>';
+  var ttl = title ? '<div style="text-align:center;font-family:Arial,sans-serif;font-weight:bold;font-size:13pt;color:#111;margin:0 0 12px;page-break-inside:avoid;break-inside:avoid;">' + esc(title) + '</div>' : '';
+  return kop + ttl + (subHtml || '');
+}
+
 /** Render blok tanda tangan dari KONTAK_PENGURUS tanpa mengubah data transaksi. */
 function buildPdfSignaturesHtml_(roles) {
   roles = roles || [];
@@ -597,8 +615,8 @@ function buildPdfSignaturesHtml_(roles) {
       var got = norm(people[j].jabatan);
       if (got === wanted || (wanted === 'wakil rt' && /wakil\s*rt|koordinator/.test(got)) || (wanted === 'seksi lingkungan' && /seksi\s*lingkungan/.test(got))) { p=people[j]; break; }
     }
-    var img = p && p.url ? '<img src="'+esc(driveToLh3Url_(p.url))+'" style="display:block;max-width:145px;max-height:65px;object-fit:contain;margin:4px auto;">' : '<div style="height:70px"></div>';
-    return '<td style="width:'+ (100/roles.length) +'%;text-align:center;vertical-align:bottom;padding:10px 8px 0;font-size:11px;"><b>'+esc(role)+'</b>'+img+'<b><u>'+(p?esc(p.nama):'................................')+'</u></b></td>';
+    var img = '<div style="height:76px;display:flex;align-items:center;justify-content:center;">' + (p && p.url ? '<img src="'+esc(driveToLh3Url_(p.url))+'" referrerpolicy="no-referrer" style="display:block;max-width:145px;max-height:70px;object-fit:contain;">' : '') + '</div>';
+    return '<td style="width:'+ (100/roles.length) +'%;text-align:center;vertical-align:top;padding:10px 8px 0;font-size:11px;"><b>'+esc(role)+'</b>'+img+'<b><u>'+(p?esc(p.nama):'................................')+'</u></b></td>';
   }).join('');
   return '<table style="width:100%;border-collapse:collapse;margin-top:28px;page-break-inside:avoid;"><tr>'+blocks+'</tr></table>';
 }
@@ -6572,8 +6590,7 @@ function buildArusKasPdfParts_(filterData, compact) {
 
   var brand = getPdfHeaderHtml();
   var logoUrl = driveToLh3Url_(brand.logo_url);
-  var logoHtml = logoUrl ? '<img src="' + logoUrl + '" referrerpolicy="no-referrer" style="width:80px;height:80px;object-fit:contain;margin-right:15px;">' : '';
-  var headerHtml = '<div style="display:flex;align-items:center;margin-bottom:16px;border-bottom:2px solid #000;padding-bottom:10px;">' + logoHtml + '<div><h2 style="margin:0;font-size:18px;">' + (isProject ? 'LAPORAN ARUS KAS PROJECT/SOSIAL' : 'LAPORAN ARUS KAS BULANAN') + '</h2><p style="margin:2px 0;font-size:13px;">' + (brand.perumahan || '') + '</p><p style="margin:0;font-size:13px;">' + (brand.rt_name || '') + ' ' + (brand.kelurahan || '') + ' ' + (brand.kecamatan || '') + '</p></div></div>';
+  var headerHtml = buildPdfKopHtml_(isProject ? 'LAPORAN ARUS KAS PROJECT/SOSIAL' : 'LAPORAN ARUS KAS BULANAN', '', brand);
 
   // Layout ringkasan: kiri (Periode, Tanggal Cetak, Saldo Awal) | kanan (Kas Masuk, Kas Keluar, Saldo Akhir)
   // Grid 3 kolom yang SAMA dengan baris card, sehingga blok kanan tepat di atas card Kas Keluar.
@@ -6624,8 +6641,7 @@ function getUmkmPdfHtml(token) {
   var data = sheet.getDataRange().getValues(), map = getColumnMap_(data);
   var brand = getPdfHeaderHtml();
   var logoUrl = brand.logo_url ? brand.logo_url.replace('drive.google.com/uc?export=view&id=', 'lh3.googleusercontent.com/d/') : '';
-  var logoHtml = logoUrl ? '<img src="' + logoUrl + '" style="width:80px;height:80px;object-fit:contain;margin-right:15px;">' : '';
-  var headerHtml = '<div style="display:flex;align-items:center;margin-bottom:20px;border-bottom:2px solid #000;padding-bottom:10px;">' + logoHtml + '<div><h2 style="margin:0;font-size:18px;">DAFTAR UMKM WARGA</h2><p style="margin:2px 0;font-size:14px;">' + (brand.perumahan||'') + '</p><p style="margin:0;font-size:14px;">' + (brand.rt_name||'') + ' ' + (brand.kelurahan||'') + ' ' + (brand.kecamatan||'') + '</p></div></div>';
+  var headerHtml = buildPdfKopHtml_('DAFTAR UMKM WARGA', '', brand);
   var tableHtml = '<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:#e2e8f0;-webkit-print-color-adjust:exact;"><th style="border:1px solid #000;padding:8px;text-align:center;">No</th><th style="border:1px solid #000;padding:8px;text-align:left;">Nama Usaha</th><th style="border:1px solid #000;padding:8px;text-align:left;">Kategori</th><th style="border:1px solid #000;padding:8px;text-align:left;">Pemilik</th><th style="border:1px solid #000;padding:8px;text-align:left;">WhatsApp</th><th style="border:1px solid #000;padding:8px;text-align:center;">Gambar</th></tr></thead><tbody>';
   var no = 1;
   for (var i = 1; i < data.length; i++) {
@@ -6655,11 +6671,7 @@ function getAsetPdfHtml(token) {
   var map = getColumnMap_(sheet);
   var brand = getPdfHeaderHtml();
   var logoUrl = brand.logo_url ? brand.logo_url.replace('drive.google.com/uc?export=view&id=', 'lh3.googleusercontent.com/d/') : '';
-  var logoHtml = logoUrl ? '<img src="' + logoUrl + '" style="width:80px;height:80px;object-fit:contain;margin-right:15px;">' : '';
-  var headerHtml = '<div style="display:flex;align-items:center;margin-bottom:20px;border-bottom:2px solid #000;padding-bottom:10px;">' + logoHtml +
-    '<div><h2 style="margin:0;font-size:18px;">DAFTAR INVENTARIS & ASET RT/RW</h2>' +
-    '<p style="margin:2px 0;font-size:13px;">' + (brand.perumahan || '') + '</p>' +
-    '<p style="margin:0;font-size:13px;">' + (brand.rt_name || '') + ' ' + (brand.kelurahan || '') + ' ' + (brand.kecamatan || '') + '</p></div></div>';
+  var headerHtml = buildPdfKopHtml_('DAFTAR INVENTARIS & ASET RT/RW', '', brand);
 
   var tableHtml = '<table style="width:100%;border-collapse:collapse;font-size:11px;">' +
     '<thead><tr style="background:#fbbf24;-webkit-print-color-adjust:exact;">' +
@@ -6710,8 +6722,7 @@ function getRekapIuranPdfHtml(token, tahun, bulanFilter) {
   if (!rekapRes.success) return rekapRes;
   var brand = getPdfHeaderHtml();
   var logoUrl = brand.logo_url ? brand.logo_url.replace('drive.google.com/uc?export=view&id=', 'lh3.googleusercontent.com/d/') : '';
-  var logoHtml = logoUrl ? '<img src="' + logoUrl + '" style="width:80px;height:80px;object-fit:contain;margin-right:15px;">' : '';
-  var headerHtml = '<div style="display:flex;align-items:center;margin-bottom:20px;border-bottom:2px solid #000;padding-bottom:10px;">' + logoHtml + '<div><h2 style="margin:0;font-size:18px;">REKAP IURAN WARGA TAHUN ' + tahun + '</h2><p style="margin:2px 0;font-size:14px;">' + (brand.perumahan||'') + '</p><p style="margin:0;font-size:14px;">' + (brand.rt_name||'') + ' ' + (brand.kelurahan||'') + ' ' + (brand.kecamatan||'') + '</p></div></div>';
+  var headerHtml = buildPdfKopHtml_('REKAP IURAN WARGA TAHUN ' + tahun, '', brand);
   var monthKeys = ['jan','feb','mar','apr','mei','jun','jul','agt','sep','okt','nov','des'];
   var monthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   var displayMonths = [];
@@ -7607,12 +7618,10 @@ function getRekapProjectPdfHtml(token, tahun, bulanFilter, kategoriFilter, statu
   var res = getRekapProject(token, tahun);
   if (!res.success) return res;
   var brand = getPdfHeaderHtml();
-  var logoUrl = driveToLh3Url_(brand.logo_url);
-  var logoHtml = logoUrl ? '<img src="' + logoUrl + '" referrerpolicy="no-referrer" style="width:80px;height:80px;object-fit:contain;margin-right:15px;">' : '';
   var sub = [];
   if (kategoriFilter) sub.push('Kategori: ' + kategoriFilter);
   if (bulanFilter) sub.push('Bulan: ' + bulanFilter);
-  var headerHtml = '<div style="display:flex;align-items:center;margin-bottom:20px;border-bottom:2px solid #000;padding-bottom:10px;">' + logoHtml + '<div><h2 style="margin:0;font-size:18px;">REKAP IURAN PROJECT/SOSIAL TAHUN ' + tahun + '</h2><p style="margin:2px 0;font-size:14px;">' + (brand.perumahan || '') + '</p><p style="margin:0;font-size:14px;">' + (brand.rt_name || '') + ' ' + (brand.kelurahan || '') + ' ' + (brand.kecamatan || '') + '</p>' + (sub.length ? '<p style="margin:2px 0;font-size:12px;">' + sub.join(' | ') + '</p>' : '') + '</div></div>';
+  var headerHtml = buildPdfKopHtml_('REKAP IURAN PROJECT/SOSIAL TAHUN ' + tahun, (sub.length ? '<div style="text-align:center;font-family:Arial,sans-serif;font-size:11px;margin:-6px 0 12px;">' + sub.join(' | ') + '</div>' : ''), brand);
   var th = 'border:1px solid #000;padding:6px;';
   var html = '<table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#fbbf24;-webkit-print-color-adjust:exact;">' +
     '<th style="' + th + 'text-align:center;">No</th><th style="' + th + 'text-align:left;">Nama Warga</th><th style="' + th + 'text-align:left;">Blok/No</th><th style="' + th + 'text-align:left;">Kategori</th><th style="' + th + 'text-align:left;">Bulan</th><th style="' + th + 'text-align:right;">Nominal</th><th style="' + th + 'text-align:left;">Tanggal Pembayaran</th><th style="' + th + 'text-align:right;">Total</th><th style="' + th + 'text-align:center;">Status</th></tr></thead><tbody>';

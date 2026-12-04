@@ -86,8 +86,12 @@
         var j;
         try { j = JSON.parse(txt); }
         catch (e) {
-          throw new Error('Server tidak mengembalikan data yang valid (HTTP ' + res.status + '). ' +
-            'Pastikan Web App Apps Script di-deploy dengan akses "Anyone" dan URL di Cloudflare benar.');
+          // Tampilkan petikan isi balasan (biasanya halaman error Google: timeout, kuota, error skrip) agar penyebab jelas.
+          var snip = String(txt || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+          var err = new Error('Server tidak mengembalikan data yang valid (HTTP ' + res.status + ')' + (snip ? ': \u201c' + snip + '\u201d' : '') + '. ' +
+            'Coba lagi sebentar; bila berulang, periksa log Executions di Apps Script dan pastikan Web App di-deploy dengan akses "Anyone".');
+          err.invalidResponse = true;
+          throw err;
         }
         if (!j || j.ok !== true) throw new Error((j && j.error) || 'Permintaan gagal.');
         return j.result;
@@ -120,7 +124,7 @@
     var p = rawCall(fn, args);
     if (READ_ONLY_RE.test(fn)) {           // retry 1x hanya untuk pemanggilan baca (aman, tidak menggandakan data)
       p = p.catch(function (err) {
-        if (/terhubung|Waktu tunggu/.test(String(err && err.message))) { return sleep(900).then(function () { return rawCall(fn, args); }); }
+        if ((err && err.invalidResponse) || /terhubung|Waktu tunggu/.test(String(err && err.message))) { return sleep(900).then(function () { return rawCall(fn, args); }); }
         throw err;
       });
     }
