@@ -4053,6 +4053,50 @@
       container.innerHTML = html;
     };
 
+
+    // Handler tombol hapus transaksi Arus Kas (BULANAN / PROJECT).
+    // Backend tetap menggunakan hapusTransaksiArusKas dengan pemeriksaan role Bendahara/Admin.
+    window.hapusTransaksiKasUI = function(button) {
+      if (!button) return;
+      var buku = String(button.getAttribute('data-buku') || '').toUpperCase();
+      var idTrx = String(button.getAttribute('data-id') || '').trim();
+      if (['BULANAN', 'PROJECT'].indexOf(buku) < 0 || !idTrx) {
+        Swal.fire('Data tidak valid', 'Informasi transaksi yang akan dihapus tidak lengkap.', 'error');
+        return;
+      }
+      if (button.disabled) return;
+      Swal.fire({
+        title: 'Hapus transaksi ini?',
+        text: 'Transaksi akan dihapus dari buku kas dan saldo akan dihitung ulang.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Ya, hapus',
+        cancelButtonText: 'Batal',
+        reverseButtons: true
+      }).then(function(result) {
+        if (!result.isConfirmed) return;
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
+        gasRun('hapusTransaksiArusKas', Auth.getToken(), buku, idTrx).then(function(res) {
+          if (handleSessionExpired(res)) return;
+          if (!res || !res.success) throw new Error((res && res.message) || 'Transaksi gagal dihapus.');
+          var sumber = buku === 'PROJECT' ? 'project' : 'bulanan';
+          window._arusKasLoaded = window._arusKasLoaded || {};
+          window._arusKasLoaded[sumber] = false;
+          return window.fetchArusKasData(true).then(function() {
+            Swal.fire('Berhasil', 'Transaksi berhasil dihapus dan saldo telah diperbarui.', 'success');
+          });
+        }).catch(function(err) {
+          button.disabled = false;
+          button.innerHTML = '<i class="fa-solid fa-trash"></i>';
+          Swal.fire('Gagal menghapus transaksi', err && err.message ? err.message : String(err), 'error');
+        });
+      });
+    };
+    // Alias kompatibilitas untuk tombol pada versi dashboard yang memakai nama lama/typo.
+    window.hapusTransaksiKasUt = window.hapusTransaksiKasUI;
+
     function getMonthFromDate(dateStr) {
       if (!dateStr) return '';
       var parts = String(dateStr).split('-');
