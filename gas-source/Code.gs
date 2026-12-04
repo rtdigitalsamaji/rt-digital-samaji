@@ -8515,7 +8515,7 @@ function arusKasGetData(token, sumber) {
     var isWargaRole = auth.role === 'Warga';
     var myId = String(auth.id_warga || '');
     // PERFORMA: data lengkap dibangun sekali lalu di-cache; filter per-peran diterapkan di sini (murah).
-    var raw = dataCached_('aruskas_latest_first_v1_' + kind, DATA_CACHE_TTL_, function() { return arusKasBuildRaw_(kind); });
+    var raw = dataCached_('aruskas_' + kind, DATA_CACHE_TTL_, function() { return arusKasBuildRaw_(kind); });
     if (!raw || raw.success === false) return raw || { success: false, message: 'Gagal membaca data Arus Kas.' };
     var hideAll = isProject && isSecurity;
     var iuranOut = [];
@@ -8609,9 +8609,8 @@ function arusKasBuildRaw_(kind) {
       });
     }
 
-    // Transaksi terbaru tampil paling atas. Catatan SALDO AWAL tetap berasal dari
-    // array opening terpisah dan tidak ikut diurut ulang.
-    var byDate = function(a, b) { return (b._t - a._t) || (b._r - a._r); };
+    // Urutan sama dengan view gabungan lama: tanggal naik, lalu urutan baris.
+    var byDate = function(a, b) { return (a._t - b._t) || (a._r - b._r); };
     iuran.sort(byDate); keluar.sort(byDate);
     iuran.forEach(function(x) { delete x._t; delete x._r; });
     keluar.forEach(function(x) { delete x._t; delete x._r; });

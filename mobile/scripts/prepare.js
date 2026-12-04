@@ -25,7 +25,7 @@ const config = {
     SplashScreen: {
       launchShowDuration: 2500,
       launchAutoHide: true,
-      backgroundColor: '#EFF9EC',
+      backgroundColor: '#FFFFFF',
       androidScaleType: 'CENTER_INSIDE',
       showSpinner: false
     },

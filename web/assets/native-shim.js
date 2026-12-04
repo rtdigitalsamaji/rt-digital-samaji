@@ -298,8 +298,8 @@
         if (!r || !r.available) return;           // Firebase belum dikonfigurasi pada APK ini
         pushReady = true;
         PN = getPlugin('PushNotifications'); if (!PN) return;
-        PN.createChannel({ id: 'rt_default_sound', name: 'Notifikasi RT Digital', description: 'Pembayaran, layanan, agenda, pengumuman',
-                           importance: 4, visibility: 1, vibration: true, sound: 'rt_notification' }).catch(noop);
+        PN.createChannel({ id: 'rt_default', name: 'Notifikasi RT Digital', description: 'Pembayaran, layanan, agenda, pengumuman',
+                           importance: 4, visibility: 1, vibration: true }).catch(noop);
         PN.addListener('registration', function (t) { try { localStorage.setItem('rt_fcm', t.value); } catch (e) {} registerWithServer(); });
         PN.addListener('registrationError', function (e) { if (global.console) console.warn('Push registrationError', e); });
         PN.addListener('pushNotificationReceived', function (n) {
@@ -314,39 +314,10 @@
         return PN.checkPermissions().then(function (p) {
           if (p.receive === 'prompt' || p.receive === 'prompt-with-rationale') return PN.requestPermissions();
           return p;
-        }).then(function (p) {
-          if (p && p.receive === 'granted') {
-            return PN.register().then(function () {
-              try { localStorage.setItem('rt_digital_native_push_ready', '1'); } catch (e) {}
-              try { global.dispatchEvent(new CustomEvent('rt:push-ready')); } catch (e) {}
-            });
-          }
-        });
+        }).then(function (p) { if (p && p.receive === 'granted') return PN.register(); });
       }).catch(function (e) { if (global.console) console.warn('Push init gagal', e); });
     }
 
-    // Tombol "Aktifkan Notifikasi" pada portal juga memicu izin native secara eksplisit.
-    global.addEventListener('rt:enable-push', function () {
-      if (!PN) { ensurePush(); return; }
-      PN.checkPermissions().then(function (p) {
-        if (p.receive === 'prompt' || p.receive === 'prompt-with-rationale') return PN.requestPermissions();
-        return p;
-      }).then(function (p) {
-        if (p && p.receive === 'granted') {
-          return PN.register().then(function () {
-            try { localStorage.setItem('rt_digital_native_push_ready', '1'); } catch (e) {}
-            try { global.dispatchEvent(new CustomEvent('rt:push-ready')); } catch (e) {}
-          });
-        }
-        throw new Error('Izin notifikasi Android belum diberikan.');
-      }).catch(function (e) { if (global.console) console.warn('Aktivasi push Android:', e); });
-    });
-    global.addEventListener('rt:push-ready', function () {
-      var btn = document.getElementById('rtPwaNotifyBtn');
-      if (btn) { btn.innerHTML = '<i class="fa-solid fa-bell me-2"></i>Notifikasi Aktif'; btn.classList.add('d-none'); }
-      var status = document.getElementById('rtPwaStatus');
-      if (status) { status.textContent = 'Notifikasi dan suara Android berhasil diaktifkan.'; status.classList.remove('text-danger'); status.classList.add('text-success'); }
-    });
     global.addEventListener('rt:login', function (e) { currentToken = e.detail && e.detail.token; ensurePush(); registerWithServer(); });
     global.addEventListener('rt:logout', function () {
       var fcm = ''; try { fcm = localStorage.getItem('rt_fcm') || ''; } catch (e) {}

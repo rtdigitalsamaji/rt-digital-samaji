@@ -46,12 +46,9 @@ for (const p of perms) { const key = p.match(/android:name="([^"]+)"/)[1]; if (m
 must(man.indexOf('</manifest>') > -1, 'tag </manifest> tidak ada');
 man = man.replace('</manifest>', add + '</manifest>');
 
-// Jika metadata channel sudah ada dari plugin Android, arahkan ke channel bersuara baru.
-man = man.replace(/(<meta-data\s+android:name=\"com\.google\.firebase\.messaging\.default_notification_channel_id\"\s+android:value=\")[^\"]*(\"\s*\/>)/,
-  '$1rt_default_sound$2');
 if (man.indexOf('default_notification_channel_id') === -1) {
   const meta =
-    '        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="rt_default_sound" />\n' +
+    '        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="rt_default" />\n' +
     '        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_rt" />\n' +
     '        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/rt_notification" />\n';
   must(man.indexOf('</application>') > -1, 'tag </application> tidak ada');
@@ -81,7 +78,7 @@ fs.writeFileSync(path.join(valuesDir, 'rt_colors.xml'),
   const re = /(<style\s+name="AppTheme\.NoActionBarLaunch"[^>]*parent="[^"]*SplashScreen[^"]*"[^>]*>)([\s\S]*?)(<\/style>)/;
   if (!re.test(st)) { console.log('PERINGATAN: tema peluncuran bukan Theme.SplashScreen, ikon splash bulat dilewati.'); return; }
   st = st.replace(re, (m, a, b, c) => a + b +
-    '    <item name="windowSplashScreenBackground">#EFF9EC</item>\n' +
+    '    <item name="windowSplashScreenBackground">#FFFFFF</item>\n' +
     '        <item name="windowSplashScreenAnimatedIcon">@drawable/rt_splash_icon</item>\n    ' + c);
   fs.writeFileSync(stylesPath, st);
   console.log('Ikon splash bulat terpasang pada tema peluncuran.');
