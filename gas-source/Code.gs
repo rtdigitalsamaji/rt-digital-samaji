@@ -2968,41 +2968,44 @@ function v2GetRekapIuran(token, tahun) {
   return { success: true, data: rows, months: MONTH_KEYS_, monthLabels: MONTH_LABELS_ };
 }
 
+function getIuranTariffSettings_() {
+  var sh = getAppSheet_('Settings'), sm = sh ? getColumnMap_(sh) : {}, sd = sh ? sh.getDataRange().getValues() : [];
+  var settings = { tarif_iuran_bulanan: {}, nominal_iuran_menetap: 115000, nominal_iuran_tidak_menetap: 85000 };
+  for (var j = 1; j < sd.length; j++) {
+    var key = String(sd[j][sm['key']] || '').trim().toLowerCase();
+    if (key === 'tarif_iuran_bulanan') { try { settings.tarif_iuran_bulanan = JSON.parse(sd[j][sm['value']]) || {}; } catch(e) {} }
+    else if (key === 'nominal_iuran_menetap' || key === 'nominal_iuran_tidak_menetap') settings[key] = Number(sd[j][sm['value']]) || settings[key];
+  }
+  return settings;
+}
+function getIuranRatesForStatus_(status, tahun, settings) {
+  settings = settings || getIuranTariffSettings_();
+  var tipe = String(status || '').toUpperCase().indexOf('TIDAK') >= 0 ? 'tidak_menetap' : 'menetap';
+  var fallback = tipe === 'tidak_menetap' ? settings.nominal_iuran_tidak_menetap : settings.nominal_iuran_menetap;
+  var yr = settings.tarif_iuran_bulanan && settings.tarif_iuran_bulanan[String(tahun)] || {};
+  var map = yr[tipe] && typeof yr[tipe] === 'object' ? yr[tipe] : (tipe === 'menetap' ? yr : {});
+  var keys = ['jan','feb','mar','apr','mei','jun','jul','agt','sep','okt','nov','des'], out = {};
+  keys.forEach(function(k) { out[k] = Number(map[k]) > 0 ? Number(map[k]) : fallback; });
+  return out;
+}
 function getCeklistIuranData(token, tahun) {
   var r = v2GetRekapIuran(token, tahun);
   if (!r || !r.success) return r || { success: false, message: 'Gagal memuat rekap.' };
-  var wsh = getAppSheet_('Warga');
-  var wm = wsh ? getColumnMap_(wsh) : {};
-  var wd = wsh ? wsh.getDataRange().getValues() : [];
-  var hpById = {};
+  var wsh = getAppSheet_('Warga'), wm = wsh ? getColumnMap_(wsh) : {}, wd = wsh ? wsh.getDataRange().getValues() : [];
+  var hpById = {}, stayById = {};
   for (var wi = 1; wi < wd.length; wi++) {
     var wid = String(v2Cell_(wd[wi], wm, 'ID_WARGA', ''));
-    if (wid) hpById[wid] = sanitizePhone_(v2Cell_(wd[wi], wm, 'NO_HP', v2Cell_(wd[wi], wm, 'TELP', '')));
+    if (wid) { hpById[wid] = sanitizePhone_(v2Cell_(wd[wi], wm, 'NO_HP', v2Cell_(wd[wi], wm, 'TELP', ''))); stayById[wid] = String(v2Cell_(wd[wi], wm, 'STATUS_TINGGAL', '') || ''); }
   }
-  var keys = ['jan', 'feb', 'mar', 'apr', 'mei', 'jun', 'jul', 'agt', 'sep', 'okt', 'nov', 'des'];
+  // Tarif dibaca sekali per respons, bukan satu kali per warga/per bulan.
+  var tariffSettings = getIuranTariffSettings_(), keys = ['jan','feb','mar','apr','mei','jun','jul','agt','sep','okt','nov','des'];
   var data = (r.data || []).map(function(w) {
-    var o = {
-      id_warga: w.id_warga,
-      nama: w.nama,
-      no_hp: hpById[String(w.id_warga)] || '',
-      no_rumah: w.no_rumah,
-      blok_rumah: w.blok_rumah,
-      tahun: String(tahun),
-      id_ceklist: w.id_ceklist || ''
-    };
-    keys.forEach(function(k) {
-      var cell = w[k] || {};
-      o[k] = !!cell.paid;
-      o[k + '_pending'] = !!cell.pending;
-      o[k + '_status'] = cell.status || 'BELUM BAYAR';
-      o[k + '_id_trx_masuk'] = cell.id_trx_masuk || '';
-      o[k + '_tanggal_pembayaran'] = cell.tanggal_pembayaran || '';
-      o[k + '_bukti_pembayaran'] = cell.bukti_pembayaran || '';
-      o[k + '_nominal'] = Number(cell.kredit || 0);
-    });
+    var wid = String(w.id_warga), stay = stayById[wid] || w.status_tinggal || '';
+    var o = { id_warga:w.id_warga, nama:w.nama, no_hp:hpById[wid]||'', no_rumah:w.no_rumah, blok_rumah:w.blok_rumah, tahun:String(tahun), id_ceklist:w.id_ceklist||'', status_tinggal:stay, tarif_bulanan:getIuranRatesForStatus_(stay,tahun,tariffSettings) };
+    keys.forEach(function(k) { var cell=w[k]||{}; o[k]=!!cell.paid; o[k+'_pending']=!!cell.pending; o[k+'_status']=cell.status||'BELUM BAYAR'; o[k+'_id_trx_masuk']=cell.id_trx_masuk||''; o[k+'_tanggal_pembayaran']=cell.tanggal_pembayaran||''; o[k+'_bukti_pembayaran']=cell.bukti_pembayaran||''; o[k+'_nominal']=Number(cell.kredit||0); });
     return o;
   });
-  return { success: true, data: data };
+  return { success:true, data:data };
 }
 
 /**
@@ -3212,25 +3215,11 @@ function submitIuranPayment(token, form) {
 
 /** Tarif iuran sesuai tahun, bulan, dan status tinggal warga. */
 function getIuranTariffMap_(idWarga, tahun) {
-  var wsh = getAppSheet_('Warga'), wm = wsh ? getColumnMap_(wsh) : {}, wd = wsh ? wsh.getDataRange().getValues() : [];
-  var warga = null;
-  for (var i = 1; i < wd.length; i++) if (String(v2Cell_(wd[i], wm, 'ID_WARGA', '')) === String(idWarga)) { warga = wd[i]; break; }
-  if (!warga) throw new Error('Data warga tidak ditemukan.');
-  var status = String(v2Cell_(warga, wm, 'STATUS_TINGGAL', '') || '').toUpperCase();
-  var tipe = status.indexOf('TIDAK') >= 0 ? 'tidak_menetap' : 'menetap';
-  var sh = getAppSheet_('Settings'), sm = sh ? getColumnMap_(sh) : {}, sd = sh ? sh.getDataRange().getValues() : [], settings = {};
-  for (var j = 1; j < sd.length; j++) {
-    var key = String(sd[j][sm['key']] || '').trim().toLowerCase();
-    if (!key) continue;
-    if (key === 'tarif_iuran_bulanan') { try { settings.tarif_iuran_bulanan = JSON.parse(sd[j][sm['value']]); } catch(e) { settings.tarif_iuran_bulanan = {}; } }
-    else if (key === 'nominal_iuran_menetap' || key === 'nominal_iuran_tidak_menetap') settings[key] = Number(sd[j][sm['value']]) || 0;
-  }
-  var fallback = tipe === 'tidak_menetap' ? (settings.nominal_iuran_tidak_menetap || 85000) : (settings.nominal_iuran_menetap || 115000);
-  var yr = settings.tarif_iuran_bulanan && settings.tarif_iuran_bulanan[String(tahun)] || {};
-  var map = yr[tipe] && typeof yr[tipe] === 'object' ? yr[tipe] : (tipe === 'menetap' ? yr : {});
-  var keys = ['jan','feb','mar','apr','mei','jun','jul','agt','sep','okt','nov','des'], out = {};
-  keys.forEach(function(k) { out[k] = Number(map[k]) > 0 ? Number(map[k]) : fallback; });
-  return { rates: out, status_tinggal: status, tipe: tipe };
+  var wsh = getAppSheet_('Warga'), wm = wsh ? getColumnMap_(wsh) : {}, wd = wsh ? wsh.getDataRange().getValues() : [], status = '', found = false;
+  for (var i = 1; i < wd.length; i++) if (String(v2Cell_(wd[i], wm, 'ID_WARGA', '')) === String(idWarga)) { status = String(v2Cell_(wd[i], wm, 'STATUS_TINGGAL', '') || ''); found = true; break; }
+  if (!found) throw new Error('Data warga tidak ditemukan.');
+  var tipe = status.toUpperCase().indexOf('TIDAK') >= 0 ? 'tidak_menetap' : 'menetap';
+  return { rates:getIuranRatesForStatus_(status,tahun,getIuranTariffSettings_()), status_tinggal:status, tipe:tipe };
 }
 
 function allocateIuranNominal_(idWarga, tahun, bulanList, nominalTotal) {
