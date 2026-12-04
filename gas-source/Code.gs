@@ -585,7 +585,7 @@ var PDF_KOP_ALAMAT_ = 'Kelurahan Sukaluyu Kecamatan Tamansari - Kabupaten Bogor'
 function buildPdfKopHtml_(title, subHtml, brand) {
   brand = brand || getPdfHeaderHtml();
   function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-  var logoUrl = driveToLh3Url_(brand.logo_url);
+  var logoUrl = pdfImgSrc_(brand.logo_url);
   var logo = logoUrl ? '<img src="' + esc(logoUrl) + '" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0;flex:0 0 auto;">' : '';
   var kop = '<div style="display:flex;align-items:center;justify-content:flex-start;text-align:left;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:16px;page-break-inside:avoid;break-inside:avoid;font-family:Arial,sans-serif;color:#111;">' + logo +
     '<div style="text-align:left;"><h2 style="font-size:15pt;margin:0;font-weight:bold;text-align:left;color:#111;">' + esc(brand.perumahan || 'PENGURUS RT') + '</h2>' +
@@ -595,30 +595,112 @@ function buildPdfKopHtml_(title, subHtml, brand) {
   return kop + ttl + (subHtml || '');
 }
 
-/** Render blok tanda tangan dari KONTAK_PENGURUS tanpa mengubah data transaksi. */
-function buildPdfSignaturesHtml_(roles) {
-  roles = roles || [];
+// ==================== GAMBAR PDF (TTD & LOGO) SEBAGAI DATA URI ====================
+// Penyebab TTD "hilang" di PDF: gambar dimuat dari link Drive (lh3.googleusercontent.com) saat PDF dirender di browser.
+// Link itu sering lambat / ditolak (CORS, kuota, belum dibagikan) sehingga html2canvas melewatinya diam-diam.
+// Solusi: gambar diambil di server (Drive) lalu disisipkan LANGSUNG sebagai data URI di HTML PDF
+// (tanpa permintaan jaringan tambahan, tanpa CORS), dan hasilnya di-cache 6 jam per file.
+var PDF_IMG_MEMO_ = {};
+var PDF_IMG_MAX_BYTES_ = 350000; // di atas ini dipakai thumbnail Drive agar HTML laporan tetap ringan
+function pdfDriveFileId_(value) {
+  var s = String(value || '').trim();
+  if (!s) return '';
+  var m = s.match(/(?:\/file\/d\/|\/d\/|[?&]id=)([A-Za-z0-9_-]{15,})/);
+  if (m) return m[1];
+  return /^[A-Za-z0-9_-]{25,}$/.test(s) ? s : '';
+}
+function pdfImageDataUri_(value) {
+  var s = String(value || '').trim();
+  if (!s) return '';
+  if (/^data:image\//i.test(s)) return s;
+  var id = pdfDriveFileId_(s);
+  if (!id) return '';
+  if (PDF_IMG_MEMO_[id] !== undefined) return PDF_IMG_MEMO_[id];
+  var cache = null, key = 'pdfimg_v1_' + id, out = '';
+  try { cache = CacheService.getScriptCache(); var hit = publicCacheGet_(cache, key); if (hit) { PDF_IMG_MEMO_[id] = hit; return hit; } } catch (eG) {}
+  try {
+    var file = DriveApp.getFileById(id), blob = file.getBlob();
+    if (/^image\//i.test(String(blob.getContentType() || ''))) {
+      if (blob.getBytes().length > PDF_IMG_MAX_BYTES_) {
+        try { var th = file.getThumbnail(); if (th) blob = th; } catch (eT) {}
+      }
+      out = 'data:' + (blob.getContentType() || 'image/png') + ';base64,' + Utilities.base64Encode(blob.getBytes());
+    }
+  } catch (eF) { Logger.log('pdfImageDataUri_ ' + id + ': ' + (eF && eF.message)); }
+  if (out && cache) { try { publicCachePut_(cache, key, out, 21600); } catch (eP) {} }
+  PDF_IMG_MEMO_[id] = out;
+  return out;
+}
+/** Sumber gambar untuk <img> PDF: data URI bila bisa, jika tidak URL langsung (cadangan). */
+function pdfImgSrc_(value) { return pdfImageDataUri_(value) || driveToLh3Url_(value); }
+
+var PENGURUS_PDF_MEMO_ = null;
+function pdfPengurusList_() {
+  if (PENGURUS_PDF_MEMO_) return PENGURUS_PDF_MEMO_;
   var sheet = getPengurusSheet_();
   var values = sheet.getDataRange().getValues();
   var map = getColumnMap_(sheet);
+  var people = [];
+  for (var i = 1; i < values.length; i++) {
+    if (!values[i][map['id_pengurus']]) continue;
+    people.push({
+      id: String(values[i][map['id_pengurus']]),
+      nama: values[i][map['nama']], jabatan: values[i][map['jabatan']],
+      url: map['signature_url'] !== undefined ? values[i][map['signature_url']] : ''
+    });
+  }
+  PENGURUS_PDF_MEMO_ = people;
+  return people;
+}
+/** Cocokkan jabatan di Struktur Pengurus dengan peran TTD. Cocok persis lebih dulu, lalu "diawali/mengandung" (tanpa Wakil/Asisten). */
+function pdfRoleMatch_(people, role) {
   function norm(v) { return String(v || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  var wanted = norm(role), j, got;
+  for (j = 0; j < people.length; j++) {
+    got = norm(people[j].jabatan);
+    if (got === wanted || (wanted === 'wakil rt' && /wakil\s*rt|koordinator/.test(got)) || (wanted === 'seksi lingkungan' && /seksi\s*lingkungan/.test(got))) return people[j];
+  }
+  var wantsDeputy = /wakil|asisten|koordinator/.test(wanted);
+  for (j = 0; j < people.length; j++) {
+    got = norm(people[j].jabatan);
+    if (!got || (!wantsDeputy && /wakil|asisten/.test(got))) continue;
+    if (got.indexOf(wanted) === 0 || (wanted.length > 4 && got.indexOf(wanted) >= 0)) return people[j];
+  }
+  return null;
+}
+
+/** Render blok tanda tangan dari KONTAK_PENGURUS tanpa mengubah data transaksi. TTD disisipkan sebagai data URI. */
+function buildPdfSignaturesHtml_(roles) {
+  roles = roles || [];
   function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
   var people = [];
-  for (var i=1;i<values.length;i++) {
-    if (!values[i][map['id_pengurus']]) continue;
-    people.push({nama:values[i][map['nama']], jabatan:values[i][map['jabatan']], url:map['signature_url'] !== undefined ? values[i][map['signature_url']] : ''});
-  }
+  try { people = pdfPengurusList_(); } catch (eP) { Logger.log('Daftar pengurus gagal dibaca: ' + (eP && eP.message)); }
   var blocks = roles.map(function(role) {
-    var wanted = norm(role);
-    var p = null;
-    for (var j=0;j<people.length;j++) {
-      var got = norm(people[j].jabatan);
-      if (got === wanted || (wanted === 'wakil rt' && /wakil\s*rt|koordinator/.test(got)) || (wanted === 'seksi lingkungan' && /seksi\s*lingkungan/.test(got))) { p=people[j]; break; }
-    }
-    var img = '<div style="height:76px;display:flex;align-items:center;justify-content:center;">' + (p && p.url ? '<img src="'+esc(driveToLh3Url_(p.url))+'" referrerpolicy="no-referrer" style="display:block;max-width:145px;max-height:70px;object-fit:contain;">' : '') + '</div>';
-    return '<td style="width:'+ (100/roles.length) +'%;text-align:center;vertical-align:top;padding:10px 8px 0;font-size:11px;"><b>'+esc(role)+'</b>'+img+'<b><u>'+(p?esc(p.nama):'................................')+'</u></b></td>';
+    var p = pdfRoleMatch_(people, role);
+    var src = (p && p.url) ? pdfImgSrc_(p.url) : '';
+    var img = '<div style="height:76px;display:flex;align-items:center;justify-content:center;">' + (src ? '<img src="'+esc(src)+'" referrerpolicy="no-referrer" style="display:block;max-width:145px;max-height:70px;object-fit:contain;">' : '') + '</div>';
+    return '<td style="width:'+ (100/roles.length) +'%;text-align:center;vertical-align:top;padding:10px 8px 0;font-size:11px;"><b>'+esc(role)+'</b>'+img+'<b><u>'+(p&&p.nama?esc(p.nama):'................................')+'</u></b></td>';
   }).join('');
   return '<table style="width:100%;border-collapse:collapse;margin-top:28px;page-break-inside:avoid;"><tr>'+blocks+'</tr></table>';
+}
+
+/**
+ * Aset gambar untuk PDF di sisi klien (TTD per pengurus + logo) dalam bentuk data URI.
+ * Dipanggil di latar belakang setelah login agar cetak PDF tidak menunggu / bergantung link Drive.
+ */
+function getPdfAssets(token) {
+  var auth = requireRole_(token, 'Warga');
+  if (!auth.authorized) return auth;
+  var out = { success: true, signatures: {}, logo: '' };
+  try {
+    pdfPengurusList_().forEach(function(p) {
+      if (!p.url) return;
+      var d = pdfImageDataUri_(p.url);
+      if (d) out.signatures[p.id] = d;
+    });
+  } catch (eS) { Logger.log('getPdfAssets TTD: ' + (eS && eS.message)); }
+  try { out.logo = pdfImageDataUri_(getPdfHeaderHtml().logo_url) || ''; } catch (eL) {}
+  return out;
 }
 
 // ==================== MAPPING KODE TRANSAKSI ====================
@@ -2453,7 +2535,8 @@ function v2SaveKasKeluar(token, f) {
     if (!vals.KATEGORI || vals.DEBIT <= 0) throw new Error('Kategori dan nominal pengeluaran wajib diisi.');
     Object.keys(vals).forEach(function(k) { v2Set_(row, m, k, vals[k]); });
     sh.appendRow(row);
-    rebuildAllCashBalances_();
+    // PERFORMA: hanya buku kas bulanan (Tunai/Transfer sesuai metode) yang dihitung ulang, bukan keempat buku.
+    rebuildAllCashBalances_(cashPhysicalNames_('BULANAN', vals.METODE_PEMBAYARAN));
     logAction_(auth.username, 'CREATE_KAS_KELUAR', 'Mencatat pengeluaran ' + id);
     return { success: true, id_trx_keluar: id };
   } catch (e) {
@@ -6240,7 +6323,17 @@ function cashIsMutasiPindahDana_(kategori, code) {
 function getLaporanBulananData(token, bulan, tahun) {
   var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return auth;
-  
+  // PERFORMA: hasil laporan satu periode dipakai bersama (cache 10 menit) dan otomatis dibuang saat ada
+  // transaksi/perubahan data (publicCacheClear_ dipanggil logAction_ & cashInvalidate_). Cetak ulang jadi instan.
+  try {
+    var cacheName = 'lapbul_' + String(bulan || '').replace(/[^A-Za-z]/g, '') + '_' + String(tahun || '').replace(/[^0-9]/g, '');
+    return publicCached_(cacheName, 600, function() { return getLaporanBulananCore_(bulan, tahun); });
+  } catch (eCache) {
+    return getLaporanBulananCore_(bulan, tahun);
+  }
+}
+
+function getLaporanBulananCore_(bulan, tahun) {
   var iuranSheet = getAppSheet_('Iuran');
   var kasSheet = getAppSheet_('Kas_Keluar');
   if (!iuranSheet || !kasSheet) return { success: false, message: 'Sheet database tidak lengkap.' };
@@ -6368,14 +6461,19 @@ function getLaporanBulananData(token, bulan, tahun) {
     totalPemeliharaan: totalPemeliharaan,
     pengaturan_laporan: pengaturanLaporan,
     // [FIX] Logo header laporan (URL gambar langsung) + identitas dari Pengaturan
-    brand: (function() { var b = getPdfHeaderHtml(); b.logo_url = driveToLh3Url_(b.logo_url); return b; })(),
+    brand: (function() { var b = getPdfHeaderHtml(); b.logo_url = pdfImgSrc_(b.logo_url); return b; })(),
     // [FIX] Halaman 3: isi persis sama dengan Cetak PDF Arus Kas (bulan & tahun terpilih)
-    arusKas: buildArusKasPdfParts_({ bulan: bulan, tahun: String(tahun), excludeMutasi: true }, true),
+    arusKas: (function() {
+      try { return buildArusKasPdfParts_({ bulan: bulan, tahun: String(tahun), excludeMutasi: true }, true); }
+      catch (eAk) { Logger.log('Laporan bulanan - arus kas gagal: ' + (eAk && eAk.message)); return { summaryHtml: '', cardsHtml: '', tableHtml: '<p>Rincian arus kas gagal dimuat. Coba cetak ulang.</p>' }; }
+    })(),
     // [FIX TTD] Tanda tangan per halaman Laporan Bulanan, diambil dari KONTAK_PENGURUS:
     // Ringkasan & Arus Kas = Ketua RT, Admin, Bendahara; Kegiatan Pemeliharaan/Pembangunan = Wakil RT, Seksi Lingkungan.
     signatures: (function() {
-      var tiga = buildPdfSignaturesHtml_(['Ketua RT', 'Admin', 'Bendahara']);
-      return { ringkasan: tiga, arus_kas: tiga, kegiatan: buildPdfSignaturesHtml_(['Wakil RT', 'Seksi Lingkungan']) };
+      try {
+        var tiga = buildPdfSignaturesHtml_(['Ketua RT', 'Admin', 'Bendahara']);
+        return { ringkasan: tiga, arus_kas: tiga, kegiatan: buildPdfSignaturesHtml_(['Wakil RT', 'Seksi Lingkungan']) };
+      } catch (eSg) { Logger.log('Laporan bulanan - TTD gagal: ' + (eSg && eSg.message)); return {}; }
     })()
   };
 }
@@ -7380,7 +7478,7 @@ function saveKasKeluarProject(token, f) {
     if (!vals.KETERANGAN) throw new Error('Keterangan wajib diisi.');
     Object.keys(vals).forEach(function(k) { v2Set_(row, m, k, vals[k]); });
     sh.appendRow(row);
-    rebuildAllCashBalances_();
+    rebuildAllCashBalances_(cashPhysicalNames_('PROJECT', vals.METODE_PEMBAYARAN));
     logAction_(auth.username, 'CREATE_KAS_KELUAR_PROJECT', 'Mencatat pengeluaran project ' + id + ' (' + kategori + ')');
     return { success: true, id_trx_prj_keluar: id, id_trx_keluar: id };
   } catch (e) {
@@ -8136,7 +8234,9 @@ function cashWriteVirtualRowBase_(cfg, values) {
   if (type === 'MASUK' && m.TANGGAL !== undefined && !row[m.TANGGAL]) row[m.TANGGAL] = new Date();
   if (m.KREDIT !== undefined && type === 'KELUAR') row[m.KREDIT] = 0;
   if (m.DEBIT !== undefined && type === 'MASUK') row[m.DEBIT] = 0;
-  if (m.STATUS_PEMBAYARAN !== undefined && type === 'MASUK' && !row[m.STATUS_PEMBAYARAN]) row[m.STATUS_PEMBAYARAN] = 'SUDAH TERVERIFIKASI';
+  // Pemasukan (default) DAN pengeluaran selalu tercatat SUDAH TERVERIFIKASI bila status belum diisi pemanggil.
+  // Pengeluaran dicatat langsung oleh pengurus, jadi tidak menunggu verifikasi lagi.
+  if (m.STATUS_PEMBAYARAN !== undefined && (type === 'MASUK' || type === 'KELUAR') && !String(row[m.STATUS_PEMBAYARAN] || '').trim()) row[m.STATUS_PEMBAYARAN] = 'SUDAH TERVERIFIKASI';
   // Baris baru selalu ditulis di baris kosong pertama setelah data terakhir (kolom ID),
   // bukan lewat appendRow, supaya baris penampung/format kosong di bawah tidak menggeser data.
   var newRow = sh.getLastRow() + 1;
@@ -8369,6 +8469,32 @@ function perbaikiHyperlinkBukti() {
     });
   });
   return 'Hyperlink bukti dipulihkan: ' + fixed + ' sel.';
+}
+
+/**
+ * Jalankan SEKALI dari editor Apps Script bila ada pengeluaran lama yang kolom STATUS_PEMBAYARAN-nya kosong.
+ * Mengisi "SUDAH TERVERIFIKASI" hanya pada baris pengeluaran (JENIS_TRANSAKSI = KELUAR) yang statusnya kosong,
+ * di KAS_ALL_* (bulanan & project). Sel lain tidak disentuh.
+ */
+function isiStatusPengeluaranTerverifikasi() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), total = 0, report = [];
+  ['KAS_ALL_TUNAI', 'KAS_ALL_TRANSFER', 'KAS_ALL_PROJECT_TUNAI', 'KAS_ALL_PROJECT_TRANSFER'].forEach(function(name) {
+    var sh = ss.getSheetByName(name);
+    if (!sh || sh.getLastRow() < 2) return;
+    var m = cashPhysicalColumnMap_(sh);
+    if (m.STATUS_PEMBAYARAN === undefined || m.JENIS_TRANSAKSI === undefined || m.ID_TRX === undefined) { report.push(name + ': kolom status tidak ada'); return; }
+    var n = sh.getLastRow() - 1;
+    var jenis = sh.getRange(2, m.JENIS_TRANSAKSI + 1, n, 1).getValues();
+    var ids = sh.getRange(2, m.ID_TRX + 1, n, 1).getValues();
+    var rng = sh.getRange(2, m.STATUS_PEMBAYARAN + 1, n, 1), st = rng.getValues(), changed = 0;
+    for (var i = 0; i < n; i++) {
+      if (String(ids[i][0] || '').trim() && String(jenis[i][0] || '').trim().toUpperCase() === 'KELUAR' && !String(st[i][0] || '').trim()) { st[i][0] = 'SUDAH TERVERIFIKASI'; changed++; }
+    }
+    if (changed) rng.setValues(st);
+    total += changed; report.push(name + ': ' + changed + ' baris diisi');
+  });
+  try { cashInvalidate_(); } catch (e) {}
+  return 'Status pengeluaran diisi SUDAH TERVERIFIKASI: ' + total + ' baris. ' + report.join(' | ');
 }
 
 function getAppSheet_(logicalName) {

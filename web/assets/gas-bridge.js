@@ -122,10 +122,14 @@
       return INFLIGHT[cacheKey].then(function (r) { try { return JSON.parse(JSON.stringify(r)); } catch (e) { return r; } });
     }
     var p = rawCall(fn, args);
-    if (READ_ONLY_RE.test(fn)) {           // retry 1x hanya untuk pemanggilan baca (aman, tidak menggandakan data)
+    if (READ_ONLY_RE.test(fn)) {           // retry hanya untuk pemanggilan baca (aman, tidak menggandakan data): maks 2x, jeda bertahap
+      var retriable = function (err) { return (err && err.invalidResponse) || /terhubung|Waktu tunggu/.test(String(err && err.message)); };
       p = p.catch(function (err) {
-        if ((err && err.invalidResponse) || /terhubung|Waktu tunggu/.test(String(err && err.message))) { return sleep(900).then(function () { return rawCall(fn, args); }); }
-        throw err;
+        if (!retriable(err)) throw err;
+        return sleep(900).then(function () { return rawCall(fn, args); }).catch(function (err2) {
+          if (!retriable(err2)) throw err2;
+          return sleep(2500).then(function () { return rawCall(fn, args); });
+        });
       });
     }
     var done = p.then(function (result) {

@@ -86,7 +86,7 @@
       var t0 = Date.now();
       (function chk() {
         var pending = [].slice.call(d.images || []).some(function (i) { return !i.complete; });
-        if ((!pending && d.readyState !== 'loading') || Date.now() - t0 > 8000) setTimeout(res, 150); else setTimeout(chk, 100);
+        if ((!pending && d.readyState !== 'loading') || Date.now() - t0 > 5000) setTimeout(res, 60); else setTimeout(chk, 60);
       })();
     });
   }
@@ -250,7 +250,8 @@
   }
 
   // available() selalu true: pustaka dimuat otomatis saat dibutuhkan
-  g.RTPdf = { render: render, saveBlob: saveBlob, makeFakeWindow: makeFakeWindow, available: function () { return true; }, libsReady: libsReady };
+  // preload(): unduh html2canvas + jsPDF di latar belakang (dipanggil saat aplikasi idle) agar cetak pertama tidak menunggu CDN.
+  g.RTPdf = { render: render, saveBlob: saveBlob, makeFakeWindow: makeFakeWindow, available: function () { return true; }, libsReady: libsReady, preload: function () { return ensureLibs().catch(function () {}); } };
 
   // window.open('') / ('about:blank') = pola cetak aplikasi -> SELALU jadi pembuatan PDF (web maupun APK),
   // tidak pernah diteruskan ke browser. Alamat lain diteruskan seperti biasa.
