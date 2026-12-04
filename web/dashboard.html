@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <script src="config.js"></script>
-<script src="assets/gas-bridge.js?v=rev7_4"></script>
+<script src="assets/gas-bridge.js?v=2e1cee68"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
 <script src="assets/web-pdf.js?v=7a27e676"></script>
 <script src="assets/native-shim.js?v=07c959d6"></script>
@@ -4407,15 +4407,10 @@
         if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak merespons.');
         dbProjectRekap = res.data || [];
         dbProjectTargets = res.targets || {};
-        // getRekapProject dapat mengembalikan categories=[] saat rekap belum difilter
-        // atau belum ada transaksi. Array kosong tidak boleh menimpa daftar kategori aktif.
-        var sourceCategories = Array.isArray(res.categories) && res.categories.length
-          ? res.categories : (Array.isArray(PROJECT_KATEGORI) ? PROJECT_KATEGORI : []);
+        var sourceCategories = Array.isArray(res.categories) && res.categories.length ? res.categories : (Array.isArray(PROJECT_KATEGORI) ? PROJECT_KATEGORI : []);
         var catList = sourceCategories.filter(function(k) { return k && k !== 'PEMBANGUNAN LINGKUNGAN'; });
         Object.keys(dbProjectTargets).forEach(function(k) { if (k && k !== 'PEMBANGUNAN LINGKUNGAN' && catList.indexOf(k) < 0) catList.push(k); });
-        Object.keys((dbSettings && dbSettings.nominal_project) || {}).forEach(function(k) {
-          if (k && k !== 'PEMBANGUNAN LINGKUNGAN' && catList.indexOf(k) < 0) catList.push(k);
-        });
+        Object.keys((dbSettings && dbSettings.nominal_project) || {}).forEach(function(k) { if (k && k !== 'PEMBANGUNAN LINGKUNGAN' && catList.indexOf(k) < 0) catList.push(k); });
         if (!catList.length) catList = ['THR', 'DONASI', 'MAULID NABI', '17 AGUSTUS'];
         PROJECT_KATEGORI = catList;
         var catOpts = '<option value="">Silakan pilih kategori</option>' + catList.map(function(k) { return '<option value="' + escapeHTML(k) + '">' + escapeHTML(k) + '</option>'; }).join('');
@@ -6936,6 +6931,7 @@
       if(!win){ Swal.fire('Pop-up diblokir','Izinkan pop-up untuk mencetak.','warning'); return; }
       
       var headerHtml = buildClientPdfLetterhead_('DAFTAR HADIR');
+
       win.document.write('<html><head><title>Daftar Hadir</title><style>@page{size:A4 portrait;margin:10mm}body{font:12px Arial;padding:24px}h2{text-align:center}p{margin:4px 0}table{width:100%;border-collapse:collapse;margin-top:18px}td,th{border:1px solid #555;padding:7px}th{background:#eee}</style></head><body>'+headerHtml+'<p><b>Kegiatan:</b> '+escapeHTML(agenda&&agenda.value||'')+'</p><p><b>Tanggal:</b> '+escapeHTML(tgl&&tgl.value||'')+'</p><p><b>Tempat:</b> '+escapeHTML(tempat&&tempat.value||'')+'</p>'+html+'<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>');
       win.document.close();
     };

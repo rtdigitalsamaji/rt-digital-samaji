@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <script src="config.js"></script>
-<script src="assets/gas-bridge.js?v=rev7_4"></script>
+<script src="assets/gas-bridge.js?v=2e1cee68"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
 <script src="assets/web-pdf.js?v=7a27e676"></script>
 <script src="assets/native-shim.js?v=07c959d6"></script>
@@ -957,24 +957,15 @@ body{font-family:'Plus Jakarta Sans','Inter','Segoe UI',sans-serif;background:va
 
     // ==================== LOAD DATA ====================
     // Data halaman depan dipisah per bagian agar dapat dimuat paralel dan dirender mandiri.
-    // Setiap bagian publik dimuat secara paralel agar satu sheet yang lambat tidak
-    // menahan render bagian lain (sebelumnya seluruh bagian menunggu satu bundle).
+    // Setiap bagian publik dimuat paralel agar bagian yang lambat tidak menahan bagian lain.
     var _pubSlotPromises = Object.create(null);
-    var _pubSlotMethods = {
-      financial: 'getPublicFinancialAndAssetData',
-      agenda: 'getPublicAgendaPengumuman',
-      umkm: 'getPublicUMKM',
-      pemeliharaan: 'getPublicPemeliharaan',
-      pembangunan: 'getPublicPembangunan'
-    };
+    var _pubSlotMethods = { financial:'getPublicFinancialAndAssetData', agenda:'getPublicAgendaPengumuman', umkm:'getPublicUMKM', pemeliharaan:'getPublicPemeliharaan', pembangunan:'getPublicPembangunan' };
     function pubSlot(key, ok, fail) {
       var method = _pubSlotMethods[key];
       if (!method) { if (fail) fail(new Error('Data ' + key + ' tidak tersedia')); return; }
-      if (!_pubSlotPromises[key]) {
-        _pubSlotPromises[key] = new Promise(function(resolve, reject) {
-          google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[method]();
-        });
-      }
+      if (!_pubSlotPromises[key]) _pubSlotPromises[key] = new Promise(function(resolve, reject) {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[method]();
+      });
       _pubSlotPromises[key].then(function(res) {
         if (res !== undefined && res !== null) ok(res);
         else if (fail) fail(new Error('Data ' + key + ' tidak tersedia'));
