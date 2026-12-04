@@ -56,15 +56,15 @@ def convert(name, is_index):
 
     # 2) Brand settings yang tadinya di-inject server -> dari cache bridge (window.__RT_BRAND__)
     t, _ = must_sub(r"<\?!=\s*JSON\.stringify\(BrandSettings \|\| \{\}\)[^?]*\?>",
-                    "(window.__RT_BRAND__ || {})", t, name + " BrandSettings")
+                    "(window.__RT_BRAND__ || {})", t, name + " BrandSettings", min_count=0)  # dashboard.html sudah memakai window.__RT_BRAND__ langsung
 
     # 3) Khusus dashboard: goToPublicHome bergantung pada kata script.google.com
     if not is_index:
-        t, _ = must_sub(r"target\.indexOf\(\x27script\.google\.com\x27\) === -1", "!target", t, "goToPublicHome cond")
+        t, _ = must_sub(r"target\.indexOf\(\x27script\.google\.com\x27\) === -1", "!target", t, "goToPublicHome cond", min_count=0)  # sudah dikonversi pada sumber
 
     # 4) getScriptUrl() -> URL relatif halaman statis
     t, _ = must_sub(r"<\?=\s*getScriptUrl\(\);?\s*\?>\?page=dashboard", "dashboard.html", t, name + " ?page=dashboard", min_count=0)
-    t, _ = must_sub(r"<\?=\s*getScriptUrl\(\);?\s*\?>", "index.html", t, name + " getScriptUrl", min_count=1)
+    t, _ = must_sub(r"<\?=\s*getScriptUrl\(\);?\s*\?>", "index.html", t, name + " getScriptUrl", min_count=(1 if is_index else 0))
 
     # 5) Tidak boleh ada scriptlet tersisa
     left = re.findall(r"<\?[=!]?", t)

@@ -12,6 +12,16 @@
 <script src="assets/native-shim.js?v=07c959d6"></script>
 <script src="assets/pwa.js?v=dd2f484c"></script>
 
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<script src="config.js"></script>
+<script src="assets/gas-bridge.js?v=2e1cee68"></script>
+<script src="assets/native-core.js?v=8b0bbf83"></script>
+<script src="assets/web-pdf.js?v=7a27e676"></script>
+<script src="assets/native-shim.js?v=07c959d6"></script>
+<script src="assets/pwa.js?v=dd2f484c"></script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0d6efd">
@@ -2449,6 +2459,7 @@
         getIdWarga: function() { return _user ? (_user.id_warga || '') : ''; },
         clear: function() {
           _verified = false; _token = null; _user = null;
+          try { if (window.rtSnap) window.rtSnap.clearAll(); } catch (eSnap) {}
           try {
             sessionStorage.removeItem('auth_token'); sessionStorage.removeItem('auth_user');
             sessionStorage.removeItem('token'); sessionStorage.removeItem('user');
@@ -2460,9 +2471,34 @@
     })();
     window.Auth = Auth;
 
+    // ==================== SNAPSHOT DATA (tampil instan, lalu disegarkan) ====================
+    // Menyimpan hasil terakhir Rekap Iuran / Arus Kas / Pengumuman per akun di perangkat ini, sehingga halaman
+    // langsung terisi saat dibuka dan data baru menyusul di latar belakang. Dihapus otomatis saat logout.
+    window.rtSnap = {
+      _k: function(name) { var u = Auth.getUser() || {}; return 'rtsnap:' + String(u.username || u.id_warga || 'x') + ':' + name; },
+      get: function(name, maxAgeMs) {
+        try {
+          var raw = localStorage.getItem(this._k(name)); if (!raw) return null;
+          var o = JSON.parse(raw); if (!o || !o.d) return null;
+          if (window._rtDirtyAt && o.t < window._rtDirtyAt) return null; // ada perubahan data setelah snapshot dibuat
+          if (maxAgeMs && (Date.now() - o.t) > maxAgeMs) return null;
+          return o.d;
+        } catch (e) { return null; }
+      },
+      set: function(name, data) {
+        var key = this._k(name);
+        setTimeout(function() { try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d: data })); } catch (e) { /* kuota penuh: abaikan */ } }, 0);
+      },
+      clearAll: function() {
+        try { Object.keys(localStorage).filter(function(k) { return k.indexOf('rtsnap:') === 0; }).forEach(function(k) { localStorage.removeItem(k); }); } catch (e) {}
+      }
+    };
+    window.RT_SNAP_MAX_AGE = 24 * 3600 * 1000;
+
     // ==================== GAS RUNNER ====================
     window.gasRun = function(funcName) {
       var args = Array.prototype.slice.call(arguments, 1);
+      if (!/^(get|check|arusKasGet|preview|validate)/i.test(String(funcName))) window._rtDirtyAt = Date.now();
       return new Promise(function(resolve, reject) {
         var runner = google.script.run.withSuccessHandler(function(res) {
           var nl = String(funcName).toLowerCase();
@@ -2482,6 +2518,46 @@
         }).withFailureHandler(reject);
         if (typeof runner[funcName] !== 'function') { reject(new Error('Fungsi "' + funcName + '" belum ada di backend.')); return; }
         runner[funcName].apply(runner, args);
+      });
+    };
+
+    // Alur hapus standar: konfirmasi -> proses -> popup hasil. Selalu menampilkan popup Berhasil/Gagal,
+    // termasuk saat jaringan putus, sesi habis, atau server menolak (otoritas).
+    // opsi: title, text, confirmText, fn, args[], loading, okTitle, okText, failTitle, after(res)
+    window.rtDeleteFlow = function(o) {
+      return Swal.fire({
+        title: o.title, text: o.text || '', icon: 'warning', showCancelButton: true,
+        confirmButtonColor: '#dc3545', confirmButtonText: o.confirmText || 'Ya, Hapus',
+        cancelButtonText: 'Batal', reverseButtons: true
+      }).then(function(r) {
+        if (!r.isConfirmed) return;
+        if (o.loading) showFullPageLoading(o.loading);
+        var closed = false;
+        var done = function() { if (o.loading && !closed) { closed = true; hideFullPageLoading(); } };
+        return gasRun.apply(null, [o.fn].concat(o.args || [])).then(function(res) {
+          done();
+          if (handleSessionExpired(res)) return;
+          if (!res || !res.success) throw new Error((res && res.message) || 'Data gagal dihapus.');
+          Swal.fire(o.okTitle || 'Berhasil', o.okText || 'Data berhasil dihapus.', 'success');
+          if (typeof o.after === 'function') { try { o.after(res); } catch (e) { console.warn('rtDeleteFlow.after:', e); } }
+        }).catch(function(err) {
+          done();
+          Swal.fire(o.failTitle || 'Gagal menghapus', (err && err.message) ? err.message : String(err), 'error');
+        });
+      });
+    };
+
+    // Simpan perubahan daftar kategori (Pengaturan) dengan umpan balik; rollback bila gagal.
+    window.rtSaveKategori_ = function(rollback, okMsg, afterOk) {
+      return gasRun('saveSettingsData', Auth.getToken(), dbSettings).then(function(res) {
+        if (handleSessionExpired(res)) return;
+        if (!res || res.success === false) throw new Error((res && res.message) || 'Gagal menyimpan kategori.');
+        renderSettings(); if (afterOk) afterOk();
+        showToast(okMsg, 'success');
+      }).catch(function(err) {
+        try { rollback(); } catch (e) {}
+        renderSettings();
+        Swal.fire('Gagal', (err && err.message) || String(err), 'error');
       });
     };
 
@@ -3503,14 +3579,7 @@
   };
 
     window.deleteWarga = function(id) {
-      Swal.fire({ title: 'Hapus data warga?', text: 'Data akan dihapus permanen.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Ya, Hapus' }).then(function(r) {
-        if (!r.isConfirmed) return;
-        gasRun('deleteWarga', Auth.getToken(), id).then(function(res) {
-          if (handleSessionExpired(res)) return;
-          if (res.success) { Swal.fire('Berhasil', 'Warga dihapus.', 'success'); fetchWargaData(); }
-          else Swal.fire('Gagal', res.message, 'error');
-        }).catch(function(e) { Swal.fire('Error', e.message, 'error'); });
-      });
+      rtDeleteFlow({ title: 'Hapus data warga?', text: 'Data akan dihapus permanen.', fn: 'deleteWarga', args: [Auth.getToken(), id], okText: 'Warga dihapus.', after: function() { fetchWargaData(); } });
     };
 
       window.showKkDetailModal = function(idWarga) {
@@ -3644,10 +3713,7 @@
       var requestedPage = 'arus-kas';
       var sumber = getArusKasSumber();
       var container = document.getElementById('arusKasContainer');
-      if (!silent && container && !window._arusKasLoaded[sumber]) container.innerHTML = arusKasStatusRowHtml('<span class="spinner-border spinner-border-sm me-2"></span>Memuat data...');
-      return gasRun('arusKasGetData', Auth.getToken(), sumber).then(function(res) {
-        if (handleSessionExpired(res)) return;
-        if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak mengembalikan data.');
+      var _applyArus = function(res) {
         window._cashOpeningByKind = window._cashOpeningByKind || {};
         if (sumber === 'project') {
           dbIuranProject = res.iuran || []; dbKasKeluarProject = res.keluar || [];
@@ -3659,13 +3725,29 @@
         }
         window._arusKasLoaded[sumber] = true;
         isIuranLoaded = isKasKeluarLoaded = true;
+      };
+      if (!window._arusKasLoaded[sumber]) {
+        var _snapAk = rtSnap.get('aruskas_' + sumber, RT_SNAP_MAX_AGE);
+        if (_snapAk && _snapAk.iuran) {
+          _applyArus(_snapAk);
+          if (activePage === requestedPage && getArusKasSumber() === sumber) {
+            updateYearDropdown(); updateFilterKategoriOptions(); setDefaultArusKasFilters(); renderArusKasTable();
+          }
+        }
+      }
+      if (!silent && container && !window._arusKasLoaded[sumber]) container.innerHTML = arusKasStatusRowHtml('<span class="spinner-border spinner-border-sm me-2"></span>Memuat data...');
+      return gasRun('arusKasGetData', Auth.getToken(), sumber).then(function(res) {
+        if (handleSessionExpired(res)) return;
+        if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak mengembalikan data.');
+        _applyArus(res);
+        rtSnap.set('aruskas_' + sumber, { iuran: res.iuran || [], keluar: res.keluar || [], opening: res.opening || [], kategori: res.kategori });
         if (activePage === requestedPage && getArusKasSumber() === sumber) {
           updateYearDropdown(); updateFilterKategoriOptions(); setDefaultArusKasFilters(); renderArusKasTable();
         }
         // Data pendukung form (daftar warga & pengaturan) dimuat di latar belakang, tidak menahan tabel.
         if ((!dbWarga || !dbWarga.length) && !window._arusKasSupportLoading) {
           window._arusKasSupportLoading = true;
-          gasRun('getDashboardData', Auth.getToken(), { light: true }).then(function(r2) {
+          gasRun('getDashboardData', Auth.getToken(), { light: true, only: ['warga', 'settings'] }).then(function(r2) {
             window._arusKasSupportLoading = false;
             if (!r2 || !r2.success) return;
             if ((!dbWarga || !dbWarga.length) && r2.warga) dbWarga = r2.warga;
@@ -4081,11 +4163,13 @@
         gasRun('hapusTransaksiArusKas', Auth.getToken(), buku, idTrx).then(function(res) {
           if (handleSessionExpired(res)) return;
           if (!res || !res.success) throw new Error((res && res.message) || 'Transaksi gagal dihapus.');
+          Swal.fire('Berhasil', 'Transaksi berhasil dihapus dan saldo telah diperbarui.', 'success');
           var sumber = buku === 'PROJECT' ? 'project' : 'bulanan';
           window._arusKasLoaded = window._arusKasLoaded || {};
           window._arusKasLoaded[sumber] = false;
-          return window.fetchArusKasData(true).then(function() {
-            Swal.fire('Berhasil', 'Transaksi berhasil dihapus dan saldo telah diperbarui.', 'success');
+          // Muat ulang tabel di latar; bila gagal cukup beri tahu (transaksi sudah terhapus di server).
+          return Promise.resolve(window.fetchArusKasData(true)).catch(function() {
+            showToast('Transaksi terhapus, tetapi tabel belum dimuat ulang. Muat ulang halaman.', 'warning');
           });
         }).catch(function(err) {
           button.disabled = false;
@@ -4172,6 +4256,13 @@
         if (_blEl) _blEl.value = "";
       }
       var tahun = document.getElementById('ceklistIuranTahun')?.value || String(new Date().getFullYear());
+      if (!isCeklistIuranLoaded || !dbCeklistIuran.length) {
+        var _snapCk = rtSnap.get('ceklist_' + tahun, RT_SNAP_MAX_AGE);
+        if (_snapCk && _snapCk.length) {
+          dbCeklistIuran = _snapCk; isCeklistIuranLoaded = true;
+          if (activePage === requestedPage) renderCeklistIuranTable();
+        }
+      }
       gasRun('getCeklistIuranData', Auth.getToken(), tahun).then(function(res) {
         if (handleSessionExpired(res)) return;
         // FIX Rekap Iuran: jangan crash kalau server mengembalikan null
@@ -4179,6 +4270,7 @@
         if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak merespons. Muat ulang halaman.');
         dbCeklistIuran = res.data || [];
         isCeklistIuranLoaded = true;
+        rtSnap.set('ceklist_' + tahun, dbCeklistIuran);
         if (activePage === requestedPage) renderCeklistIuranTable();
         if (callback) callback();
       }).catch(function(err) {
@@ -4324,7 +4416,9 @@
       var t=id?_broadcastTemplates.find(function(x){return x.id===id;}):null;
       Swal.fire({title:t?'Edit Template Broadcast':'Tambah Template Broadcast',html:'<div class="text-start"><label class="form-label">Nama kategori</label><input id="bcTemplateName" class="form-control mb-2" maxlength="100" value="'+escapeHTML(t?t.nama:'')+'" placeholder="Contoh: Reminder agenda rapat"><label class="form-label">Macro WhatsApp</label><textarea id="bcTemplateMacro" class="form-control" rows="9" placeholder="Tulis isi pesan. Gunakan [NAMA], [BLOK], [NOMOR], [TAHUN], [TUNGGAKAN].">'+escapeHTML(t?t.macro:'')+'</textarea><div class="form-text">Placeholder: [NAMA], [BLOK], [NOMOR], [TAHUN], [TUNGGAKAN].</div></div>',showCancelButton:true,confirmButtonText:'Simpan',cancelButtonText:'Batal',preConfirm:function(){var nama=document.getElementById('bcTemplateName').value.trim(),macro=document.getElementById('bcTemplateMacro').value.trim();if(!nama||!macro){Swal.showValidationMessage('Nama kategori dan macro wajib diisi.');return false;}return {id:id||'',nama:nama,macro:macro};}}).then(function(r){if(!r.isConfirmed)return;gasRun('saveBroadcastTemplate',Auth.getToken(),r.value).then(function(res){if(!res||!res.success)throw new Error((res&&res.message)||'Gagal menyimpan template.');fetchBroadcastTemplates_();Swal.fire('Berhasil','Template broadcast disimpan.','success');}).catch(function(e){Swal.fire('Gagal',e.message,'error');});});
     };
-    window.removeBroadcastTemplate=function(id){Swal.fire({title:'Nonaktifkan template?',text:'Template tidak akan muncul pada dropdown broadcast.',icon:'warning',showCancelButton:true,confirmButtonText:'Ya, nonaktifkan',cancelButtonText:'Batal'}).then(function(r){if(!r.isConfirmed)return;gasRun('deleteBroadcastTemplate',Auth.getToken(),id).then(function(res){if(!res||!res.success)throw new Error((res&&res.message)||'Gagal menonaktifkan template.');fetchBroadcastTemplates_();}).catch(function(e){Swal.fire('Gagal',e.message,'error');});});};
+    window.removeBroadcastTemplate = function(id) {
+      rtDeleteFlow({ title: 'Nonaktifkan template?', text: 'Template tidak akan muncul pada dropdown broadcast.', confirmText: 'Ya, nonaktifkan', fn: 'deleteBroadcastTemplate', args: [Auth.getToken(), id], okText: 'Template dinonaktifkan.', after: function() { fetchBroadcastTemplates_(); } });
+    };
     function getSelectedBroadcastTemplate_(){var id=document.getElementById('broadcastType')?.value||'';return _broadcastTemplates.find(function(t){return t.id===id;})||null;}
     function fillBroadcastMacro_(){var t=getSelectedBroadcastTemplate_(),el=document.getElementById('broadcastDescription');if(el)el.value=t?t.macro:'';}
     window.onBroadcastTemplateChange=function(){fillBroadcastMacro_();renderIuranBroadcastRecipients();};
@@ -4621,7 +4715,7 @@
         Swal.fire({title:'Edit Kategori Project',html:'<input id="pcNewName" class="swal2-input" placeholder="Nama kategori" value="'+escapeHTML(nama)+'"><input id="pcNewNominal" type="number" min="0" class="swal2-input" placeholder="Nominal target" value="'+(cat?Number(cat.nominal)||0:0)+'">',showCancelButton:true,preConfirm:function(){return {nama:document.getElementById('pcNewName').value,nominal:document.getElementById('pcNewNominal').value};}}).then(function(r){if(r.isConfirmed)runProjectCategoryManage(nama,'edit',r.value.nama,r.value.nominal);});
       } else Swal.fire({title:action==='delete'?'Hapus kategori?':'Nonaktifkan kategori?',text:action==='delete'?'Hanya kategori yang belum memiliki transaksi yang dapat dihapus.':'Kategori tidak muncul lagi untuk transaksi baru; riwayat lama tetap tersimpan.',icon:'warning',showCancelButton:true,confirmButtonText:action==='delete'?'Hapus':'Nonaktifkan'}).then(function(r){if(r.isConfirmed)runProjectCategoryManage(nama,action,'',0);});
     };
-    function runProjectCategoryManage(nama,action,newName,nominal){gasRun('manageProjectCategory',Auth.getToken(),nama,action,newName,nominal).then(function(r){if(!r||!r.success){Swal.fire('Gagal',(r&&r.message)||'Kategori gagal diperbarui.','error');return;}window._projectCatsCache=r.data||[];refreshProjectCustomNominalInputs();Swal.fire('Berhasil','Kategori project berhasil diperbarui.','success');});}
+    function runProjectCategoryManage(nama,action,newName,nominal){gasRun('manageProjectCategory',Auth.getToken(),nama,action,newName,nominal).then(function(r){if(!r||!r.success){Swal.fire('Gagal',(r&&r.message)||'Kategori gagal diperbarui.','error');return;}window._projectCatsCache=r.data||[];refreshProjectCustomNominalInputs();Swal.fire('Berhasil','Kategori project berhasil diperbarui.','success');}).catch(function(e){Swal.fire('Gagal',(e&&e.message)||String(e),'error');});}
 
     window.openCreateProjectCategoryModal = function() {
       document.getElementById('newProjectCategoryName').value = '';
@@ -4757,7 +4851,7 @@
       });
       var sisa = Math.max(0, target - terbayar);
       var nominalInput = document.getElementById('projectChoiceNominal'); if (nominalInput && !nominalInput.dataset.userEdited) nominalInput.value = sisa.toLocaleString('id-ID');
-      hint.innerHTML = '<div class="d-flex justify-content-between"><span>Target pembayaran</span><b>' + formatRupiah(target) + '</b></div><div class="d-flex justify-content-between"><span>Sudah terbayar (terverifikasi)</span><b class="text-success">' + formatRupiah(terbayar) + '</b></div>' + (pending ? '<div class="d-flex justify-content-between"><span>Menunggu verifikasi</span><b class="text-warning">' + formatRupiah(pending) + '</b></div>' : '') + '<div class="d-flex justify-content-between border-top mt-1 pt-1"><span>Sisa pembayaran</span><b class="' + (sisa===0?'text-success':'text-primary') + '">' + (sisa===0?'LUNAS':formatRupiah(sisa)) + '</b></div>' + (cat.value === 'DONASI' ? '<div class="text-muted mt-1">Donasi sukarela, target tidak mengikat.</div>' : '');
+      hint.innerHTML = (cat.value === 'DONASI' ? '<div class="d-flex justify-content-between"><span>Sudah terbayar (terverifikasi)</span><b class="text-success">' + formatRupiah(terbayar) + '</b></div>' + (pending ? '<div class="d-flex justify-content-between"><span>Menunggu verifikasi</span><b class="text-warning">' + formatRupiah(pending) + '</b></div>' : '') + '<div class="text-muted mt-1">Donasi sukarela, nominal bebas.</div>' : '<div class="d-flex justify-content-between"><span>Target pembayaran</span><b>' + formatRupiah(target) + '</b></div><div class="d-flex justify-content-between"><span>Sudah terbayar (terverifikasi)</span><b class="text-success">' + formatRupiah(terbayar) + '</b></div>' + (pending ? '<div class="d-flex justify-content-between"><span>Menunggu verifikasi</span><b class="text-warning">' + formatRupiah(pending) + '</b></div>' : '') + '<div class="d-flex justify-content-between border-top mt-1 pt-1"><span>Sisa pembayaran</span><b class="' + (sisa===0?'text-success':'text-primary') + '">' + (sisa===0?'LUNAS':formatRupiah(sisa)) + '</b></div>');
     };
     window.continueProjectPaymentFlow = function() {
       var isWarga = Auth.getRole() === 'Warga';
@@ -4797,28 +4891,6 @@
       bootstrap.Modal.getOrCreateInstance(first).hide();
     };
 
-    window.updateProjectPayHint = function(prefill) {
-      var kat = document.getElementById('proj_pay_kategori').value;
-      var hint = document.getElementById('proj_pay_hint');
-      var nomEl = document.getElementById('proj_pay_nominal');
-      var isWarga = Auth.getRole() === 'Warga';
-      var idW = isWarga ? String(Auth.getIdWarga ? Auth.getIdWarga() : '') : document.getElementById('proj_pay_id_warga').value;
-      var tahunNow = String(new Date().getFullYear());
-      var target = Number((dbProjectTargets && dbProjectTargets[kat] !== undefined) ? dbProjectTargets[kat] : ((dbSettings.nominal_project || {})[kat] || 0));
-      if (kat === 'DONASI') { hint.innerHTML = 'Donasi bersifat sukarela, nominal bebas.'; return; }
-      if (!target) { hint.innerHTML = 'Nominal iuran belum ditentukan di Pengaturan. Lunas setelah 1 pembayaran terverifikasi.'; return; }
-      var terbayar = 0, pending = 0, tahunDimuat = document.getElementById('projTahun') ? document.getElementById('projTahun').value : tahunNow;
-      if (tahunDimuat === tahunNow && idW) {
-        dbProjectRekap.forEach(function(r) {
-          if (String(r.id_warga) !== String(idW) || r.kategori !== kat) return;
-          if (r.verifikasi === 'SUDAH TERVERIFIKASI') terbayar += Number(r.nominal || 0);
-          else if (r.verifikasi === 'MENUNGGU VERIFIKASI') pending += Number(r.nominal || 0);
-        });
-      }
-      var sisa = Math.max(0, target - terbayar - pending);
-      hint.innerHTML = 'Target <b>' + formatRupiah(target) + '</b> &middot; Terbayar <b>' + formatRupiah(terbayar) + '</b>' + (pending ? ' &middot; Menunggu ' + formatRupiah(pending) : '') + ' &middot; Sisa <b>' + formatRupiah(sisa) + '</b>';
-      if (prefill === true && sisa > 0) nomEl.value = sisa;
-    };
 
     window.handleProjectPaySubmit = function() {
       var isWarga = Auth.getRole() === 'Warga';
@@ -4963,10 +5035,7 @@
     };
 
     window.deleteAset = function(id) {
-      Swal.fire({ title: 'Hapus aset?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya' }).then(function(r) {
-        if (!r.isConfirmed) return;
-        gasRun('deleteAset', Auth.getToken(), id).then(function(res) { if (res.success) { Swal.fire('Berhasil', 'Aset dihapus', 'success'); fetchAsetData(); } else Swal.fire('Gagal', res.message, 'error'); }).catch(function(e) { Swal.fire('Error', e.message, 'error'); });
-      });
+      rtDeleteFlow({ title: 'Hapus aset?', text: 'Data aset akan dihapus permanen.', fn: 'deleteAset', args: [Auth.getToken(), id], okText: 'Aset dihapus.', after: function() { fetchAsetData(); } });
     };
 
     // ==================== UTILITY DROPDOWNS ====================
@@ -5225,37 +5294,6 @@
     };
 
         // FIX Pemeliharaan: pilih berkas -> upload -> update kolom BUKTI_KEGIATAN di Kas Keluar (tanpa form lain)
-    window.pickBuktiKegiatan = function(idTiket) {
-      var inp = document.getElementById('pemeliharaanBuktiInput');
-      if (!inp) {
-        inp = document.createElement('input');
-        inp.type = 'file';
-        inp.id = 'pemeliharaanBuktiInput';
-        inp.accept = 'image/*';
-        inp.style.display = 'none';
-        document.body.appendChild(inp);
-      }
-      inp.value = '';
-      inp.onchange = function() {
-        if (!inp.files || !inp.files.length) return;
-        showFullPageLoading('Mengunggah bukti kegiatan...');
-        uploadFileInput(inp, 'Pengeluaran').then(function(url) {
-          if (!url) throw new Error('Berkas gagal diunggah.');
-          return gasRun('uploadBuktiKegiatan', Auth.getToken(), idTiket, url);
-        }).then(function(res) {
-          hideFullPageLoading();
-          if (handleSessionExpired(res)) return;
-          if (!res || !res.success) throw new Error((res && res.message) || 'Gagal menyimpan bukti kegiatan.');
-          isKasKeluarLoaded = false;
-          Swal.fire('Berhasil', 'Bukti kegiatan tersimpan.', 'success');
-          if (currentKegiatanTab === 'pembangunan') fetchPembangunanLingkungan(); else fetchPemeliharaanLingkungan();
-        }).catch(function(e) {
-          hideFullPageLoading();
-          Swal.fire('Gagal', e.message, 'error');
-        });
-      };
-      inp.click();
-    };
 
     window.openSuratActionModal = function(id) {
       var item = dbPermohonanSurat.find(function(s) { return s.id_tiket === id; }); 
@@ -5359,17 +5397,11 @@
   };
 
     window.deleteSurat = function(id) {
-      Swal.fire({ title: 'Hapus surat?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya' }).then(function(r) {
-        if (!r.isConfirmed) return;
-        gasRun('deleteSurat', Auth.getToken(), id).then(function(res) { if (res.success) { Swal.fire('Berhasil', '', 'success'); refreshLayananWargaData(); } else Swal.fire('Gagal', res.message, 'error'); });
-      });
+      rtDeleteFlow({ title: 'Hapus surat?', text: 'Data surat akan dihapus permanen.', fn: 'deleteSurat', args: [Auth.getToken(), id], okText: 'Data surat dihapus.', after: function() { refreshLayananWargaData(); } });
     };
     // Fitur peminjaman aset sudah tidak tersedia pada backend; handler lama dihapus.
     window.deletePengaduanLayanan = function(id) {
-      Swal.fire({ title: 'Hapus aduan?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya' }).then(function(r) {
-        if (!r.isConfirmed) return;
-        gasRun('deletePengaduanLayanan', Auth.getToken(), id).then(function(res) { if (res.success) { Swal.fire('Berhasil', '', 'success'); refreshLayananWargaData(); } else Swal.fire('Gagal', res.message, 'error'); });
-      });
+      rtDeleteFlow({ title: 'Hapus aduan?', text: 'Data aduan akan dihapus permanen.', fn: 'deletePengaduanLayanan', args: [Auth.getToken(), id], okText: 'Data aduan dihapus.', after: function() { refreshLayananWargaData(); } });
     };
 
     window.renderLayananWargaTables = function() {
@@ -5424,11 +5456,20 @@
         // ==================== AGENDA & PENGUMUMAN ====================
     window.fetchAgendaPengumumanData = function() {
       var requestedPage = 'agenda-pengumuman';
-      gasRun('getDashboardData', Auth.getToken(), { light: true }).then(function(res) {
+      if (!isAgendaPengumumanLoaded) {
+        var _snapAp = rtSnap.get('agenda_pengumuman', RT_SNAP_MAX_AGE);
+        if (_snapAp) {
+          dbAgenda = _snapAp.agenda || []; dbPengumuman = _snapAp.pengumuman || []; dbKehadiranUser = _snapAp.kehadiranUser || [];
+          isAgendaPengumumanLoaded = true;
+          if (activePage === requestedPage) renderAgendaPengumuman();
+        }
+      }
+      gasRun('getAgendaPengumumanData', Auth.getToken()).then(function(res) {
         if (handleSessionExpired(res)) return;
         if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak merespons. Muat ulang halaman.');
         dbAgenda = res.agenda || []; dbPengumuman = res.pengumuman || []; dbKehadiranUser = res.kehadiranUser || []; dbSettings = res.settings || dbSettings;
         isAgendaPengumumanLoaded = true; isSettingsLoaded = true;
+        rtSnap.set('agenda_pengumuman', { agenda: dbAgenda, pengumuman: dbPengumuman, kehadiranUser: dbKehadiranUser });
         if (activePage === requestedPage) renderAgendaPengumuman();
       }).catch(function(err) {
         if (isAgendaPengumumanLoaded) { console.warn('Background refresh Agenda & Pengumuman gagal:', err); return; }
@@ -5472,19 +5513,21 @@
         (extraLine ? '<div style="font-size:9.5pt;">' + esc(extraLine) + '</div>' : '') +
         '</div></div>' + (documentTitle ? '<h3 style="text-align:center;font-size:13pt;margin:12px 0 16px;text-decoration:underline;">' + esc(documentTitle) + '</h3>' : '');
     };
+    // Pencari penandatangan (dipakai blok tanda tangan PDF versi tabel & versi flex)
+    window.rtFindSignatory_ = function(contacts, role) {
+      function norm(v) { return String(v || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+      var want = norm(role), hit = null;
+      (contacts || []).some(function(p) {
+        var got = norm(p.jabatan);
+        if (got === want || (want === 'wakil rt' && /wakil\s*rt|koordinator/.test(got)) || (want === 'seksi lingkungan' && /seksi\s*lingkungan/.test(got))) { hit = p; return true; }
+        return false;
+      });
+      return hit;
+    };
     window.buildClientSignatureBlock_ = function(roles){
       roles=Array.isArray(roles)?roles:[];
       var contacts=window.dbKontakPengurus||dbKontakPengurus||[];
-      function norm(v){return String(v||'').toLowerCase().replace(/\s+/g,' ').trim();}
-      function findPerson(role){
-        var want=norm(role),hit=null;
-        contacts.some(function(p){
-          var got=norm(p.jabatan);
-          if(got===want||(want==='wakil rt'&&/wakil\s*rt|koordinator/.test(got))||(want==='seksi lingkungan'&&/seksi\s*lingkungan/.test(got))){hit=p;return true;}
-          return false;
-        });
-        return hit;
-      }
+      function findPerson(role){return rtFindSignatory_(contacts,role);}
       var cells=roles.map(function(role){
         var person=findPerson(role);
         var sig=person&&person.signature_url
@@ -5497,8 +5540,7 @@
     window.buildClientSignatureBlockPlain_ = function(roles){
       roles=Array.isArray(roles)?roles:[];
       var contacts=window.dbKontakPengurus||dbKontakPengurus||[];
-      function norm(v){return String(v||'').toLowerCase().replace(/\s+/g,' ').trim();}
-      function findPerson(role){var want=norm(role),hit=null;contacts.some(function(p){var got=norm(p.jabatan);if(got===want||(want==='wakil rt'&&/wakil\s*rt|koordinator/.test(got))||(want==='seksi lingkungan'&&/seksi\s*lingkungan/.test(got))){hit=p;return true;}return false;});return hit;}
+      function findPerson(role){return rtFindSignatory_(contacts,role);}
       var cells=roles.map(function(role){var person=findPerson(role),sig=person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;width:auto;height:auto;max-width:100%;max-height:62px;margin:6px auto;object-fit:contain;">':'<div style="height:74px;"></div>';return '<div style="flex:1 1 0;min-width:0;text-align:center;vertical-align:bottom;padding:8px 5px 0;font-size:11px;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid;"><div style="font-weight:700;">'+escapeHTML(role)+'</div>'+sig+'<div style="font-weight:700;"><u>'+(person?escapeHTML(person.nama||''):'________________')+'</u></div></div>';}).join('');
       return '<div style="display:flex;width:100%;gap:8px;margin-top:24px;break-inside:avoid;page-break-inside:avoid;">'+cells+'</div>';
     };
@@ -5666,16 +5708,10 @@
     };
 
     window.deleteAgenda = function(id) {
-      Swal.fire({ title: 'Hapus agenda?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya' }).then(function(r) {
-        if (!r.isConfirmed) return;
-        gasRun('deleteAgenda', Auth.getToken(), id).then(function(res) { if (res.success) { Swal.fire('Berhasil', '', 'success'); refreshAgendaPengumumanData(); } else Swal.fire('Gagal', res.message, 'error'); });
-      });
+      rtDeleteFlow({ title: 'Hapus agenda?', text: 'Agenda akan dihapus permanen.', fn: 'deleteAgenda', args: [Auth.getToken(), id], okText: 'Agenda dihapus.', after: function() { refreshAgendaPengumumanData(); } });
     };
     window.deletePengumuman = function(id) {
-      Swal.fire({ title: 'Hapus pengumuman?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya' }).then(function(r) {
-        if (!r.isConfirmed) return;
-        gasRun('deletePengumuman', Auth.getToken(), id).then(function(res) { if (res.success) { Swal.fire('Berhasil', '', 'success'); refreshAgendaPengumumanData(); } else Swal.fire('Gagal', res.message, 'error'); });
-      });
+      rtDeleteFlow({ title: 'Hapus pengumuman?', text: 'Pengumuman akan dihapus permanen.', fn: 'deletePengumuman', args: [Auth.getToken(), id], okText: 'Pengumuman dihapus.', after: function() { refreshAgendaPengumumanData(); } });
     };
 
     window.openPrintDaftarHadirModal = function(id) {
@@ -5854,10 +5890,7 @@
     };
 
     window.deleteUmkm = function(id) {
-      Swal.fire({ title: 'Hapus UMKM?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya' }).then(function(r) {
-        if (!r.isConfirmed) return;
-        gasRun('deleteUmkm', Auth.getToken(), id).then(function(res) { if (res.success) { Swal.fire('Berhasil', '', 'success'); fetchUmkmData(); } else Swal.fire('Gagal', res.message, 'error'); });
-      });
+      rtDeleteFlow({ title: 'Hapus UMKM?', text: 'Data UMKM akan dihapus permanen.', fn: 'deleteUmkm', args: [Auth.getToken(), id], okText: 'UMKM dihapus.', after: function() { fetchUmkmData(); } });
     };
 
     window.approveUmkm = function(id) {
@@ -5879,13 +5912,14 @@
     }
     window.openSecurityShiftManager=function(){renderSecurityShiftOptions();document.getElementById('securityShiftForm').reset();document.getElementById('securityShiftCode').disabled=false;bootstrap.Modal.getOrCreateInstance(document.getElementById('securityShiftManagerModal')).show();};
     window.editSecurityShift=function(code){var x=(dbSecurityShiftOptions||[]).find(function(v){return v.kode_shift===code;});if(!x)return;document.getElementById('securityShiftCode').value=x.kode_shift;document.getElementById('securityShiftCode').disabled=true;document.getElementById('securityShiftStart').value=x.jam_mulai||'';document.getElementById('securityShiftEnd').value=x.jam_selesai||'';document.getElementById('securityShiftNote').value=x.keterangan||'';};
-    window.updateShiftJam=function(){var s=document.getElementById('sec_jadwal_shift'),o=s&&s.options[s.selectedIndex];if(!o)return;document.getElementById('sec_jadwal_jam_mulai').value=o.dataset.start||'';document.getElementById('sec_jadwal_jam_selesai').value=o.dataset.end||'';};
     document.addEventListener('submit',function(e){if(e.target&&e.target.id==='securityShiftForm'){e.preventDefault();var payload={kode_shift:document.getElementById('securityShiftCode').value,jam_mulai:document.getElementById('securityShiftStart').value,jam_selesai:document.getElementById('securityShiftEnd').value,keterangan:document.getElementById('securityShiftNote').value};gasRun('saveSecurityShift',Auth.getToken(),payload).then(function(r){if(!r||!r.success)throw new Error(r&&r.message||'Gagal menyimpan shift.');return gasRun('getSecurityShiftOptions',Auth.getToken());}).then(function(r){dbSecurityShiftOptions=r.data||[];renderSecurityShiftOptions();renderSecurityJadwal();Swal.fire('Berhasil','Kode shift disimpan.','success');}).catch(function(err){Swal.fire('Gagal',err.message,'error');});}});
 
     // -------------------- Dokumentasi kegiatan (sheet khusus) --------------------
     window.openDokumentasiKegiatan=function(jenis,id){var x=null;if(id){x=(jenis==='pembangunan'?dbPembangunan:dbPemeliharaan).find(function(v){return String(v.id_kegiatan||v.id_tiket)===String(id);});}var f=document.getElementById('dokumentasiKegiatanForm');f.reset();document.getElementById('dokumentasiKegiatanId').value=x?(x.id_kegiatan||x.id_tiket):'';document.getElementById('dokumentasiKegiatanJenis').value=jenis||'pemeliharaan';document.getElementById('dokumentasiKegiatanTanggal').value=x?x.tanggal:new Date().toISOString().slice(0,10);document.getElementById('dokumentasiKegiatanKeterangan').value=x?x.keterangan||'':'';document.getElementById('dokumentasiKegiatanFoto').required=!x;document.getElementById('dokumentasiKegiatanFotoExisting').innerHTML=x&&x.bukti_kegiatan?'<a target="_blank" href="'+escapeHTML(x.bukti_kegiatan)+'">Lihat foto tersimpan (unggah foto baru untuk mengganti)</a>':'';document.getElementById('dokumentasiKegiatanTitle').textContent=x?'Edit Dokumentasi Kegiatan':'Tambah Dokumentasi Kegiatan';bootstrap.Modal.getOrCreateInstance(document.getElementById('dokumentasiKegiatanModal')).show();};
     document.addEventListener('submit',function(e){if(e.target&&e.target.id==='dokumentasiKegiatanForm'){e.preventDefault();var inp=document.getElementById('dokumentasiKegiatanFoto'),oldId=document.getElementById('dokumentasiKegiatanId').value;showFullPageLoading('Menyimpan dokumentasi kegiatan...');var upload=(inp.files&&inp.files.length)?uploadFileInput(inp,'Kegiatan Lingkungan').then(function(url){return url;}):Promise.resolve('');upload.then(function(url){var old=(document.getElementById('dokumentasiKegiatanFotoExisting').textContent||'');if(!url&&!oldId)throw new Error('Foto dokumentasi wajib diunggah.');var current=(oldId?(document.getElementById('dokumentasiKegiatanFotoExisting').querySelector('a')||{}).href:'')||'';return gasRun('saveDokumentasiKegiatan',Auth.getToken(),{id_kegiatan:oldId,jenis_kegiatan:document.getElementById('dokumentasiKegiatanJenis').value,tanggal:document.getElementById('dokumentasiKegiatanTanggal').value,keterangan:document.getElementById('dokumentasiKegiatanKeterangan').value,foto_url:url||current});}).then(function(r){hideFullPageLoading();if(!r||!r.success)throw new Error(r&&r.message||'Gagal menyimpan dokumentasi.');bootstrap.Modal.getInstance(document.getElementById('dokumentasiKegiatanModal')).hide();if(document.getElementById('dokumentasiKegiatanJenis').value==='pembangunan')fetchPembangunanLingkungan();else fetchPemeliharaanLingkungan();Swal.fire('Berhasil','Dokumentasi kegiatan disimpan.','success');}).catch(function(err){hideFullPageLoading();Swal.fire('Gagal',err.message,'error');});}});
-    window.deleteDokumentasiKegiatan=function(id,jenis){Swal.fire({title:'Hapus dokumentasi ini?',icon:'warning',showCancelButton:true,confirmButtonText:'Hapus'}).then(function(r){if(!r.isConfirmed)return;gasRun('deleteDokumentasiKegiatan',Auth.getToken(),id).then(function(x){if(!x||!x.success)throw new Error(x&&x.message||'Gagal menghapus.');if(jenis==='pembangunan')fetchPembangunanLingkungan();else fetchPemeliharaanLingkungan();}).catch(function(e){Swal.fire('Gagal',e.message,'error');});});};
+    window.deleteDokumentasiKegiatan = function(id, jenis) {
+      rtDeleteFlow({ title: 'Hapus dokumentasi ini?', text: 'Dokumentasi kegiatan akan dihapus permanen.', confirmText: 'Hapus', fn: 'deleteDokumentasiKegiatan', args: [Auth.getToken(), id], okText: 'Dokumentasi dihapus.', after: function() { if (jenis === 'pembangunan') fetchPembangunanLingkungan(); else fetchPemeliharaanLingkungan(); } });
+    };
 
     // ==================== SECURITY ====================
     var securityPublicRefreshTimer=null;
@@ -6079,37 +6113,6 @@
       new bootstrap.Modal(document.getElementById('securityPetugasModal')).show();
     };
 
-      window.openSecurityJadwalModal = function(id) {
-      var form = document.getElementById('securityJadwalForm'); form.reset();
-      var sel = document.getElementById('sec_jadwal_petugas');
-      
-      // Isi dropdown petugas dan simpan nama di dataset
-      sel.innerHTML = '<option value="">-- Pilih Petugas --</option>' + dbSecurityPetugas.map(function(p) { 
-        return '<option value="' + escapeHTML(p.id_security) + '" data-nama="' + escapeHTML(p.nama) + '">' + escapeHTML(p.nama) + '</option>'; 
-      }).join('');
-
-      if (id) {
-        var j = dbSecurityJadwal.find(function(x) { return x.id_jadwal === id; });
-        if (j) {
-          document.getElementById('sec_jadwal_id').value = j.id_jadwal;
-          document.getElementById('sec_jadwal_isEdit').value = 'true';
-          document.getElementById('sec_jadwal_petugas').value = j.id_security;
-          document.getElementById('sec_jadwal_nama').value = j.nama_security || ''; // Set nama dari data lama
-          document.getElementById('sec_jadwal_tanggal').value = safeDate(j.tanggal);
-          document.getElementById('sec_jadwal_shift').value = j.shift_code; window.updateShiftJam();
-          document.getElementById('sec_jadwal_jam_mulai').value = j.jam_mulai;
-          document.getElementById('sec_jadwal_jam_selesai').value = j.jam_selesai;
-          document.getElementById('sec_jadwal_keterangan').value = j.keterangan || '';
-        }
-      } else {
-        document.getElementById('sec_jadwal_id').value = '';
-        document.getElementById('sec_jadwal_isEdit').value = 'false';
-        document.getElementById('sec_jadwal_nama').value = ''; // Kosongkan nama saat tambah baru
-        document.getElementById('sec_jadwal_tanggal').value = new Date().toISOString().substring(0, 10);
-        window.updateShiftJam();
-      }
-      new bootstrap.Modal(document.getElementById('securityJadwalModal')).show();
-    };
 
     // Fungsi bantuan untuk sinkronisasi nama saat dropdown diganti
     window.syncSecurityNama = function() {
@@ -6177,16 +6180,10 @@
     };
 
     window.deleteSecurityPetugas = function(id) {
-      Swal.fire({ title: 'Hapus petugas?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya' }).then(function(r) {
-        if (!r.isConfirmed) return;
-        gasRun('deleteSecurityPetugas', Auth.getToken(), id).then(function(res) { if (res.success) { Swal.fire('Berhasil', '', 'success'); isSecurityLoaded = false; fetchSecurityData(); } else Swal.fire('Gagal', res.message, 'error'); });
-      });
+      rtDeleteFlow({ title: 'Hapus petugas?', text: 'Data petugas security akan dihapus permanen.', fn: 'deleteSecurityPetugas', args: [Auth.getToken(), id], okText: 'Petugas security dihapus.', after: function() { isSecurityLoaded = false; fetchSecurityData(); } });
     };
     window.deleteSecurityJadwal = function(id) {
-      Swal.fire({ title: 'Hapus jadwal?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya' }).then(function(r) {
-        if (!r.isConfirmed) return;
-        gasRun('deleteSecurityJadwal', Auth.getToken(), id).then(function(res) { if (res.success) { Swal.fire('Berhasil', '', 'success'); isSecurityLoaded = false; fetchSecurityData(); } else Swal.fire('Gagal', res.message, 'error'); });
-      });
+      rtDeleteFlow({ title: 'Hapus jadwal?', text: 'Jadwal jaga akan dihapus permanen.', fn: 'deleteSecurityJadwal', args: [Auth.getToken(), id], okText: 'Jadwal dihapus.', after: function() { isSecurityLoaded = false; fetchSecurityData(); } });
     };
 
     function showSecurityTabLoading() {
@@ -6320,11 +6317,7 @@
     window.deleteUser = function(username) {
       if (Auth.getRole() !== 'Admin') { Swal.fire('Akses Dibatasi', 'Penghapusan akun hanya dapat dilakukan Admin.', 'warning'); return; }
       if (username === 'admin') return;
-      Swal.fire({ title: 'Hapus petugas?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya' }).then(function(r) {
-        if (!r.isConfirmed) return;
-        showFullPageLoading('Menghapus...');
-        gasRun('deleteUser', Auth.getToken(), username).then(function(res) { hideFullPageLoading(); if (res.success) { Swal.fire('Berhasil', 'Petugas dihapus', 'success'); window.fetchUsersData(); } else Swal.fire('Gagal', res.message, 'error'); }).catch(function(e) { hideFullPageLoading(); Swal.fire('Error', e.message, 'error'); });
-      });
+      rtDeleteFlow({ title: 'Hapus petugas?', text: 'Akun petugas akan dihapus permanen.', fn: 'deleteUser', args: [Auth.getToken(), username], loading: 'Menghapus...', okText: 'Petugas dihapus.', after: function() { window.fetchUsersData(); } });
     };
 
     // ==================== SETTINGS ====================
@@ -6550,14 +6543,44 @@
       dbSettings[key].push(val); input.value = ''; renderKategoriList(type === 'pemasukan' ? 'settingsKategoriPemasukanList' : 'settingsKategoriPengeluaranList', key, 'removeKategoriItem');
       gasRun('saveSettingsData', Auth.getToken(), dbSettings).then(function(res) { if(res && res.success === false) throw new Error(res.message || 'Gagal menyimpan kategori.'); renderSettings(); updateCategoryDropdowns(); }).catch(function(e){dbSettings[key].pop();renderSettings();Swal.fire('Gagal',e.message,'error');});
     };
-    window.addKategoriAsetItem = function() { var i = document.getElementById('addKategoriAsetInput'); var v = i.value.trim(); if (!v) return; if (!dbSettings.kategori_aset) dbSettings.kategori_aset = []; if (dbSettings.kategori_aset.indexOf(v) !== -1) return; dbSettings.kategori_aset.push(v); i.value = ''; gasRun('saveSettingsData', Auth.getToken(), dbSettings).then(function() { renderSettings(); updateAsetCategoryDropdowns(); }); };
-    window.addKategoriSuratItem = function() { var i = document.getElementById('addKategoriSuratInput'); var v = i.value.trim(); if (!v) return; if (!dbSettings.kategori_surat) dbSettings.kategori_surat = []; if (dbSettings.kategori_surat.indexOf(v) !== -1) return; dbSettings.kategori_surat.push(v); i.value = ''; gasRun('saveSettingsData', Auth.getToken(), dbSettings).then(function() { renderSettings(); }); };
-    window.addKategoriUmkmItem = function() { var i = document.getElementById('addKategoriUmkmInput'); var v = i.value.trim(); if (!v) return; if (!dbSettings.kategori_umkm) dbSettings.kategori_umkm = []; if (dbSettings.kategori_umkm.indexOf(v) !== -1) return; dbSettings.kategori_umkm.push(v); i.value = ''; gasRun('saveSettingsData', Auth.getToken(), dbSettings).then(function() { renderSettings(); updateUmkmCategoryDropdowns(); }); };
+    window.addKategoriAsetItem = function() {
+      var i = document.getElementById('addKategoriAsetInput'); var v = i.value.trim(); if (!v) return;
+      if (!dbSettings.kategori_aset) dbSettings.kategori_aset = [];
+      if (dbSettings.kategori_aset.indexOf(v) !== -1) { Swal.fire('Peringatan', 'Kategori sudah ada.', 'warning'); return; }
+      dbSettings.kategori_aset.push(v); i.value = '';
+      rtSaveKategori_(function() { dbSettings.kategori_aset.pop(); }, 'Kategori ditambahkan.', function() { updateAsetCategoryDropdowns(); });
+    };
+    window.addKategoriSuratItem = function() {
+      var i = document.getElementById('addKategoriSuratInput'); var v = i.value.trim(); if (!v) return;
+      if (!dbSettings.kategori_surat) dbSettings.kategori_surat = [];
+      if (dbSettings.kategori_surat.indexOf(v) !== -1) { Swal.fire('Peringatan', 'Kategori sudah ada.', 'warning'); return; }
+      dbSettings.kategori_surat.push(v); i.value = '';
+      rtSaveKategori_(function() { dbSettings.kategori_surat.pop(); }, 'Kategori ditambahkan.', function() {  });
+    };
+    window.addKategoriUmkmItem = function() {
+      var i = document.getElementById('addKategoriUmkmInput'); var v = i.value.trim(); if (!v) return;
+      if (!dbSettings.kategori_umkm) dbSettings.kategori_umkm = [];
+      if (dbSettings.kategori_umkm.indexOf(v) !== -1) { Swal.fire('Peringatan', 'Kategori sudah ada.', 'warning'); return; }
+      dbSettings.kategori_umkm.push(v); i.value = '';
+      rtSaveKategori_(function() { dbSettings.kategori_umkm.pop(); }, 'Kategori ditambahkan.', function() { updateUmkmCategoryDropdowns(); });
+    };
 
     window.removeKategoriItem = function(key, index) { if (!dbSettings[key]) return; var removed=dbSettings[key].splice(index,1)[0]; renderSettings(); gasRun('saveSettingsData', Auth.getToken(), dbSettings).then(function(res) { if(res && res.success===false) throw new Error(res.message||'Gagal menghapus kategori.'); updateCategoryDropdowns(); }).catch(function(e){dbSettings[key].splice(index,0,removed);renderSettings();Swal.fire('Gagal',e.message,'error');}); };
-    window.removeKategoriAsetItem = function(key, index) { if (!dbSettings[key]) return; dbSettings[key].splice(index, 1); gasRun('saveSettingsData', Auth.getToken(), dbSettings).then(function() { renderSettings(); updateAsetCategoryDropdowns(); }); };
-    window.removeKategoriSuratItem = function(key, index) { if (!dbSettings[key]) return; dbSettings[key].splice(index, 1); gasRun('saveSettingsData', Auth.getToken(), dbSettings).then(function() { renderSettings(); }); };
-    window.removeKategoriUmkmItem = function(key, index) { if (!dbSettings[key]) return; dbSettings[key].splice(index, 1); gasRun('saveSettingsData', Auth.getToken(), dbSettings).then(function() { renderSettings(); updateUmkmCategoryDropdowns(); }); };
+    window.removeKategoriAsetItem = function(key, index) {
+      if (!dbSettings[key]) return;
+      var removed = dbSettings[key].splice(index, 1)[0];
+      rtSaveKategori_(function() { dbSettings[key].splice(index, 0, removed); }, 'Kategori dihapus.', function() { updateAsetCategoryDropdowns(); });
+    };
+    window.removeKategoriSuratItem = function(key, index) {
+      if (!dbSettings[key]) return;
+      var removed = dbSettings[key].splice(index, 1)[0];
+      rtSaveKategori_(function() { dbSettings[key].splice(index, 0, removed); }, 'Kategori dihapus.', function() {  });
+    };
+    window.removeKategoriUmkmItem = function(key, index) {
+      if (!dbSettings[key]) return;
+      var removed = dbSettings[key].splice(index, 1)[0];
+      rtSaveKategori_(function() { dbSettings[key].splice(index, 0, removed); }, 'Kategori dihapus.', function() { updateUmkmCategoryDropdowns(); });
+    };
 
     // ==================== MAPPING KODE ====================
     window.fetchMappingKodeData = function() {
@@ -6599,10 +6622,7 @@
     };
 
     window.deleteMappingKode = function(kode, tipe) {
-      Swal.fire({ title: 'Hapus mapping?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya' }).then(function(r) {
-        if (!r.isConfirmed) return;
-        gasRun('deleteMappingKode', Auth.getToken(), kode, tipe).then(function(res) { if (res.success) { Swal.fire('Berhasil', '', 'success'); fetchMappingKodeData(); fetchSettingsData(function() { renderSettings(); }); } else Swal.fire('Gagal', res.message, 'error'); });
-      });
+      rtDeleteFlow({ title: 'Hapus mapping?', text: 'Mapping kode akan dihapus permanen.', fn: 'deleteMappingKode', args: [Auth.getToken(), kode, tipe], okText: 'Mapping dihapus.', after: function() { fetchMappingKodeData(); fetchSettingsData(function() { renderSettings(); }); } });
     };
 
     // ==================== NOMOR PENGURUS ====================
@@ -6690,13 +6710,7 @@
     };
 
     window.deleteKontakPengurus = function(id) {
-      Swal.fire({ title: 'Hapus nomor pengurus?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya' }).then(function(r) {
-        if (!r.isConfirmed) return;
-        gasRun('deleteKontakPengurus', Auth.getToken(), id).then(function(res) {
-          if (res && res.success) { Swal.fire('Berhasil', '', 'success'); fetchKontakPengurus(); }
-          else Swal.fire('Gagal', (res && res.message) || 'Gagal menghapus.', 'error');
-        });
-      });
+      rtDeleteFlow({ title: 'Hapus nomor pengurus?', text: 'Nomor pengurus akan dihapus permanen.', fn: 'deleteKontakPengurus', args: [Auth.getToken(), id], okText: 'Nomor pengurus dihapus.', after: function() { fetchKontakPengurus(); } });
     };
 
     // Popup Nomor Pengurus di menu Rekap Iuran
@@ -6902,17 +6916,6 @@
       }).catch(function(e) { hideFullPageLoading(); Swal.fire('Gagal', e.message, 'error'); });
     };
 
-    window.printAsetPDF = function() {
-    if (['Warga','Security'].indexOf(Auth.getRole()) >= 0) { Swal.fire('Akses Ditolak','Hanya Staff/Admin yang dapat mencetak daftar aset.','warning'); return; }
-    showFullPageLoading('Menyiapkan PDF Aset...');
-    gasRun('getAsetPdfHtml', Auth.getToken()).then(function(res) {
-      hideFullPageLoading();
-      if (!res || !res.success) throw new Error((res && res.message) || 'Gagal memuat PDF.');
-      var win = window.open('', '_blank');
-      win.document.write(res.html);
-      win.document.close();
-    }).catch(function(e) { hideFullPageLoading(); Swal.fire('Gagal', e.message, 'error'); });
-  };
 
   /**
    * [BARU v2.7] Cetak PDF Daftar Aset — backend getAsetPdfHtml.
@@ -7780,76 +7783,6 @@
     }
 
       // ==================== ROLE UI ====================
-      window.applyRoleUI = function() {
-        if (!Auth.isVerified()) return;
-        var r = Auth.getRole();
-        function show(id, yes) { var x = document.getElementById(id); if (x) x.style.display = yes ? '' : 'none'; }
-
-        // Sidebar
-        show('btnIuranBroadcast', ['Admin','Staff','Bendahara'].indexOf(r) >= 0);
-        show('navUserMgmt', ['Admin','Staff'].indexOf(r) >= 0);
-        show('navSettings', ['Admin', 'Bendahara', 'Staff'].indexOf(r) >= 0);
-        show('navDataWarga', ['Admin', 'Staff', 'Warga'].indexOf(r) >= 0);
-        show('navVerifikasiPembayaran', ['Admin', 'Bendahara'].indexOf(r) >= 0);
-        show('navRekapIuran', r !== 'Security');
-        show('navRekapProject', false);
-        show('navUmkm', r !== 'Security');
-        show('navSecurity', true);
-
-        // Nav "Arus Kas" — sembunyikan untuk Security
-        var navArusKas = Array.from(document.querySelectorAll('.nav-item-custom')).find(function(n) {
-          var span = n.querySelector('span');
-          return span && span.innerText.trim().toLowerCase() === 'arus kas';
-        });
-        if (navArusKas) navArusKas.style.display = (r === 'Security') ? 'none' : '';
-
-        // Layanan warga: tombol tambah hanya untuk Warga
-        var serviceActions = document.getElementById('wargaServiceActions');
-        if (serviceActions) serviceActions.classList.toggle('d-none', r !== 'Warga');
-        document.querySelectorAll('.warga-svc-btn').forEach(function(b) { b.classList.toggle('d-none', r !== 'Warga'); });
-
-        // Data warga: label tombol tambah
-        var lbl = document.getElementById('lblTambahWargaText');
-        if (lbl) lbl.textContent = (r === 'Warga') ? 'Tambah Keluarga' : 'Tambah Warga';
-
-        // Aset: tombol aksi hanya Staff+
-        show('btnTambahAset', true);
-        show('btnPrintAsetPDF', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
-        show('btnExportAsetExcel', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
-
-        // Agenda & Pengumuman: tombol aksi hanya Staff+
-        show('btnCetakDaftarHadir', true);
-        show('btnBuatAgenda', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
-        show('btnBuatPengumuman', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
-        show('btnBuatAgendaGabungan', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
-        show('btnBuatPengumumanGabungan', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
-        show('btnCetakDaftarHadirGabungan', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
-
-        // UMKM: tombol ekspor/cetak hanya Staff+
-        var umkmBtns = ['btnExportUmkmExcel', 'btnPrintUmkmPDF'];
-        umkmBtns.forEach(function(id) { show(id, ['Admin', 'Bendahara', 'Staff'].indexOf(r) >= 0); });
-
-        // Data Warga: sembunyikan Impor CSV untuk Warga
-        show('btnImportWargaCSV', true);
-        show('btnArsipImportCsv', true);
-
-        // Staff boleh membantu mencatat pemasukan; pengeluaran tetap Admin/Bendahara.
-        show('btnCatatPemasukan', ['Admin','Bendahara','Staff'].indexOf(r) >= 0);
-        show('btnCatatPengeluaran', ['Admin','Bendahara'].indexOf(r) >= 0);
-
-        // Verifikasi pembayaran: sembunyikan untuk non-Admin/Bendahara (double protection)
-        show('navVerifikasiPembayaran', ['Admin', 'Bendahara'].indexOf(r) >= 0);
-
-        // Laporan Bulanan: tombol hanya untuk Admin/Bendahara
-        show('btnLaporanBulanan', ['Admin', 'Bendahara'].indexOf(r) >= 0 && getArusKasSumber() !== 'project');
-
-        // Jika role Warga/Security, sembunyikan tab Security yang tidak relevan
-        if (r === 'Warga' || r === 'Security') {
-          document.querySelectorAll('#tab-security-petugas-btn,#tab-security-absensi-btn').forEach(function(b) {
-            if (b.closest('li')) b.closest('li').style.display = 'none';
-          });
-        }
-      };  
 
       // ==================== IMPOR CSV FUNCTIONS ====================
     window.openImportWargaModal = function() {
@@ -8844,7 +8777,6 @@
   }
   function userName(){try{var u=Auth.getUser()||{};return formatDisplayName(u.fullname||u.nama||u.username||'Warga');}catch(e){return 'Warga';}}
   function role(){try{return Auth.getRole()||'Warga';}catch(e){return 'Warga';}}
-  function goSidebar(){var sb=byId('appSidebar');if(!sb)return;if(window.innerWidth<=991.98){if(typeof toggleMobileSidebar==='function')toggleMobileSidebar();}else{sb.classList.toggle('active');}}
 
   function loadIntegratedProjectCategories(){
     if(typeof gasRun!=='function'||typeof Auth==='undefined'||!Auth.getToken)return;
@@ -9036,15 +8968,6 @@
   }
 
   // Pintasan Security On Duty tersedia untuk seluruh role dan membuka kartu pada Portal Informasi.
-  window.goToSecurityDashboardCard=function(){
-    if(typeof showPage==='function')showPage('dashboard');
-    var attempts=0;
-    (function scrollWhenReady(){
-      var target=byId('securityDashboardCard')||byId('dashSecurityBody');
-      if(target){target.scrollIntoView({behavior:'smooth',block:'center'});return;}
-      if(++attempts<20)setTimeout(scrollWhenReady,250);
-    })();
-  };
   // Replace the previous plain role card with the image-backed role card.
   window.renderMenuUtamaRoleCard=renderRoleCard;
   // Hook navigation so the integrated category state and role-aware cards stay current.
