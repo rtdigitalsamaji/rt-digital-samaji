@@ -203,8 +203,19 @@ body{font-family:'Plus Jakarta Sans','Inter','Segoe UI',sans-serif;background:va
 @media(max-width:991.98px){.rt-links a span,.rt-links .login span{display:none}.rt-links a,.rt-links button{padding:10px 12px}.rt-qgrid{grid-template-columns:repeat(4,1fr)}.rt-two{grid-template-columns:1fr}.rt-hero h1{font-size:2.6rem}}
 @media(max-width:575.98px){.rt-qgrid{grid-template-columns:repeat(3,1fr);gap:10px}.rt-q{font-size:.76rem;min-height:104px}.rt-brand b{font-size:1.05rem}.rt-brand small{font-size:.9rem}.rt-brand img{height:42px}.rt-links a:not(.active):not(.login),.rt-links .hide-sm{display:none}.rt-hero{padding:70px 0 26px}.rt-hero .in{min-height:300px;align-items:flex-start}.rt-hero h1{font-size:2.1rem}.rt-hero .eyebrow{font-size:1.15rem}.rt-hero p{font-size:1rem}.rt-hero .art{width:100%;opacity:.55;top:30%}.rt-foot .in{grid-template-columns:1fr}.rt-foot .col{border:0;padding:0}.rt-ag img{display:none}.rt-news img{width:84px;height:66px}.rt-panel{padding:18px 14px}}
 </style>
+  <link rel="stylesheet" href="/assets/splash.css">
+<style>
+    /* Tombol Install Aplikasi dan Aktifkan Notifikasi: biru dengan teks putih */
+    .rt-cta-row #rtPwaInstallBtn, .rt-cta-row #rtPwaNotifyBtn {
+      background:#0d6efd !important; color:#fff !important; border:1px solid #0d6efd !important;
+      box-shadow:0 4px 12px rgba(13,110,253,.22) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+    }
+    .rt-cta-row #rtPwaInstallBtn i, .rt-cta-row #rtPwaNotifyBtn i { color:#fff !important; }
+    .rt-cta-row #rtPwaInstallBtn:hover, .rt-cta-row #rtPwaNotifyBtn:hover { background:#0b5ed7 !important; border-color:#0b5ed7 !important; }
+</style>
 </head>
 <body>
+  <div id="rtSplashScreen" role="status" aria-label="RT Digital sedang dimuat"></div>
   <!-- Navigation Bar -->
   <header class="rt-nav"><div class="in">
     <a class="rt-brand" href="#publicHome" id="navBrandTitle"><img src="assets/img/logo-white.png" alt="Samaji"><span class="sep"></span><span><b>RT Digital</b><small>Samaji</small></span></a>
@@ -1545,5 +1556,6 @@ body{font-family:'Plus Jakarta Sans','Inter','Segoe UI',sans-serif;background:va
       });
     })();
   </script>
+  <script src="/assets/splash.js"></script>
 </body>
 </html>

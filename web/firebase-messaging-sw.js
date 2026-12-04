@@ -10,7 +10,16 @@ firebase.initializeApp({
   messagingSenderId: '1000818330693',
   appId: '1:1000818330693:web:d47eec966d0c33c90ee72c'
 });
-firebase.messaging();
+var messaging = firebase.messaging();
+messaging.onBackgroundMessage(function(payload) {
+  // The browser/OS displays the FCM notification; open tabs can also play our
+  // supplied audio file when their autoplay policy has been unlocked.
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clients) {
+    clients.forEach(function(client) {
+      try { client.postMessage({ type: 'RT_NOTIFICATION_SOUND', data: payload && payload.data || {} }); } catch (e) {}
+    });
+  });
+});
 
 // Fetch handler minimal: network pass-through untuk memenuhi lifecycle PWA; tidak mengubah cache/API.
 self.addEventListener('fetch', function(event) {

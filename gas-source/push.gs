@@ -138,7 +138,7 @@ function pushSendToTokens_(tokens, title, body, data) {
           token: t,
           notification: { title: String(title || 'RT Digital').substring(0, 120), body: String(body || '').substring(0, 300) },
           data: dataStr,
-          android: { priority: 'HIGH', notification: { channel_id: 'rt_default', icon: 'ic_stat_rt', color: '#0D6EFD' } },
+          android: { priority: 'HIGH', notification: { channel_id: 'rt_default_sound', icon: 'ic_stat_rt', color: '#0D6EFD' } },
           webpush: {
             headers: { Urgency: 'high' },
             notification: { icon: 'https://rt-digital-samaji.dev/assets/icons/icon-192.png' },

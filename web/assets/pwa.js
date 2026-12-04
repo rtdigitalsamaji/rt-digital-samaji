@@ -11,6 +11,8 @@
   };
   var VAPID_PUBLIC_KEY = 'BAdO0u7nFtPgv-GOnt7CzXQfW5Tmdw0LJx3UiYFRfq4SsLKOIEwxLOBINR864KCCbIAxuywWpKDqzjyzTikJu_U';
   var TOKEN_KEY = 'rt_digital_web_fcm_token';
+  var SOUND_ENABLED_KEY = 'rt_digital_notification_sound_enabled';
+  var NATIVE_PUSH_READY_KEY = 'rt_digital_native_push_ready';
   var deferredInstallPrompt = null;
   var firebaseLoadPromise = null;
 
@@ -30,17 +32,19 @@
   function installedFlag() { try { return localStorage.getItem('rt_pwa_installed') === '1'; } catch (e) { return false; } }
   function isInstalled() { return isStandalone() || installedFlag(); }
   function notifyActive() { return ('Notification' in window) && Notification.permission === 'granted'; }
+  function soundEnabled() { try { return localStorage.getItem(SOUND_ENABLED_KEY) === '1'; } catch (e) { return false; } }
+  function nativePushReady() { try { return localStorage.getItem(NATIVE_PUSH_READY_KEY) === '1'; } catch (e) { return false; } }
   function setHidden(el, hide) {
     if (!el) return;
     el.classList.toggle('d-none', !!hide);
     if (hide) el.style.setProperty('display', 'none', 'important'); else el.style.removeProperty('display');
   }
-  // Tombol di hero (sebelah "Masuk Sekarang"): Install hilang bila sudah terpasang,
-  // Aktifkan Notifikasi hilang bila izin sudah aktif. Di APK keduanya disembunyikan (ditangani native).
+  // Tombol aktivasi tetap tersedia sampai izin push dan aktivasi audio selesai.
+  // Pada APK, status push dikonfirmasi oleh native-shim setelah FCM siap.
   function refreshActionButtons() {
     var native = nativeApp();
     setHidden(byId('rtPwaInstallBtn'), native || isInstalled());
-    setHidden(byId('rtPwaNotifyBtn'), native || notifyActive());
+    setHidden(byId('rtPwaNotifyBtn'), native ? nativePushReady() : (notifyActive() && soundEnabled()));
   }
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -85,6 +89,59 @@
       return { registration: registration, messaging: firebase.messaging() };
     });
   }
+  // Custom audio for notifications received while this web page is open.
+  // Browsers require a prior user gesture before audio can autoplay.
+  var notificationAudio = null, audioUnlocked = false, soundListenerReady = false;
+  function unlockNotificationAudio() {
+    if (audioUnlocked && soundEnabled()) return;
+    audioUnlocked = true;
+    try {
+      if (!notificationAudio) notificationAudio = new Audio('/assets/notification-sound.mp3');
+      notificationAudio.volume = 0.85;
+      notificationAudio.muted = true;
+      var p = notificationAudio.play();
+      if (p && p.then) p.then(function(){
+        notificationAudio.pause(); notificationAudio.currentTime = 0; notificationAudio.muted = false;
+        try { localStorage.setItem(SOUND_ENABLED_KEY, '1'); } catch (e) {}
+        refreshActionButtons();
+      }).catch(function(){ notificationAudio.muted = false; });
+      else {
+        notificationAudio.muted = false;
+        try { localStorage.setItem(SOUND_ENABLED_KEY, '1'); } catch (e) {}
+        refreshActionButtons();
+      }
+    } catch (e) {}
+  }
+  function playNotificationSound() {
+    try {
+      if (!notificationAudio) notificationAudio = new Audio('/assets/notification-sound.mp3');
+      notificationAudio.volume = 0.85;
+      notificationAudio.currentTime = 0;
+      var p = notificationAudio.play();
+      if (p && p.catch) p.catch(function(){ /* blocked until the user interacts with the page */ });
+    } catch (e) {}
+  }
+  function setupWebNotificationSound() {
+    if (nativeApp() || soundListenerReady) return; // APK memakai channel audio native
+    var savedPushToken = '';
+    try { savedPushToken = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+    if (!notifyActive() && !savedPushToken) return;
+    soundListenerReady = true;
+    loadFirebase().then(function(){
+      if (!firebase.messaging || !firebase.messaging.isSupported) return;
+      return Promise.resolve(firebase.messaging.isSupported()).then(function(ok){
+        if (!ok) return;
+        var messaging = firebase.messaging();
+        messaging.onMessage(function(){ playNotificationSound(); });
+      });
+    }).catch(function(err){ console.warn('Audio notifikasi web:', err); });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', function(event){
+        if (event.data && event.data.type === 'RT_NOTIFICATION_SOUND') playNotificationSound();
+      });
+    }
+  }
+
   function getAuthToken() {
     try { return window.Auth && typeof window.Auth.getToken === 'function' ? window.Auth.getToken() : ''; }
     catch (e) { return ''; }
@@ -109,6 +166,7 @@
     }).then(function (token) {
       if (!token) throw new Error('Browser tidak memberikan token notifikasi. Coba ulangi.');
       try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
+      setupWebNotificationSound();
       return registerTokenWithServer(token).then(function (registered) {
         status(registered ? 'Notifikasi berhasil diaktifkan di perangkat ini.' : 'Izin aktif. Token akan didaftarkan setelah Anda login.');
         var btn = byId('rtPwaNotifyBtn');
@@ -143,6 +201,9 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     refreshActionButtons();
+    document.addEventListener('pointerdown', unlockNotificationAudio, { once: true, passive: true });
+    document.addEventListener('keydown', unlockNotificationAudio, { once: true });
+    setupWebNotificationSound();
     var installBtn = byId('rtPwaInstallBtn');
     var notifyBtn = byId('rtPwaNotifyBtn');
     if (installBtn) {
@@ -160,9 +221,23 @@
     }
     if (notifyBtn) notifyBtn.addEventListener('click', function () {
       notifyBtn.disabled = true;
-      status('Menyiapkan notifikasi...');
+      if (nativeApp()) {
+        status('Mengaktifkan izin notifikasi dan suara Android...');
+        try {
+          window.dispatchEvent(new CustomEvent('rt:enable-push'));
+          status('Permintaan aktivasi dikirim. Izinkan notifikasi pada dialog Android jika muncul.');
+        } catch (err) {
+          status('Aktivasi notifikasi Android gagal dimulai.', true);
+        }
+        window.setTimeout(function () { notifyBtn.disabled = false; refreshActionButtons(); }, 1200);
+        return;
+      }
+      // Harus dipanggil langsung dari klik pengguna agar kebijakan autoplay browser mengizinkan audio.
+      unlockNotificationAudio();
+      setupWebNotificationSound();
+      status('Mengaktifkan izin notifikasi dan suara...');
       requestWebPush().catch(function (err) { status(err.message || 'Notifikasi gagal diaktifkan.', true); })
-        .finally(function () { notifyBtn.disabled = false; });
+        .finally(function () { notifyBtn.disabled = false; refreshActionButtons(); });
     });
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' })
