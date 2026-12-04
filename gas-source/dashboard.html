@@ -2,6 +2,16 @@
   <!DOCTYPE html>
   <html lang="id">
   <head>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<script src="config.js"></script>
+<script src="assets/gas-bridge.js?v=2e1cee68"></script>
+<script src="assets/native-core.js?v=8b0bbf83"></script>
+<script src="assets/web-pdf.js?v=7a27e676"></script>
+<script src="assets/native-shim.js?v=07c959d6"></script>
+<script src="assets/pwa.js?v=dd2f484c"></script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0d6efd">
@@ -2098,6 +2108,12 @@
         <div class="mb-3" id="choiceTahunWrap"><label class="form-label small fw-semibold" for="choiceTahun">Tahun Iuran</label><select id="choiceTahun" class="form-select" onchange="changePaymentTahun(this.value)"></select><div class="form-text">Ubah tahun bila pembayaran ini untuk tahun berbeda (mis. iuran Desember 2025 yang dibayar pada Januari 2026).</div></div>
         <div class="mb-3"><label class="form-label small fw-semibold" for="choiceNominal">Nominal Tagihan (Rp)</label><div class="input-group"><input type="text" inputmode="numeric" class="form-control fw-semibold" id="choiceNominal" value="0" aria-label="Nominal tagihan" oninput="formatInputRupiah(this); updateChoiceNominalManual_()"><button type="button" class="btn btn-outline-primary" onclick="copyPaymentText('choiceNominal')"><i class="fa-regular fa-copy me-1"></i>Salin</button></div></div>
         <div class="mb-2"><label class="form-label small fw-semibold" for="choiceMetode">Metode Pembayaran</label><select class="form-select" id="choiceMetode"><option value="Transfer">Transfer</option><option value="Tunai">Cash</option></select></div>
+        <div class="alert alert-warning small mt-3 mb-2" id="choiceWarning">Pastikan pembayaran hanya dilakukan ke rekening bendahara yang tertera.</div>
+        <div class="p-3 bg-light rounded-3 border small" id="choiceBankInfo">
+          <div class="d-flex justify-content-between"><span class="text-muted">Bank</span><strong id="choiceBank">-</strong></div>
+          <div class="d-flex justify-content-between mt-1"><span class="text-muted">No. Rekening</span><strong class="font-monospace" id="choiceRekening">-</strong></div>
+          <div class="d-flex justify-content-between mt-1"><span class="text-muted">Atas Nama</span><strong id="choiceAtasNama">-</strong></div>
+        </div>
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button type="button" class="btn btn-success fw-semibold" onclick="continuePaymentFlow()"><i class="fa-solid fa-arrow-right me-1"></i>Setuju / Lanjut</button></div>
     </div></div>
@@ -2107,44 +2123,52 @@
   <div class="modal fade" id="projectPaymentChoiceModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
     <div class="modal-header bg-primary text-white"><h5 class="modal-title fw-bold">Konfirmasi Iuran Project/Sosial</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
-      <div class="mb-3"><label class="form-label small fw-semibold" for="projectChoiceWarga">Nama Warga</label><select class="form-select" id="projectChoiceWarga" onchange="updateProjectChoiceHint()"><option value="">Memuat warga...</option></select></div>
+      <div class="mb-3" id="projChoiceWargaBox"><label class="form-label small fw-semibold" for="projectChoiceWarga">Nama Warga</label><select class="form-select" id="projectChoiceWarga" onchange="updateProjectChoiceHint()"><option value="">Memuat warga...</option></select></div>
       <div class="mb-3"><label class="form-label small fw-semibold" for="projectChoiceCategory">Kategori Pembayaran</label><select class="form-select" id="projectChoiceCategory" onchange="updateProjectChoiceHint()"><option value="">Memuat kategori...</option></select></div>
       <div class="mb-3"><label class="form-label small fw-semibold" for="projectChoiceNominal">Nominal Pembayaran (Rp)</label><input type="text" inputmode="numeric" class="form-control" id="projectChoiceNominal" oninput="this.dataset.userEdited='1';formatInputRupiah(this)" placeholder="Nominal pembayaran"></div>
       <div class="small text-muted mb-3" id="projectChoiceHint">Pilih warga dan kategori untuk melihat rincian pembayaran.</div>
-      <div><label class="form-label small fw-semibold" for="projectPayChoiceMethod">Metode Pembayaran</label><select class="form-select" id="projectPayChoiceMethod"><option value="Transfer">Transfer</option><option value="Tunai">Cash</option></select></div>
+      <div class="mb-3"><label class="form-label small fw-semibold" for="projectPayChoiceMethod">Metode Pembayaran</label><select class="form-select" id="projectPayChoiceMethod"><option value="Transfer">Transfer</option><option value="Tunai">Cash</option></select></div>
+      <div class="alert alert-warning small mb-2" id="projChoiceWarning">Gunakan rekening khusus pembayaran Project/Sosial.</div>
+      <div class="p-3 bg-light rounded-3 border small" id="projectChoiceBankInfo">
+        <div class="d-flex justify-content-between"><span class="text-muted">Bank</span><strong id="projChoiceBank">-</strong></div>
+        <div class="d-flex justify-content-between mt-1"><span class="text-muted">No. Rekening</span><strong class="font-monospace" id="projChoiceNo">-</strong></div>
+        <div class="d-flex justify-content-between mt-1"><span class="text-muted">Atas Nama</span><strong id="projChoiceNama">-</strong></div>
+      </div>
     </div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button type="button" class="btn btn-success fw-semibold" onclick="continueProjectPaymentFlow()"><i class="fa-solid fa-arrow-right me-1"></i>Setuju / Lanjut</button></div>
   </div></div></div>
 
-  <!-- Modal: Bayar Iuran Sosial / Project -->
+  <!-- Popup 2: Upload bukti pembayaran Project/Sosial (detail & rekening sudah dikonfirmasi di popup 1) -->
   <div class="modal fade" id="projectPaymentModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 shadow">
-        <div class="modal-header bg-primary text-white"><h5 class="modal-title fw-bold">Form Pembayaran Iuran Sosial</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
-        <form id="projectPaymentForm">
-          <div class="modal-body">
-            <div class="d-flex align-items-center gap-2 small mb-3"><span class="badge bg-success rounded-circle p-2"><i class="fa-solid fa-check"></i></span><span class="text-muted">Pilih Detail Pembayaran</span><span class="text-muted">──────</span><span class="badge bg-primary rounded-circle p-2">2</span><b class="text-primary">Upload Bukti Pembayaran</b></div>
-            <div class="alert alert-warning small mb-3">
-              <i class="fa-solid fa-triangle-exclamation me-1"></i>
-              <span id="projWarningText">Tidak menerima pembayaran selain ke rekening bendahara.</span>
-            </div>
-            <div class="p-2 bg-light rounded-2 mb-3 small">
-              <div class="d-flex justify-content-between"><span class="text-muted">Bank</span><strong id="projBankText">BCA</strong></div>
-              <div class="d-flex justify-content-between"><span class="text-muted">No. Rekening</span><strong id="projNoText" class="font-monospace">6822090890</strong></div>
-              <div class="d-flex justify-content-between"><span class="text-muted">Atas Nama</span><strong id="projNamaText">Joni Evendi</strong></div>
-            </div>
-            <div class="mb-2 d-none" id="projPayWargaSelectBox"><label class="form-label small fw-semibold">Warga</label><select class="form-select" id="proj_pay_id_warga" onchange="updateProjectPayHint()"></select></div>
-            <div class="mb-2 d-none" id="projPayWargaNameBox"><label class="form-label small fw-semibold">Nama Warga</label><input class="form-control" id="proj_pay_nama" readonly></div>
-            <div class="row g-2"><div class="col-6"><label class="form-label small fw-semibold">Bulan (otomatis)</label><input class="form-control" id="proj_pay_bulan" readonly></div><div class="col-6"><label class="form-label small fw-semibold">Tahun</label><input class="form-control" id="proj_pay_tahun" readonly></div></div>
-            <div class="mt-3 d-none"><label class="form-label small fw-semibold">Kategori Iuran</label><select class="form-select" id="proj_pay_kategori" onchange="updateProjectPayHint(true)"><option value="THR">THR</option><option value="DONASI">DONASI</option><option value="MAULID NABI">MAULID NABI</option><option value="17 AGUSTUS">17 AGUSTUS</option></select><div class="small text-muted mt-1" id="proj_pay_hint"></div></div>
-            <div class="rounded-3 bg-primary-subtle border border-primary-subtle p-3 mb-3 small" id="projPaySummary"><b>Ringkasan pembayaran</b><div id="projPaySummaryText" class="mt-1">-</div></div><div class="mt-3"><label class="form-label small fw-semibold">Nominal Pembayaran (Rp)</label><input type="text" inputmode="numeric" class="form-control" id="proj_pay_nominal" required oninput="formatInputRupiah(this)"></div>
-            <div class="mt-3 d-none"><label class="form-label small fw-semibold">Metode Pembayaran</label><select class="form-select" id="proj_pay_metode"><option value="Transfer">Transfer</option><option value="Tunai">Tunai</option></select></div>
-            <div class="mt-3"><label class="form-label small fw-semibold">Upload Bukti Pembayaran (Wajib, gambar maks. 10MB)</label><input type="file" class="form-control" id="proj_pay_bukti" accept="image/*" required></div>
-            <div class="alert alert-info small mt-3 mb-0">Iuran dapat dicicil. Pembayaran akan berstatus <b>Menunggu Verifikasi</b> dan baru dihitung sebagai kas masuk project setelah disetujui.</div>
-          </div>
-          <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Kembali</button><button type="submit" class="btn btn-success fw-semibold"><i class="fa-solid fa-check me-1"></i>SAYA SUDAH TRANSFER</button></div>
-        </form>
-      </div>
-    </div>
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
+      <div class="modal-header bg-primary text-white"><h5 class="modal-title fw-bold">Upload Bukti Pembayaran Project/Sosial</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <form id="projectPaymentForm">
+        <div class="modal-body">
+          <div class="alert alert-success small mb-3"><i class="fa-solid fa-check-circle me-1"></i>Detail pembayaran dan rekening sudah dikonfirmasi.</div>
+          <div class="rounded-3 bg-light border p-3 mb-3 small" id="projPaySummary"><b>Ringkasan pembayaran</b><div id="projPaySummaryText" class="mt-1">-</div></div>
+          <input type="hidden" id="proj_pay_id_warga"><input type="hidden" id="proj_pay_nama"><input type="hidden" id="proj_pay_bulan"><input type="hidden" id="proj_pay_tahun"><input type="hidden" id="proj_pay_kategori"><input type="hidden" id="proj_pay_nominal"><input type="hidden" id="proj_pay_metode" value="Transfer">
+          <div><label class="form-label small fw-semibold" for="proj_pay_bukti">Upload Bukti Pembayaran (Wajib, gambar maks. 10MB)</label><input type="file" class="form-control" id="proj_pay_bukti" accept="image/*" required></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-success fw-semibold" id="btnSubmitProjectPayment"><i class="fa-solid fa-check me-1"></i>SAYA SUDAH TRANSFER</button></div>
+      </form>
+    </div></div>
+  </div>
+
+  <!-- Popup 2: Upload bukti pembayaran iuran bulanan (detail & rekening sudah dikonfirmasi di popup 1) -->
+  <div class="modal fade" id="paymentSubmitModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
+      <div class="modal-header bg-primary text-white"><h5 class="modal-title fw-bold">Upload Bukti Pembayaran Iuran</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+      <form id="paymentSubmitForm">
+        <div class="modal-body">
+          <div class="alert alert-success small mb-3"><i class="fa-solid fa-check-circle me-1"></i>Detail pembayaran dan rekening sudah dikonfirmasi.</div>
+          <div class="rounded-3 bg-light border p-3 mb-3 small" id="paySummaryText">-</div>
+          <input type="hidden" id="pay_id_warga"><input type="hidden" id="pay_bulan"><input type="hidden" id="pay_tahun"><input type="hidden" id="pay_nominal"><input type="hidden" id="pay_metode" value="Transfer"><input type="hidden" id="pay_catatan" value="">
+          <input type="file" class="form-control" id="pay_bukti_file" accept="image/*" required aria-label="Upload bukti pembayaran">
+          <div class="form-text">Unggah bukti transfer atau pembayaran yang jelas (gambar maks. 10MB).</div>
+          <div class="alert alert-warning small mt-3 mb-0 d-none" id="payAmountWarning">Nominal pembayaran berbeda dari tagihan yang dihitung sistem.</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-success fw-semibold" id="btnSubmitPayment">SAYA SUDAH TRANSFER</button></div>
+      </form>
+    </div></div>
   </div>
 
   <!-- Modal: Pengaturan Akun -->
@@ -2217,270 +2241,6 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-  <script id="rtDigitalPdfRenderer">
-/*!
- * web-pdf.js - Cetak PDF tanpa pop-up: HTML laporan -> file PDF yang langsung terunduh.
- *
- * Semua menu cetak di aplikasi memakai pola  window.open('', '_blank') + document.write(html).
- * File ini mengganti pola itu dengan pembuatan PDF di halaman sendiri (html2canvas + jsPDF):
- *   - Web  : file PDF langsung diunduh (pdf.save). Pop-up tidak pernah dibuka.
- *   - APK  : PDF disimpan ke Download/RT Digital lewat RTNative.deliver (native-core.js), lalu muncul
- *            pilihan [Simpan Sebagai...] [Bagikan] [Buka]. Tidak ada pop-up/jendela browser.
- *
- * Pustaka html2canvas & jsPDF dimuat otomatis bila belum ada di halaman (mis. index.html).
- * Dialog cetak Android hanya dipakai bila RT_CONFIG.NATIVE_PDF_MODE = 'print' (opsional),
- * atau sebagai pilihan cadangan bila pembuatan PDF gagal.
- */
-(function (g) {
-  'use strict';
-  var origOpen = g.open ? g.open.bind(g) : null;
-  var lastHtml = '', lastAt = 0;
-
-  var LIBS = {
-    html2canvas: 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
-    jspdf: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
-  };
-
-  function isNative() { try { return !!(g.Capacitor && g.Capacitor.isNativePlatform && g.Capacitor.isNativePlatform()); } catch (e) { return false; } }
-  function libsReady() { return !!(g.html2canvas && g.jspdf && g.jspdf.jsPDF); }
-
-  function loadScript(src) {
-    return new Promise(function (res, rej) {
-      var s = document.createElement('script');
-      s.src = src; s.async = true;
-      s.onload = function () { res(); };
-      s.onerror = function () { rej(new Error('Gagal memuat pustaka PDF. Periksa koneksi internet lalu coba lagi.')); };
-      document.head.appendChild(s);
-    });
-  }
-  function ensureLibs() {
-    if (libsReady()) return Promise.resolve();
-    var jobs = [];
-    if (!g.html2canvas) jobs.push(loadScript(LIBS.html2canvas));
-    if (!(g.jspdf && g.jspdf.jsPDF)) jobs.push(loadScript(LIBS.jspdf));
-    return Promise.all(jobs).then(function () {
-      if (!libsReady()) throw new Error('Pustaka PDF belum termuat. Periksa koneksi internet lalu coba lagi.');
-    });
-  }
-
-  function titleOf(html) { var m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html || ''); return (m && m[1].replace(/<[^>]+>/g, '').trim()) || 'Dokumen'; }
-  function fileName(html) {
-    var t = titleOf(html).replace(/[^\w\-\s.]+/g, '').trim().replace(/\s+/g, '_') || 'Dokumen';
-    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return t + '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.pdf';
-  }
-  // skrip bawaan dokumen (mis. window.print() otomatis) tidak boleh jalan di iframe tersembunyi
-  function stripScripts(html) { return String(html || '').replace(/<script[\s\S]*?<\/script\s*>/gi, ''); }
-
-  var VERSION = 'v5-light';
-  function isWebView() { return /;\s*wv\)/i.test(navigator.userAgent || ''); }
-  // penanda diagnosis kecil di dialog: mode apa yang terdeteksi
-  function diag() {
-    var m = isNative() ? 'APK' : (isWebView() ? 'WebView tanpa native' : 'Web');
-    return 'PDF ' + VERSION + ' · ' + m + (isNative() ? (g.RTNative ? ' · ' + String(g.RTNative.diag()).replace(/^RT-Native · /, '') : ' · native-core.js TIDAK termuat') : '');
-  }
-  function busy(msg) { if (g.Swal && Swal.fire) Swal.fire({ title: msg, footer: diag(), allowOutsideClick: false, showConfirmButton: false, didOpen: function () { Swal.showLoading(); } }); }
-  // tunggu jembatan native (native-core.js) siap (maks 3 dtk) agar tidak jatuh ke unduhan biasa di APK
-  function waitNative() {
-    return new Promise(function (res) {
-      var n = 0;
-      (function chk() { if (!isNative() || g.RTNative || ++n > 30) res(); else setTimeout(chk, 100); })();
-    });
-  }
-  function closeBusy() { try { if (g.Swal && Swal.isVisible && Swal.isVisible()) Swal.close(); } catch (e) {} }
-  function toastOk(msg) { if (g.Swal && Swal.fire) Swal.fire({ toast: true, position: 'top', icon: 'success', title: msg, showConfirmButton: false, timer: 3000 }); }
-  function fail(msg, html) {
-    if (!g.Swal) { alert('Gagal membuat PDF: ' + msg); return; }
-    var canPrint = isNative() && !!g.RTNative;
-    Swal.fire({ icon: 'error', title: 'Gagal membuat PDF', text: msg, footer: diag(), showDenyButton: canPrint,
-      confirmButtonText: 'Tutup', denyButtonText: 'Pakai dialog cetak Android' })
-      .then(function (r) {
-        if (r.isDenied && canPrint) {
-          g.RTNative.call('printHtml', { html: html, name: titleOf(html) }).catch(function (e) { Swal.fire('Gagal mencetak', g.RTNative.errMsg(e), 'error'); });
-        }
-      });
-  }
-
-  function waitReady(d) {
-    return new Promise(function (res) {
-      var t0 = Date.now();
-      (function chk() {
-        var pending = [].slice.call(d.images || []).some(function (i) { return !i.complete; });
-        if ((!pending && d.readyState !== 'loading') || Date.now() - t0 > 8000) setTimeout(res, 150); else setTimeout(chk, 100);
-      })();
-    });
-  }
-
-  function render(rawHtml) {
-    var now = Date.now();
-    if (rawHtml === lastHtml && now - lastAt < 3000) return Promise.resolve();
-    lastHtml = rawHtml; lastAt = now;
-
-    var html = stripScripts(rawHtml);
-    // Semua dokumen distandarkan ke A4 portrait. CSS landscape dari template lama
-    // tidak boleh mengubah orientasi hasil unduhan.
-    var pageWpx = 794, pageWmm = 210, pageHmm = 297, margin = 10;
-    var iframe = null;
-    var cleanup = function () { try { if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe); } catch (e) {} };
-    busy('Menyiapkan PDF...');
-
-    function explicitBreak(el, prop) {
-      if (!el || el.nodeType !== 1) return false;
-      var inline = (el.getAttribute('style') || '').toLowerCase();
-      var isAfter = String(prop || '').toLowerCase().indexOf('after') >= 0;
-      var legacyBreak = isAfter ? /page-break-after\s*:\s*(always|left|right)/ : /page-break-before\s*:\s*(always|left|right)/;
-      var modernBreak = isAfter ? /break-after\s*:\s*(page|always)/ : /break-before\s*:\s*(page|always)/;
-      if (legacyBreak.test(inline) || modernBreak.test(inline)) return true;
-      try {
-        var cs = el.ownerDocument.defaultView.getComputedStyle(el);
-        var v = String(cs[prop] || '').toLowerCase();
-        return v === 'page' || v === 'always' || v === 'left' || v === 'right';
-      } catch (e) { return false; }
-    }
-    function makeGroups(body) {
-      var nodes = [].slice.call(body.childNodes).filter(function (n) {
-        return n.nodeType === 1 || (n.nodeType === 3 && String(n.nodeValue || '').trim());
-      });
-      var groups = [], current = [];
-      nodes.forEach(function (node) {
-        if (current.length && (explicitBreak(node, 'breakBefore') || explicitBreak(node, 'pageBreakBefore'))) {
-          groups.push(current); current = [];
-        }
-        current.push(node);
-        if (explicitBreak(node, 'breakAfter') || explicitBreak(node, 'pageBreakAfter')) {
-          groups.push(current); current = [];
-        }
-      });
-      if (current.length) groups.push(current);
-      return groups.length ? groups : [nodes];
-    }
-    function appendCanvasPages(pdf, canvas, firstPage) {
-      if (!canvas || !canvas.width || !canvas.height) return firstPage;
-      var cw = pageWmm - margin * 2, ch = pageHmm - margin * 2;
-      var pxPerMm = canvas.width / cw, sliceMax = Math.max(1, Math.floor(ch * pxPerMm));
-      var safe = [];
-      // Titik potong dipilih di bawah baris tabel / blok teks, bukan di tengah elemen.
-      var candidates = [].slice.call(iframe.contentDocument.querySelectorAll('tr,h1,h2,h3,h4,p,li,hr')).filter(function(el){ return !(el.tagName === 'TR' && el.closest && el.closest('thead')); });
-      candidates.forEach(function (el) {
-        var b = el.getBoundingClientRect().bottom;
-        if (b > 0) safe.push(Math.round(b * (canvas.width / pageWpx)));
-      });
-      safe.sort(function (a, b) { return a - b; });
-      var y = 0, first = firstPage;
-      while (y < canvas.height - 2) {
-        var end = Math.min(y + sliceMax, canvas.height);
-        if (end < canvas.height) {
-          var best = -1;
-          for (var i = 0; i < safe.length; i++) {
-            if (safe[i] <= end && safe[i] > y + sliceMax * 0.15) best = safe[i];
-          }
-          if (best > 0) end = best;
-        }
-        var h = Math.max(1, end - y);
-        var part = document.createElement('canvas'); part.width = canvas.width; part.height = h;
-        var ctx = part.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, part.width, part.height);
-        ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
-        if (!first) pdf.addPage();
-        pdf.addImage(part.toDataURL('image/jpeg', 0.82), 'JPEG', margin, margin, cw, Math.min(ch, h / pxPerMm));
-        first = false; y = end;
-      }
-      return first;
-    }
-
-    return waitNative().then(function () {
-      if (isNative() && !g.RTNative) throw new Error('Modul native-core.js belum termuat. Pastikan file assets/native-core.js ikut ter-deploy, lalu buka ulang aplikasi.');
-      if (!isNative() && isWebView()) throw new Error('Fungsi native APK tidak terdeteksi (Capacitor tidak aktif di halaman ini).');
-    }).then(ensureLibs).then(function () {
-      iframe = document.createElement('iframe');
-      iframe.setAttribute('aria-hidden', 'true');
-      iframe.style.cssText = 'position:fixed;left:-20000px;top:0;border:0;width:' + pageWpx + 'px;height:1px;';
-      document.body.appendChild(iframe);
-      var d = iframe.contentDocument; d.open();
-      d.write('<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:10mm}html,body{width:794px;margin:0;padding:0;background:#fff;overflow:visible}*,*:before,*:after{box-sizing:border-box}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%}</style></head><body></body></html>');
-      d.close();
-      var parser = new DOMParser();
-      var parsed = parser.parseFromString(html, 'text/html');
-      [].slice.call(parsed.head.querySelectorAll('style,link[rel="stylesheet"]')).forEach(function (n) { d.head.appendChild(d.importNode(n, true)); });
-      var parsedBody = parsed.body;
-      d.body.style.cssText = parsedBody.getAttribute('style') || 'font-family:Arial,sans-serif;margin:0;padding:0;width:794px;background:#fff;';
-      [].slice.call(parsedBody.childNodes).forEach(function (n) { d.body.appendChild(d.importNode(n, true)); });
-      return waitReady(d).then(function () {
-        return d;
-      });
-    }).then(function (d) {
-      var groups = makeGroups(d.body);
-      var pdf = new g.jspdf.jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-      var firstPage = true, chain = Promise.resolve();
-      groups.forEach(function (group) {
-        chain = chain.then(function () {
-          // Setiap section yang meminta page-break-before dirender terpisah,
-          // sehingga header halaman 2/3 tidak pernah mengalir ke halaman ringkasan.
-          d.body.innerHTML = '';
-          group.forEach(function (node) { d.body.appendChild(node); });
-          var h = Math.max(d.body.scrollHeight, d.body.offsetHeight, d.body.getBoundingClientRect().height, 1);
-          iframe.style.height = (h + 40) + 'px';
-          return g.html2canvas(d.body, { scale: h > 7000 ? 1 : 1.25, useCORS: true, backgroundColor: '#ffffff', width: pageWpx, windowWidth: pageWpx, logging: false })
-            .then(function (canvas) { firstPage = appendCanvasPages(pdf, canvas, firstPage); });
-        });
-      });
-      return chain.then(function () {
-        var name = fileName(html);
-        cleanup();
-        if (isNative() && g.RTNative) {
-          closeBusy();
-          return g.RTNative.deliver(pdf.output('blob'), name, 'application/pdf');
-        }
-        pdf.save(name);
-        closeBusy(); toastOk('PDF berhasil diunduh');
-      });
-    }).catch(function (err) {
-      cleanup(); closeBusy();
-      fail((err && err.message) || String(err), rawHtml);
-    });
-  }
-
-  function saveBlob(blob, name) {
-    return waitNative().then(function () {
-      if (isNative()) {
-        if (!g.RTNative) throw new Error('Modul native-core.js belum termuat. Buka ulang aplikasi lalu coba lagi.');
-        return g.RTNative.deliver(blob, name || 'dokumen-rt.pdf', (blob && blob.type) || 'application/pdf');
-      }
-      var url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = name || 'dokumen-rt.pdf';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
-      toastOk('PDF berhasil diunduh');
-    });
-  }
-
-  function makeFakeWindow() {
-    var buf = [], timer = null, noop = function () {};
-    function schedule() { clearTimeout(timer); timer = setTimeout(function () { var h = buf.join(''); if (h) render(h); }, 300); }
-    var doc = {
-      open: function () { buf.length = 0; return doc; },
-      write: function () { for (var i = 0; i < arguments.length; i++) buf.push(String(arguments[i])); },
-      writeln: function () { doc.write.apply(null, arguments); buf.push('\n'); },
-      close: function () { schedule(); },
-      title: '', body: { appendChild: noop, innerHTML: '' }, head: { appendChild: noop },
-      createElement: function (t) { return document.createElement(t); }
-    };
-    var win = { document: doc, closed: false, focus: noop, blur: noop, onload: null, addEventListener: noop, removeEventListener: noop,
-      close: function () { win.closed = true; }, print: function () { schedule(); }, location: { href: '' }, setTimeout: g.setTimeout.bind(g) };
-    return win;
-  }
-
-  // available() selalu true: pustaka dimuat otomatis saat dibutuhkan
-  g.RTPdf = { render: render, saveBlob: saveBlob, makeFakeWindow: makeFakeWindow, available: function () { return true; }, libsReady: libsReady };
-
-  // window.open('') / ('about:blank') = pola cetak aplikasi -> SELALU jadi pembuatan PDF (web maupun APK),
-  // tidak pernah diteruskan ke browser. Alamat lain diteruskan seperti biasa.
-  g.open = function (url, target, feat) {
-    var u = (url == null) ? '' : String(url);
-    if (!u || u === 'about:blank') return makeFakeWindow();
-    return origOpen ? origOpen(url, target, feat) : null;
-  };
-})(window);
-  </script>
   <script>
   (function() {
     'use strict';
@@ -2539,7 +2299,7 @@
 
     // Inject branding dari template backend (anti-glitch logo & nama header)
     try {
-      var __injectedBrand = <?!= JSON.stringify(BrandSettings || {}).replace(/</g, '\\u003c') ?>;
+      var __injectedBrand = (window.__RT_BRAND__ || {});
       if (__injectedBrand && typeof __injectedBrand === 'object') {
         _brand = {
           logo_url: __injectedBrand.logo_url || '',
@@ -3116,8 +2876,8 @@
       try { sessionStorage.removeItem('rt_in_dashboard'); } catch (e0) {}
       // Pakai URL dari injeksi template (sinkron, tidak async)
       var target = '';
-      try { target = '<?= getScriptUrl() ?>'; } catch (err) {}
-      if (!target || target.indexOf('script.google.com') === -1) {
+      try { target = 'index.html'; } catch (err) {}
+      if (!target || !target) {
         // Fallback: strip ?page=dashboard dari URL sekarang
         try {
           var u = new URL(window.location.href);
@@ -4894,7 +4654,7 @@
         dbSettings.rekening_project_warning = info.warning || 'Gunakan rekening khusus pembayaran iuran Project/Sosial.';
         fillRekeningText('project');
         var setTxt = function(id, value) { var el = document.getElementById(id); if (el) el.textContent = value || '-'; };
-        setTxt('projChoiceBank', info.bank); setTxt('projChoiceNo', info.no); setTxt('projChoiceNama', info.atas_nama);
+        setTxt('projChoiceBank', info.bank); setTxt('projChoiceNo', info.no); setTxt('projChoiceNama', info.atas_nama);setTxt('projChoiceWarning',info.warning||'Gunakan rekening khusus pembayaran iuran Project/Sosial.');
         var isWarga = Auth.getRole() === 'Warga';
         var months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
         var now = new Date();
@@ -4903,8 +4663,8 @@
         var projectNominalInput = document.getElementById('projectChoiceNominal'); if(projectNominalInput){projectNominalInput.dataset.userEdited='';projectNominalInput.value='';}
         document.getElementById('proj_pay_bulan').value = months[now.getMonth()];
         document.getElementById('proj_pay_tahun').value = String(now.getFullYear());
-        document.getElementById('projPayWargaSelectBox').classList.toggle('d-none', isWarga);
-        document.getElementById('projPayWargaNameBox').classList.toggle('d-none', !isWarga);
+        var oldWargaBox=document.getElementById('projPayWargaSelectBox');if(oldWargaBox)oldWargaBox.classList.toggle('d-none',isWarga);
+        var oldNameBox=document.getElementById('projPayWargaNameBox');if(oldNameBox)oldNameBox.classList.toggle('d-none',!isWarga);
         if (isWarga) {
           var u = Auth.getUser ? (Auth.getUser() || {}) : {};
           document.getElementById('proj_pay_nama').value = u.fullname || u.nama || '';
@@ -4943,9 +4703,7 @@
         return '<option value="' + escapeHTML(n) + '">' + escapeHTML(n) + '</option>';
       }).join('');
       if (cat) cat.innerHTML = '<option value="">-- Pilih Kategori --</option>' + categoryOptions;
-      var hiddenCategory = document.getElementById('proj_pay_kategori');
-      if (hiddenCategory) hiddenCategory.innerHTML = categoryOptions;
-      if (cat && hiddenCategory) cat.value = hiddenCategory.value || '';
+      if (cat && !cat.value) cat.value = '';
       updateProjectChoiceHint();
     }
     window.updateProjectChoiceHint = function() {
@@ -4978,20 +4736,30 @@
       if (!isWarga && (!warga || !warga.value)) { Swal.fire('Pilih warga', 'Silakan pilih warga yang melakukan pembayaran.', 'warning'); return; }
       if (hiddenCat) hiddenCat.value = cat.value;
       if (hiddenWarga && !isWarga) hiddenWarga.value = warga.value;
-      if (hiddenMethod) hiddenMethod.value = document.getElementById('projectPayChoiceMethod').value;
+      var choiceMethodEl=document.getElementById('projectPayChoiceMethod');if(hiddenMethod)hiddenMethod.value=choiceMethodEl?choiceMethodEl.value:'Transfer';
       var user = Auth.getUser ? (Auth.getUser() || {}) : {};
       var name = isWarga ? (user.fullname || user.nama || '-') : ((projectWargaOptions().find(function(w){return String(w.id_warga)===String(warga.value);}) || {}).nama || '-');
-      document.getElementById('proj_pay_nama').value = name;
+      var nameEl=document.getElementById('proj_pay_nama');if(nameEl)nameEl.value=name;
       var target = Number((dbProjectTargets && dbProjectTargets[cat.value] !== undefined) ? dbProjectTargets[cat.value] : (((dbSettings || {}).nominal_project || {})[cat.value] || 0));
       var paidVerified = 0; (dbProjectRekap || []).forEach(function(r){ if(String(r.id_warga)===String(hiddenWarga.value||Auth.getIdWarga()) && String(r.kategori)===String(cat.value) && String(r.tahun||new Date().getFullYear())===String(new Date().getFullYear()) && String(r.verifikasi||'').toUpperCase()==='SUDAH TERVERIFIKASI') paidVerified += Number(r.nominal||0); });
       var remaining = Math.max(0,target-paidVerified);
-      var projectNominalInput=document.getElementById('projectChoiceNominal');var selectedProjectNominal=projectNominalInput?Number(String(projectNominalInput.value||'').replace(/[^0-9]/g,''))||0:remaining;document.getElementById('proj_pay_nominal').value = selectedProjectNominal.toLocaleString('id-ID');
+      var projectNominalInput=document.getElementById('projectChoiceNominal');var selectedProjectNominal=projectNominalInput?Number(String(projectNominalInput.value||'').replace(/[^0-9]/g,''))||0:remaining;
+      if(!(selectedProjectNominal>0)){Swal.fire('Nominal belum diisi','Masukkan nominal pembayaran lebih dari nol.','warning');return;}
+      var setVal=function(id,value){var el=document.getElementById(id);if(el)el.value=value;};
+      setVal('proj_pay_id_warga',isWarga?String(Auth.getIdWarga?Auth.getIdWarga():''):String(warga.value));
+      setVal('proj_pay_nama',name);setVal('proj_pay_kategori',cat.value);setVal('proj_pay_nominal',String(selectedProjectNominal));
+      var selectedMethod=document.getElementById('projectPayChoiceMethod')?document.getElementById('projectPayChoiceMethod').value:'Transfer';
+      setVal('proj_pay_metode',selectedMethod);
+      var submitProjectBtn=document.getElementById('btnSubmitProjectPayment');if(submitProjectBtn)submitProjectBtn.textContent=selectedMethod==='Tunai'?'SAYA SUDAH BAYAR':'SAYA SUDAH TRANSFER';
+      var months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];var today=new Date();setVal('proj_pay_bulan',months[today.getMonth()]);setVal('proj_pay_tahun',String(today.getFullYear()));
+      var proof=document.getElementById('proj_pay_bukti');if(proof)proof.value='';
       updateProjectChoiceHint();
       var sum = document.getElementById('projPaySummaryText'); if (sum) { var hintText = (document.getElementById('projectChoiceHint') || {}).innerText || ''; sum.textContent = name + ' · ' + cat.value + ' · Target ' + formatRupiah(target) + (hintText ? ' · ' + hintText.replace(/\s+/g,' ') : ''); }
       var info = document.getElementById('projWarningText');
       if (info) info.textContent = 'Kategori: ' + cat.value + ' • Warga: ' + name + '. Periksa nominal dan unggah bukti pembayaran.';
-      var first = document.getElementById('projectPaymentChoiceModal');
-      first.addEventListener('hidden.bs.modal', function() { bootstrap.Modal.getOrCreateInstance(document.getElementById('projectPaymentModal')).show(); }, { once: true });
+      var first=document.getElementById('projectPaymentChoiceModal'),second=document.getElementById('projectPaymentModal');
+      if(!first||!second){Swal.fire('Form belum siap','Komponen pembayaran Project/Sosial belum termuat lengkap. Muat ulang halaman.','error');return;}
+      first.addEventListener('hidden.bs.modal',function(){bootstrap.Modal.getOrCreateInstance(second).show();},{once:true});
       bootstrap.Modal.getOrCreateInstance(first).hide();
     };
 
@@ -5024,6 +4792,7 @@
       var kat = document.getElementById('proj_pay_kategori').value;
       var nominal = parseInt(String(document.getElementById('proj_pay_nominal').value || '').replace(/[^0-9]/g,''), 10) || 0;
       var file = document.getElementById('proj_pay_bukti');
+      if (!file) { Swal.fire('Form belum siap','Input bukti pembayaran tidak ditemukan. Muat ulang halaman.','error'); return; }
       if (!isWarga && !idW) { Swal.fire('Peringatan', 'Pilih warga terlebih dahulu.', 'warning'); return; }
       if (!kat || nominal <= 0) { Swal.fire('Peringatan', 'Kategori dan nominal wajib diisi.', 'warning'); return; }
       if (!file.files || !file.files.length) { Swal.fire('Peringatan', 'Bukti pembayaran wajib diunggah.', 'warning'); return; }
@@ -7424,7 +7193,7 @@
     window.copyPaymentText = function(id) { var el=document.getElementById(id); if(!el)return; var val=('value' in el)?el.value:el.textContent; if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(val).then(function(){showToast('Disalin ke clipboard','success');}).catch(function(){fallbackCopyPayment_(val);});}else fallbackCopyPayment_(val); };
     function fallbackCopyPayment_(val){var t=document.createElement('textarea');t.value=val;document.body.appendChild(t);t.select();try{document.execCommand('copy');showToast('Disalin ke clipboard','success');}catch(e){Swal.fire('Salin manual',val,'info');}t.remove();}
     function getPaymentWargaName_(id){var w=(dbWarga||[]).find(function(x){return String(x.id_warga)===String(id);});return w&&w.nama||((Auth.getUser()||{}).fullname)||'-';}
-    function fillPaymentBank_(){fillRekeningText();var vals=[dbSettings.rekening_bank||'BCA',dbSettings.rekening_no||'6822090890',dbSettings.rekening_atas_nama||'Joni Evendi'];['choiceBank','choiceRekening','choiceAtasNama'].forEach(function(id,i){var e=document.getElementById(id);if(e)e.textContent=vals[i];});}
+    function fillPaymentBank_(){fillRekeningText();var cfg=dbSettings||{},vals=[cfg.rekening_bank||'BCA',cfg.rekening_no||'6822090890',cfg.rekening_atas_nama||'Joni Evendi'];['choiceBank','choiceRekening','choiceAtasNama'].forEach(function(id,i){var e=document.getElementById(id);if(e)e.textContent=vals[i];});var warn=document.getElementById('choiceWarning');if(warn)warn.textContent=cfg.rekening_warning||'Tidak menerima pembayaran selain ke rekening bendahara.';}
     window.openPaymentModal = function(idWarga,nama,bulan,tahun){
       var user=Auth.getUser()||{};if(Auth.getRole()==='Warga')idWarga=Auth.getIdWarga();
       _paymentFlow={idWarga:String(idWarga||''),nama:nama||getPaymentWargaName_(idWarga)||user.fullname||'',tahun:String(tahun||new Date().getFullYear()),months:[bulan],quote:0,method:'Transfer',multi:false};
@@ -7564,23 +7333,30 @@
     window.changePaymentWarga=function(id){var w=(dbWarga||[]).find(function(x){return String(x.id_warga)===String(id);});if(!w)return;_paymentFlow.idWarga=String(id);_paymentFlow.nama=w.nama||'-';_paymentFlow.months=[];showPaymentChoice_();};
     window.recalculatePaymentQuote=function(){var total=0,months=[];if(_paymentFlow.multi){document.querySelectorAll('.payment-month-check:checked').forEach(function(cb){total+=Number(cb.dataset.rate)||0;months.push(cb.value);});_paymentFlow.months=months;}else total=_paymentFlow.quote;_paymentFlow.quote=total;var nominalEl=document.getElementById('choiceNominal');if(nominalEl)nominalEl.value=Number(total||0).toLocaleString('id-ID');if(_paymentFlow.multi)document.getElementById('choiceBulan').textContent=months.length?months.join(', '):'Belum memilih bulan';};window.updateChoiceNominalManual_=function(){var el=document.getElementById('choiceNominal');_paymentFlow.nominalEdited=true;_paymentFlow.manualNominal=el?Number(String(el.value||'').replace(/[^0-9]/g,''))||0:0;};
     window.continuePaymentFlow=function(){
-      if(_paymentFlow.loading){return;}
+      if(_paymentFlow.loading)return;
       if(!_paymentFlow.months.length){Swal.fire('Pilih bulan','Pilih minimal satu bulan yang belum lunas.','warning');return;}
-      var firstModalEl=document.getElementById('paymentChoiceModal'),firstModal=bootstrap.Modal.getInstance(firstModalEl);
-      document.getElementById('pay_id_warga').value=_paymentFlow.idWarga;
-      document.getElementById('pay_bulan').value=_paymentFlow.months.join(', ');
-      document.getElementById('pay_tahun').value=_paymentFlow.tahun;
-      var choiceNominalEl=document.getElementById('choiceNominal');var chosenNominal=choiceNominalEl?Number(String(choiceNominalEl.value||'').replace(/[^0-9]/g,''))||0:Number(_paymentFlow.quote||0);document.getElementById('pay_nominal').value=chosenNominal.toLocaleString('id-ID');
-      document.getElementById('pay_metode').value=document.getElementById('choiceMetode').value;
-      _paymentFlow.method=document.getElementById('choiceMetode').value;
-      document.getElementById('pay_catatan').value='';document.getElementById('pay_bukti_file').value='';
-      document.getElementById('paySummaryText').textContent='Nama: '+_paymentFlow.nama+' • Bulan: '+_paymentFlow.months.join(', ')+' '+_paymentFlow.tahun+' • Tagihan: '+formatRupiah(chosenNominal);
-      updatePaymentAmountWarning();
-      document.getElementById('btnSubmitPayment').textContent=_paymentFlow.method==='Tunai'?'SAYA SUDAH BAYAR':'SAYA SUDAH TRANSFER';
-      var showSecond=function(){bootstrap.Modal.getOrCreateInstance(document.getElementById('paymentSubmitModal')).show();};
-      if(firstModal){firstModalEl.addEventListener('hidden.bs.modal',showSecond,{once:true});firstModal.hide();}else showSecond();
+      var firstModalEl=document.getElementById('paymentChoiceModal');
+      var secondModalEl=document.getElementById('paymentSubmitModal');
+      var required=['pay_id_warga','pay_bulan','pay_tahun','pay_nominal','pay_metode','pay_catatan','pay_bukti_file','paySummaryText','btnSubmitPayment'];
+      var missing=required.filter(function(id){return !document.getElementById(id);});
+      if(!firstModalEl||!secondModalEl||missing.length){console.error('Elemen pembayaran bulanan tidak lengkap:',missing);Swal.fire('Form belum siap','Komponen pembayaran belum termuat lengkap. Muat ulang halaman dan coba kembali.','error');return;}
+      var get=function(id){return document.getElementById(id);};
+      var chosenNominal=get('choiceNominal')?Number(String(get('choiceNominal').value||'').replace(/[^0-9]/g,''))||0:Number(_paymentFlow.quote||0);
+      var method=get('choiceMetode')?get('choiceMetode').value:'Transfer';
+      get('pay_id_warga').value=_paymentFlow.idWarga;
+      get('pay_bulan').value=_paymentFlow.months.join(', ');
+      get('pay_tahun').value=_paymentFlow.tahun;
+      get('pay_nominal').value=String(chosenNominal);
+      get('pay_metode').value=method;
+      get('pay_catatan').value='';get('pay_bukti_file').value='';
+      get('paySummaryText').textContent='Nama: '+_paymentFlow.nama+' • Bulan: '+_paymentFlow.months.join(', ')+' '+_paymentFlow.tahun+' • Tagihan: '+formatRupiah(chosenNominal);
+      _paymentFlow.method=method;updatePaymentAmountWarning();
+      get('btnSubmitPayment').textContent=method==='Tunai'?'SAYA SUDAH BAYAR':'SAYA SUDAH TRANSFER';
+      var firstModal=bootstrap.Modal.getOrCreateInstance(firstModalEl);
+      firstModalEl.addEventListener('hidden.bs.modal',function(){bootstrap.Modal.getOrCreateInstance(secondModalEl).show();},{once:true});
+      firstModal.hide();
     };
-    window.updatePaymentAmountWarning=function(){var n=parseInt(String(document.getElementById('pay_nominal').value||'').replace(/[^0-9]/g,''),10)||0;document.getElementById('payAmountWarning').classList.toggle('d-none',n===Number(_paymentFlow.quote||0));};
+    window.updatePaymentAmountWarning=function(){var nominalEl=document.getElementById('pay_nominal'),warningEl=document.getElementById('payAmountWarning');if(!nominalEl||!warningEl)return;var n=parseInt(String(nominalEl.value||'').replace(/[^0-9]/g,''),10)||0;warningEl.classList.toggle('d-none',n===Number(_paymentFlow.quote||0));};
 
     window.downloadVerifiedReceipt = function(idWarga, bulanKey, tahun, _phoneLookupRetried) {
     var keys = ['jan','feb','mar','apr','mei','jun','jul','agt','sep','okt','nov','des'];
@@ -8242,7 +8018,7 @@
       var done = function() {
         if (finished) return; finished = true;
         Auth.clear(); hideFullPageLoading();
-        window.navigateTop("<?= getScriptUrl(); ?>", true);
+        window.navigateTop("index.html", true);
       };
       if (Auth.getToken()) { setTimeout(done, 3500); gasRun('destroySession', Auth.getToken()).then(done).catch(done); }
       else setTimeout(done, 300);
@@ -8279,7 +8055,7 @@
       if(_sessionCheckFallback) clearTimeout(_sessionCheckFallback);
       _sessionCheckFallback=setTimeout(function(){ if(_sessionCheckBusy && Auth.isVerified()) window.location.reload(); },12000);
       gasRun('checkSessionStatus',Auth.getToken()).then(function(r){
-        if(r && r.sessionExpired){ Auth.clear(); try { sessionStorage.clear(); } catch(e) {} window.location.replace("<?= getScriptUrl(); ?>"); return; }
+        if(r && r.sessionExpired){ Auth.clear(); try { sessionStorage.clear(); } catch(e) {} window.location.replace("index.html"); return; }
         if(r && r.success){ resetInactivityTimer(); if(document.body && document.body.classList.contains('loading')) document.body.classList.remove('loading'); }
       }).catch(function(){
         // Gangguan jaringan sementara tidak menghancurkan sesi; halaman tetap dapat dicoba kembali.
@@ -8294,7 +8070,7 @@
           Auth.clear();
           try { sessionStorage.clear(); } catch(e) {}
           if(token) gasRun('destroySession',token).catch(function(){});
-          window.location.replace("<?= getScriptUrl(); ?>");
+          window.location.replace("index.html");
         }, INACTIVITY_LIMIT);
       }
     };
