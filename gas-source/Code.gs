@@ -526,6 +526,10 @@ function publicCacheModulesForAction_(act) {
   if (/KONTAK_PENGURUS/.test(act)) names.push('ketua_contact');
   return names.filter(function(v, i, a) { return a.indexOf(v) === i; });
 }
+// PERFORMA SIMPAN/UPLOAD: false = setelah simpan, cache publik hanya DIBATALKAN (tidak dibangun ulang saat itu juga).
+// Dibangun lagi oleh trigger 5 menit atau oleh pembaca pertama. Ubah ke true untuk kembali ke perilaku lama
+// (cache langsung hangat, tetapi setiap simpan menunggu pembangunan ulang data keuangan/statistik publik).
+var WARM_SYNC_AFTER_WRITE_ = false;
 function logAction_(username, action, detail) {
   var act = String(action || '').toUpperCase();
   if (!/^(LOGIN|ACCEPT_TERMS|SECURITY_CHECKIN|SECURITY_CHECKOUT)/.test(act)) dataVerBump_();
@@ -540,7 +544,7 @@ function logAction_(username, action, detail) {
   // PERFORMA: ACC/tolak pembayaran TIDAK memanaskan cache secara sinkron (membangun ulang data keuangan publik
   // + statistik dashboard = beberapa detik). Cache sudah dibatalkan di atas, jadi pembacaan berikutnya / trigger
   // 5-menit membangunnya kembali; data tetap benar.
-  var skipWarm = /^(APPROVE|REJECT)_PAYMENT/.test(act);
+  var skipWarm = !WARM_SYNC_AFTER_WRITE_ || /^(APPROVE|REJECT)_PAYMENT/.test(act);
   if (modules.length && !skipWarm) { try { warmPublicCaches_('mutation:' + act, modules); } catch (eWarm) { Logger.log('Warm cache pascatransaksi gagal: ' + eWarm); } }
 }
 
@@ -584,9 +588,36 @@ function driveToLh3Url_(value) {
   return u ? u.replace('drive.google.com/uc?export=view&id=', 'lh3.googleusercontent.com/d/') : '';
 }
 
+// ==================== TANDA TANGAN DOKUMEN (diatur di Pengaturan) ====================
+// Settings key TTD_DOKUMEN = JSON { kunci_dokumen: ['Jabatan1','Jabatan2',...] } (maks. 4, urut kiri ke kanan).
+// Kunci tidak ada -> pakai bawaan di bawah. Array kosong -> dokumen dicetak tanpa blok tanda tangan.
+var SIGN_DEFAULTS_ = {"laporan_ringkasan": ["Ketua RT", "Admin", "Bendahara"], "laporan_pemeliharaan": ["Wakil RT", "Sekretaris"], "laporan_dokumentasi": ["Wakil RT", "Sekretaris"], "laporan_arus_kas": ["Ketua RT", "Admin", "Bendahara"], "arus_kas": ["Ketua RT", "Admin", "Bendahara"], "arus_kas_project": ["Ketua RT", "Admin", "Bendahara"], "kegiatan_pemeliharaan": ["Wakil RT", "Sekretaris"], "kegiatan_pembangunan": ["Wakil RT", "Sekretaris"], "rekap_iuran": ["Admin", "Bendahara"], "rekap_project": ["Admin", "Bendahara"], "kartu_iuran": ["Ketua RT", "Admin", "Bendahara"], "kartu_project": ["Ketua RT", "Admin", "Bendahara"], "pengumuman": ["Ketua RT", "Sekretaris"], "agenda": ["Ketua RT", "Sekretaris"]};
+var SIGN_CFG_MEMO_ = null;
+function getSignConfig_() {
+  if (SIGN_CFG_MEMO_ !== null) return SIGN_CFG_MEMO_;
+  var cfg = {};
+  try {
+    var sh = getAppSheet_('Settings');
+    if (sh && sh.getLastRow() > 1) {
+      var m = getColumnMap_(sh), d = sh.getDataRange().getValues();
+      for (var i = 1; i < d.length; i++) {
+        if (String(d[i][m['key']] || '').trim().toUpperCase() === 'TTD_DOKUMEN') { cfg = JSON.parse(String(d[i][m['value']] || '{}')) || {}; break; }
+      }
+    }
+  } catch (e) { cfg = {}; }
+  SIGN_CFG_MEMO_ = cfg;
+  return cfg;
+}
+function getSignRoles_(key) {
+  var v = getSignConfig_()[key];
+  if (Array.isArray(v)) return v.map(function(x) { return String(x || '').trim(); }).filter(Boolean).slice(0, 4);
+  return (SIGN_DEFAULTS_[key] || []).slice();
+}
+
 /** Render blok tanda tangan dari KONTAK_PENGURUS tanpa mengubah data transaksi. */
 function buildPdfSignaturesHtml_(roles) {
   roles = roles || [];
+  if (!roles.length) return '';
   var sheet = getPengurusSheet_();
   var values = sheet.getDataRange().getValues();
   var map = getColumnMap_(sheet);
@@ -604,6 +635,7 @@ function buildPdfSignaturesHtml_(roles) {
       var got = norm(people[j].jabatan);
       if (got === wanted || (wanted === 'wakil rt' && /wakil\s*rt|koordinator/.test(got)) || (wanted === 'seksi lingkungan' && /seksi\s*lingkungan/.test(got))) { p=people[j]; break; }
     }
+    if (!p) { for (var j2=0;j2<people.length;j2++) { var got2 = norm(people[j2].jabatan); if (wanted && got2.indexOf(wanted) >= 0 && !(wanted === 'ketua rt' && /wakil/.test(got2))) { p=people[j2]; break; } } }
     var img = p && p.url ? '<img src="'+esc(driveToLh3Url_(p.url))+'" referrerpolicy="no-referrer" style="display:block;width:auto;height:auto;max-width:100%;max-height:62px;object-fit:contain;margin:6px auto;">' : '<div style="height:74px"></div>';
     return '<td style="width:'+ (100/roles.length) +'%;max-width:'+ (100/roles.length) +'%;box-sizing:border-box;text-align:center;vertical-align:bottom;padding:8px 5px 0;font-size:11px;overflow-wrap:anywhere;word-break:normal;"><div style="font-weight:700;">'+esc(role)+'</div>'+img+'<div style="font-weight:700;overflow-wrap:anywhere;"><u>'+(p?esc(p.nama):'................................')+'</u></div></td>';
   }).join('');
@@ -2131,6 +2163,8 @@ function getDashboardData(token, opts) {
   }
   applyKategoriDefaults_(settings);
   applyKategoriMapping_(settings);
+  // Saklar Project/Sosial selalu ikut (walau 'only' tidak memuat settings) agar klien tidak jatuh ke default.
+  settings.tampilkan_rekap_project = projectFeatureVisible_() ? 'YA' : 'TIDAK';
 
   // 6. Layanan Warga (Surat, Aduan) — filter per-keluarga untuk Warga
   var suratSheet = getAppSheet_('Permohonan_Surat');
@@ -5027,6 +5061,7 @@ function getSettingsData(token) {
   }
   applyKategoriDefaults_(out);
   applyKategoriMapping_(out);
+  out.tampilkan_rekap_project = projectFeatureVisible_() ? 'YA' : 'TIDAK';
   return { success: true, settings: out };
 }
 
@@ -5046,6 +5081,17 @@ function saveSettingsData(token, obj) {
       obj.TAMPILKAN_REKAP_PROJECT = /^(TIDAK|NO|FALSE|0)$/i.test(String(obj.TAMPILKAN_REKAP_PROJECT).trim()) ? 'TIDAK' : 'YA';
       PROJECT_VIS_MEMO_ = null;
     }
+    Object.keys(obj || {}).forEach(function(k) {
+      if (String(k).toUpperCase() !== 'TTD_DOKUMEN') return;
+      if (auth.role !== 'Admin') { delete obj[k]; return; } // bukan Admin: abaikan (mis. simpan rekening mengirim ulang seluruh settings)
+      var raw = obj[k];
+      if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch (eJ) { raw = {}; } }
+      var clean = {};
+      Object.keys(SIGN_DEFAULTS_).forEach(function(dk) {
+        if (raw && Array.isArray(raw[dk])) clean[dk] = raw[dk].map(function(x) { return String(x || '').replace(/[<>"'&]/g, '').trim().slice(0, 40); }).filter(Boolean).slice(0, 4);
+      });
+      obj[k] = clean; SIGN_CFG_MEMO_ = null;
+    });
     Object.keys(obj || {}).forEach(function(k) {
       if (/_mapping$/i.test(k)) return; // daftar bawaan mapping bersifat read-only
       if ((k === 'kategori_pemasukan' || k === 'kategori_pengeluaran') && Array.isArray(obj[k])) {
@@ -6660,8 +6706,14 @@ function getLaporanBulananData(token, bulan, tahun) {
     // [FIX TTD] Tanda tangan per halaman Laporan Bulanan, diambil dari KONTAK_PENGURUS:
     // Ringkasan & Arus Kas = Ketua RT, Admin, Bendahara; Kegiatan Pemeliharaan/Pembangunan = Wakil RT, Seksi Lingkungan.
     signatures: (function() {
-      var tiga = buildPdfSignaturesHtml_(['Ketua RT', 'Admin', 'Bendahara']);
-      return { ringkasan: tiga, arus_kas: tiga, kegiatan: buildPdfSignaturesHtml_(['Wakil RT', 'Seksi Lingkungan']) };
+      var kegiatan = buildPdfSignaturesHtml_(getSignRoles_('laporan_pemeliharaan'));
+      return {
+        ringkasan: buildPdfSignaturesHtml_(getSignRoles_('laporan_ringkasan')),
+        pemeliharaan: kegiatan,
+        dokumentasi: buildPdfSignaturesHtml_(getSignRoles_('laporan_dokumentasi')),
+        arus_kas: buildPdfSignaturesHtml_(getSignRoles_('laporan_arus_kas')),
+        kegiatan: kegiatan
+      };
     })()
   };
 }
@@ -6715,7 +6767,7 @@ function getArusKasPdfHtml(token, filterData) {
   if (String(filterData.sumber || '').toUpperCase() === 'PROJECT' && !projectFeatureVisible_()) return projectHiddenResponse_();
   if (PDF_ARUS_KAS_SEMBUNYIKAN_MUTASI_ && filterData.excludeMutasi === undefined) filterData.excludeMutasi = true;
   var p = buildArusKasPdfParts_(filterData, true);
-  var signRoles = ['Ketua RT','Admin','Bendahara'];
+  var signRoles = getSignRoles_(String(filterData.sumber || '').toUpperCase() === 'PROJECT' ? 'arus_kas_project' : 'arus_kas');
   var signHtml = buildPdfSignaturesHtml_(signRoles);
   var fullHtml = '<html><head><title>Laporan Arus Kas</title><style>@page{size:A4 portrait;margin:10mm}@media print{table{width:100%;border-collapse:collapse}thead{display:table-header-group}tfoot{display:table-footer-group}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;break-inside:avoid;page-break-inside:avoid}}body{font-family:Arial,sans-serif;max-width:100%;overflow-wrap:anywhere}.rt-aruskas-pdf-table{width:100%;table-layout:fixed;border-collapse:collapse}.rt-aruskas-pdf-table td,.rt-aruskas-pdf-table th{min-width:0}.rt-aruskas-pdf-table td.rt-pdf-number{white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;font-variant-numeric:tabular-nums}</style></head><body style="font-family:Arial,sans-serif;">' + p.headerHtml + p.summaryHtml + p.cardsHtml + p.tableHtml + signHtml + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
   return { success: true, html: fullHtml };
@@ -7059,7 +7111,7 @@ function getRekapIuranPdfHtml(token, tahun, bulanFilter) {
     tableHtml += '</tr>';
   });
   tableHtml += '</tbody></table>';
-  var signHtml = buildPdfSignaturesHtml_(['Admin','Bendahara']);
+  var signHtml = buildPdfSignaturesHtml_(getSignRoles_('rekap_iuran'));
   var fullHtml = '<html><head><title>Rekap Iuran</title><style>@media print{@page{size:A4 portrait;margin:10mm}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tfoot{display:table-footer-group}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;break-inside:avoid;page-break-inside:avoid}}</style></head><body style="font-family:Arial,sans-serif;">' + headerHtml + tableHtml + signHtml + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
   return { success: true, html: fullHtml };
 }
@@ -8019,7 +8071,7 @@ function getRekapProjectPdfHtml(token, tahun, bulanFilter, kategoriFilter, statu
   });
   html += '<tr style="font-weight:bold;"><td colspan="5" style="' + th + 'text-align:right;">TOTAL TERKUMPUL (TERVERIFIKASI)</td><td style="' + th + 'text-align:right;">' + projectFmtRp_(totalTerkumpul) + '</td><td colspan="3" style="' + th + '"></td></tr>';
   html += '</tbody></table>';
-  var signHtml = buildPdfSignaturesHtml_(['Admin','Bendahara']);
+  var signHtml = buildPdfSignaturesHtml_(getSignRoles_('rekap_project'));
   var full = '<html><head><title>Rekap Iuran Project/Sosial</title><style>@media print{@page{size:A4 portrait;margin:10mm}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tfoot{display:table-footer-group}tr,td,th{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;break-inside:avoid;page-break-inside:avoid}}</style></head><body style="font-family:Arial,sans-serif;">' + headerHtml + html + signHtml + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
   return { success: true, html: full };
 }

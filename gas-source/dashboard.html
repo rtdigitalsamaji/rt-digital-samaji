@@ -20,9 +20,26 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.12/dist/sweetalert2.min.css" rel="stylesheet">
+    <script>
+    /* Status awal (sebelum render pertama) agar tombol terlarang & menu Project/Sosial tidak sempat berkedip.
+       Role dibaca dari sesi; status Project/Sosial dari cache terakhir di perangkat ini. */
+    (function(){try{
+      var u=JSON.parse(sessionStorage.getItem('auth_user')||sessionStorage.getItem('user')||'null');
+      document.documentElement.setAttribute('data-rt-role',(u&&u.role)||'');
+      if(localStorage.getItem('rt_proj_vis')==='TIDAK')document.documentElement.classList.add('project-hidden');
+    }catch(e){}})();
+    </script>
     <style>
     /* Saklar tampilan Project/Sosial (Pengaturan). Data tidak dihapus, hanya disembunyikan. */
-    body.project-hidden #btnBayarProjectIntegrated,body.project-hidden #rekapIuranKategoriMode,body.project-hidden #rekapProjectIntegratedHost,body.project-hidden #filterSumberArusKasWrap{display:none !important;}
+    .project-hidden #btnBayarProjectIntegrated,.project-hidden #rekapIuranKategoriMode,.project-hidden #rekapProjectIntegratedHost,.project-hidden #filterSumberArusKasWrap{display:none !important;}
+    /* Pembatas tampilan per role: aktif sejak render pertama (tanpa menunggu data). Logika detail tetap di applyRoleUI(). */
+    html:not([data-rt-role="Admin"]):not([data-rt-role="Bendahara"]):not([data-rt-role="Staff"]) :is(#navSettings,#btnImportWargaCSV,#btnExportWargaCSV,#btnTambahAset,#btnPrintAsetPDF,#btnExportAsetExcel,#btnBuatAgenda,#btnBuatPengumuman,#btnCetakDaftarHadir,#btnPrintUmkmPDF,#btnExportUmkmExcel,#btnCatatPemasukan,#btnIuranBroadcast,#securityShiftManagerCard){display:none !important;}
+    html:not([data-rt-role="Admin"]):not([data-rt-role="Bendahara"]) :is(#btnCatatPengeluaran,#btnLaporanBulanan,#navVerifikasiPembayaran){display:none !important;}
+    html:not([data-rt-role="Admin"]):not([data-rt-role="Staff"]) :is(#navUserMgmt,#btnAddPetugas){display:none !important;}
+    html:not([data-rt-role="Admin"]) :is(#cardTampilProject,#cardTandaTangan,#btnArsipImportCsv,[onclick*="openImportUsersModal"]){display:none !important;}
+    html[data-rt-role="Security"] #btnTambahWarga{display:none !important;}
+    html:not([data-rt-role="Warga"]) :is(#wargaServiceActions,.warga-svc-btn){display:none !important;}
+    html[data-rt-role="Warga"] #securityAdminTabsWrap{display:none !important;}
       :root {
         --primary-color: #0d6efd;
         --primary-hover: #0b5ed7;
@@ -1346,6 +1363,13 @@
                 <div class="col-12 col-md-4"><label class="form-label small fw-semibold">Atas Nama</label><input type="text" class="form-control" id="settingsRekeningProjectNama" placeholder="Nama pemilik rekening"></div>
                 <div class="col-12"><label class="form-label small fw-semibold">Warning Pembayaran</label><textarea class="form-control" id="settingsRekeningProjectWarning" rows="2" placeholder="Petunjuk pembayaran project/sosial..."></textarea></div>
               </div><div class="pt-3 border-top mt-3 text-end"><button class="btn btn-primary" type="button" onclick="saveRekeningSettings()"><i class="fa-solid fa-floppy-disk me-1"></i> Simpan Rekening Project/Sosial</button></div></div>
+            </div>
+            <div class="card border-0 shadow-sm rounded-3 mb-4 d-none" id="cardTandaTangan">
+              <div class="card-header bg-white border-0 pt-4 px-4"><h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-signature text-primary me-2"></i>Tanda Tangan Dokumen PDF</h6><p class="text-muted small mb-0 mt-1">Atur siapa yang tanda tangan di tiap dokumen cetak (maks. 4, urut dari kiri ke kanan). Kosongkan semua pilihan = dokumen dicetak tanpa kolom tanda tangan. Nama &amp; gambar TTD diambil dari menu Nomor Pengurus sesuai jabatan.</p></div>
+              <div class="card-body px-4 pb-4">
+                <div id="signSettingsBody"></div>
+                <div class="pt-3 border-top mt-3 d-flex flex-wrap gap-2 justify-content-end"><button class="btn btn-outline-secondary" type="button" onclick="resetSignSettings()"><i class="fa-solid fa-rotate-left me-1"></i> Kembalikan Bawaan</button><button class="btn btn-primary" type="button" onclick="saveSignSettings()"><i class="fa-solid fa-floppy-disk me-1"></i> Simpan</button></div>
+              </div>
             </div>
               <!-- Kontak Pengurus -->
               <div class="card border-0 shadow-sm rounded-3 mb-4">
@@ -3003,6 +3027,7 @@
         try { document.querySelectorAll('.modal-backdrop').forEach(function(b) { b.remove(); }); document.body.classList.remove('modal-open'); document.body.style.overflow = ''; } catch (e) {}
 
         lp.classList.add('d-none'); ma.classList.remove('d-none');
+        try { if (window.applyRoleUI) applyRoleUI(); } catch (eRole) {}
 
         try {
           var u = Auth.getUser() || {};
@@ -3187,7 +3212,7 @@
         window._dashIuranStatus = res.iuranStatusGlobal || window._dashIuranStatus || null;
         window._dashSecurityPetugas = (res.securityOnDuty && res.securityOnDuty.petugas) || window._dashSecurityPetugas || [];
         window._dashSecurityJadwal = (res.securityOnDuty && res.securityOnDuty.jadwal) || window._dashSecurityJadwal || [];
-        dbSettings = res.settings || dbSettings;
+        setDbSettings(res.settings);
         var prevBrand = _brand || {};
         _brand = { 
           logo_url: dbSettings.logo_url || prevBrand.logo_url || '', 
@@ -3755,7 +3780,7 @@
             window._arusKasSupportLoading = false;
             if (!r2 || !r2.success) return;
             if ((!dbWarga || !dbWarga.length) && r2.warga) dbWarga = r2.warga;
-            if (r2.settings) { dbSettings = r2.settings; isSettingsLoaded = true; }
+            if (r2.settings) { setDbSettings(r2.settings); isSettingsLoaded = true; }
             try { updateWargaDropdowns(); updateCategoryDropdowns(); updateFilterKategoriOptions(); } catch (e) {}
             if (activePage === requestedPage) renderArusKasTable();
           }).catch(function() { window._arusKasSupportLoading = false; });
@@ -3802,16 +3827,24 @@
     // ==================== ARUS KAS: JENIS (BULANAN / PROJECT-SOSIAL) ====================
     // ==================== SAKLAR TAMPILAN PROJECT/SOSIAL ====================
     window.isProjectVisible = function() {
-      var v = String((dbSettings && dbSettings.tampilkan_rekap_project) == null ? 'YA' : dbSettings.tampilkan_rekap_project).trim();
+      var v = dbSettings && dbSettings.tampilkan_rekap_project;
+      // Belum ada dari server -> pakai status terakhir yang tersimpan di perangkat (bukan default "tampil").
+      if (v == null || v === '') { try { v = localStorage.getItem('rt_proj_vis'); } catch (e) {} }
+      v = String(v == null ? 'YA' : v).trim();
       return !/^(tidak|no|false|0|sembunyi|off)$/i.test(v);
     };
     var _projVisApplied = null;
     window.applyProjectVisibility = function(force) {
       var vis = window.isProjectVisible();
+      var fromServer = dbSettings && dbSettings.tampilkan_rekap_project != null && dbSettings.tampilkan_rekap_project !== '';
+      if (fromServer) { try { localStorage.setItem('rt_proj_vis', vis ? 'YA' : 'TIDAK'); } catch (e) {} }
       if (!force && _projVisApplied === vis) return;
       _projVisApplied = vis;
-      var sw = document.getElementById('settingsTampilProject'); if (sw) sw.checked = vis;
-      document.body.classList.toggle('project-hidden', !vis);
+      // Jangan menimpa saklar yang sedang diubah Admin dan belum disimpan.
+      var sw = document.getElementById('settingsTampilProject');
+      if (sw && (force || !sw.dataset.dirty)) sw.checked = vis;
+      document.documentElement.classList.toggle('project-hidden', !vis);
+      if (document.body) document.body.classList.toggle('project-hidden', !vis);
       if (!vis) {
         var src = document.getElementById('filterSumberArusKas');
         if (src && src.value === 'project') { src.value = 'bulanan'; try { onChangeSumberArusKas(); } catch (e) {} }
@@ -3819,16 +3852,79 @@
         if (cat && cat.value !== 'bulanan') { cat.value = 'bulanan'; cat.dispatchEvent(new Event('change')); }
       }
     };
-    setInterval(function() { try { window.applyProjectVisibility(false); } catch (e) {} }, 1500);
+    // Satu pintu untuk memperbarui dbSettings dari respons server. Respons ringan (mis. only:['warga'])
+    // tidak membawa kunci saklar; nilai yang sudah diketahui dipertahankan agar tidak "melompat" ke default.
+    window.setDbSettings = function(s) {
+      if (s && typeof s === 'object') {
+        if (s.tampilkan_rekap_project == null && dbSettings && dbSettings.tampilkan_rekap_project != null) s.tampilkan_rekap_project = dbSettings.tampilkan_rekap_project;
+        dbSettings = s;
+      }
+      try { window.applyProjectVisibility(false); } catch (e) {}
+    };
+    document.addEventListener('change', function(e) {
+      if (e.target && e.target.id === 'settingsTampilProject') e.target.dataset.dirty = '1';
+    });
     window.saveProjectVisibility = function() {
-      var on = document.getElementById('settingsTampilProject').checked;
+      var swEl = document.getElementById('settingsTampilProject');
+      var on = swEl.checked;
       showFullPageLoading('Menyimpan pengaturan...');
       gasRun('saveSettingsData', Auth.getToken(), { TAMPILKAN_REKAP_PROJECT: on ? 'YA' : 'TIDAK' }).then(function(res) {
         hideFullPageLoading();
         if (!res || !res.success) throw new Error((res && res.message) || 'Gagal menyimpan.');
         dbSettings = dbSettings || {}; dbSettings.tampilkan_rekap_project = on ? 'YA' : 'TIDAK';
+        delete swEl.dataset.dirty;
         window.applyProjectVisibility(true);
         Swal.fire('Berhasil', on ? 'Rekap & Arus Kas Project/Sosial ditampilkan kembali.' : 'Rekap & Arus Kas Project/Sosial disembunyikan.', 'success');
+      }).catch(function(e) { hideFullPageLoading(); Swal.fire('Gagal', e.message, 'error'); });
+    };
+
+    // ==================== TANDA TANGAN DOKUMEN (Pengaturan) ====================
+    window.RT_SIGN_DEFAULTS = {"laporan_ringkasan": ["Ketua RT", "Admin", "Bendahara"], "laporan_pemeliharaan": ["Wakil RT", "Sekretaris"], "laporan_dokumentasi": ["Wakil RT", "Sekretaris"], "laporan_arus_kas": ["Ketua RT", "Admin", "Bendahara"], "arus_kas": ["Ketua RT", "Admin", "Bendahara"], "arus_kas_project": ["Ketua RT", "Admin", "Bendahara"], "kegiatan_pemeliharaan": ["Wakil RT", "Sekretaris"], "kegiatan_pembangunan": ["Wakil RT", "Sekretaris"], "rekap_iuran": ["Admin", "Bendahara"], "rekap_project": ["Admin", "Bendahara"], "kartu_iuran": ["Ketua RT", "Admin", "Bendahara"], "kartu_project": ["Ketua RT", "Admin", "Bendahara"], "pengumuman": ["Ketua RT", "Sekretaris"], "agenda": ["Ketua RT", "Sekretaris"]};
+    window.RT_SIGN_DOCS = [["laporan_ringkasan", "Laporan Bulanan · Ringkasan Keuangan"], ["laporan_pemeliharaan", "Laporan Bulanan · Kegiatan Pemeliharaan"], ["laporan_dokumentasi", "Laporan Bulanan · Dokumentasi Kegiatan"], ["laporan_arus_kas", "Laporan Bulanan · Rincian Arus Kas"], ["arus_kas", "PDF Arus Kas"], ["arus_kas_project", "PDF Arus Kas Project/Sosial"], ["kegiatan_pemeliharaan", "PDF Kegiatan Pemeliharaan Lingkungan"], ["kegiatan_pembangunan", "PDF Kegiatan Pembangunan Lingkungan"], ["rekap_iuran", "PDF Rekap Iuran"], ["rekap_project", "PDF Rekap Iuran Project/Sosial"], ["kartu_iuran", "Kartu Pembayaran Iuran"], ["kartu_project", "Kartu Pembayaran Project/Sosial"], ["pengumuman", "Surat Pengumuman"], ["agenda", "Surat Undangan Agenda"]];
+    window.getSignRoles_ = function(key) {
+      var cfg = dbSettings && dbSettings.ttd_dokumen;
+      if (typeof cfg === 'string') { try { cfg = JSON.parse(cfg); } catch (e) { cfg = null; } }
+      var v = cfg && cfg[key];
+      if (Array.isArray(v)) return v.map(function(x) { return String(x || '').trim(); }).filter(Boolean).slice(0, 4);
+      return (window.RT_SIGN_DEFAULTS[key] || []).slice();
+    };
+    function signRoleOptions_(selected) {
+      var base = ['Ketua RT', 'Wakil RT', 'Sekretaris', 'Bendahara', 'Admin', 'Seksi Lingkungan'], seen = {}, out = [];
+      var kontak = (typeof dbKontakPengurus !== 'undefined' && dbKontakPengurus) || window.dbKontakPengurus || [];
+      base.concat(kontak.map(function(p) { return String(p.jabatan || '').trim(); })).concat(selected || []).forEach(function(r) {
+        var k = r.toLowerCase(); if (r && !seen[k]) { seen[k] = 1; out.push(r); }
+      });
+      return out;
+    }
+    window.renderSignSettings = function(useDefaults) {
+      var host = document.getElementById('signSettingsBody'); if (!host) return;
+      var html = '';
+      window.RT_SIGN_DOCS.forEach(function(d) {
+        var roles = useDefaults ? (window.RT_SIGN_DEFAULTS[d[0]] || []) : window.getSignRoles_(d[0]);
+        var opts = signRoleOptions_(roles);
+        html += '<div class="row g-2 align-items-center mb-2 sign-row" data-doc="' + d[0] + '"><div class="col-12 col-lg-4 fw-semibold small">' + escapeHTML(d[1]) + '</div>';
+        for (var i = 0; i < 4; i++) {
+          html += '<div class="col-6 col-lg-2"><select class="form-select form-select-sm sign-slot" aria-label="' + escapeHTML(d[1]) + ' - penanda tangan ' + (i + 1) + '"><option value="">— kosong —</option>' +
+            opts.map(function(o) { return '<option value="' + escapeHTML(o) + '"' + (roles[i] === o ? ' selected' : '') + '>' + escapeHTML(o) + '</option>'; }).join('') + '</select></div>';
+        }
+        html += '</div>';
+      });
+      host.innerHTML = html;
+    };
+    window.resetSignSettings = function() { window.renderSignSettings(true); Swal.fire('Bawaan dimuat', 'Pilihan dikembalikan ke bawaan. Klik Simpan untuk menerapkan.', 'info'); };
+    window.saveSignSettings = function() {
+      var cfg = {};
+      document.querySelectorAll('#signSettingsBody .sign-row').forEach(function(row) {
+        var picked = [];
+        row.querySelectorAll('.sign-slot').forEach(function(s) { if (s.value && picked.indexOf(s.value) < 0) picked.push(s.value); });
+        cfg[row.getAttribute('data-doc')] = picked;
+      });
+      showFullPageLoading('Menyimpan tanda tangan dokumen...');
+      gasRun('saveSettingsData', Auth.getToken(), { TTD_DOKUMEN: cfg }).then(function(res) {
+        hideFullPageLoading();
+        if (!res || !res.success) throw new Error((res && res.message) || 'Gagal menyimpan.');
+        dbSettings = dbSettings || {}; dbSettings.ttd_dokumen = JSON.stringify(cfg);
+        Swal.fire('Berhasil', 'Pengaturan tanda tangan dokumen disimpan.', 'success');
       }).catch(function(e) { hideFullPageLoading(); Swal.fire('Gagal', e.message, 'error'); });
     };
 
@@ -4295,7 +4391,7 @@
       if (_bolehMutasi && _staleKat) {
         gasRun('getSettingsData', Auth.getToken()).then(function(res) {
           if (!res || !res.success) return;
-          dbSettings = res.settings || dbSettings;
+          setDbSettings(res.settings);
           isSettingsLoaded = true;
           window._katPemasukanFetchedAt = Date.now();
           _buildKatPemasukan();
@@ -4321,7 +4417,7 @@
           if (katK) katK.innerHTML = '<option value="">Memuat kategori...</option>';
           gasRun('getSettingsData', Auth.getToken()).then(function(res) {
             if (!res || !res.success) throw new Error((res && res.message) || 'Gagal memuat kategori.');
-            dbSettings = res.settings || dbSettings;
+            setDbSettings(res.settings);
             isSettingsLoaded = true;
             updateCategoryDropdowns();
           }).catch(function(e) {
@@ -5065,7 +5161,7 @@
         '<th style="' + th + 'width:12%;">BULAN</th><th style="' + th + 'width:16%;">NOMINAL</th><th style="' + th + 'width:19%;">TANGGAL PEMBAYARAN</th><th style="' + th + 'width:16%;">TOTAL</th><th style="' + th + 'width:21%;">KATEGORI</th><th style="' + th + 'width:16%;text-align:center;">STATUS</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
         '<div style="font-size:11px;line-height:1.5;margin-bottom:12px;">Pembayaran dapat dilakukan dengan cara transfer/tunai<br>Iuran dapat dicicil secara berkala setiap minggunya hingga pelunasan<br><b>Mari bersama berkontribusi membangun dan menjaga lingkungan</b></div>' +
         '<div style="border:1px solid #198754;background:#f0fdf4;padding:8px 10px;border-radius:6px;font-size:10px;line-height:1.5;margin-bottom:18px;-webkit-print-color-adjust:exact;"><div style="font-weight:700;color:#198754;margin-bottom:3px;">&#10004; BUKTI SAH</div>Setiap transaksi pembayaran tercatat ke dalam database. Kartu pembayaran ini diterbitkan melalui digital dan merupakan bukti transaksi yang sah.<br><span style="color:#555;">Ditandatangani secara elektronik pada: ' + escapeHTML(new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })) + '</span></div>' +
-        buildClientSignatureBlock_(['Ketua RT','Admin','Bendahara']) + '</div>';
+        buildClientSignatureBlock_(getSignRoles_('kartu_project')) + '</div>';
       document.getElementById('kartuIuranPreview').innerHTML = '<div style="background:#fff;max-width:800px;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,0.1);">' + bodyHtml + '</div>';
       bootstrap.Modal.getOrCreateInstance(document.getElementById('kartuIuranModal')).show();
       window._currentKartuIuranData = bodyHtml;
@@ -5284,7 +5380,7 @@
         dbPermohonanSurat = res.permohonanSurat || [];
         dbPengaduanSaran = res.pengaduanSaran || [];
         dbAset = res.aset || [];
-        dbSettings = res.settings || dbSettings;
+        setDbSettings(res.settings);
         isLayananWargaLoaded = true;
         generateNotifications();
         if (activePage === requestedPage) renderLayananWargaTables();
@@ -5360,7 +5456,7 @@
       var title='DOKUMENTASI KEGIATAN '+prefix.toUpperCase()+' LINGKUNGAN '+(mn[Number(bulan)-1]||'')+' '+tahun,rows='';
       data.forEach(function(x,i){var im=x.bukti_kegiatan?'<img src="'+escapeHTML(getDirectDriveImageUrl(x.bukti_kegiatan))+'" style="max-width:180px;max-height:120px;object-fit:contain">':'-';rows+='<tr><td>'+ (i+1)+'</td><td>'+escapeHTML(x.tanggal||'-')+'</td><td>'+escapeHTML(x.keterangan||'-')+'</td><td>'+im+'</td></tr>';});
       if(!rows)rows='<tr><td colspan="4">Belum ada dokumentasi pada periode ini.</td></tr>';
-      var html='<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>@page{size:A4 portrait;margin:12mm}body{font:12px Arial;color:#111}table{width:100%;border-collapse:collapse}td,th{border:1px solid #333;padding:7px}tr{break-inside:avoid}</style></head><body>'+buildClientPdfLetterhead_(title)+'<table><thead><tr><th>No</th><th>Tanggal</th><th>Keterangan Kegiatan</th><th>Foto</th></tr></thead><tbody>'+rows+'</tbody></table>'+buildClientSignatureBlockPlain_(['Wakil RT','Seksi Lingkungan'])+'</body></html>';
+      var html='<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>@page{size:A4 portrait;margin:12mm}body{font:12px Arial;color:#111}table{width:100%;border-collapse:collapse}td,th{border:1px solid #333;padding:7px}tr{break-inside:avoid}</style></head><body>'+buildClientPdfLetterhead_(title)+'<table><thead><tr><th>No</th><th>Tanggal</th><th>Keterangan Kegiatan</th><th>Foto</th></tr></thead><tbody>'+rows+'</tbody></table>'+buildClientSignatureBlockPlain_(getSignRoles_(isPembangunan?'kegiatan_pembangunan':'kegiatan_pemeliharaan'))+'</body></html>';
       var w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak PDF.','warning');return;}w.document.write(html);w.document.close();
     };
 
@@ -5563,7 +5659,7 @@
       gasRun('getAgendaPengumumanData', Auth.getToken()).then(function(res) {
         if (handleSessionExpired(res)) return;
         if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak merespons. Muat ulang halaman.');
-        dbAgenda = res.agenda || []; dbPengumuman = res.pengumuman || []; dbKehadiranUser = res.kehadiranUser || []; dbSettings = res.settings || dbSettings;
+        dbAgenda = res.agenda || []; dbPengumuman = res.pengumuman || []; dbKehadiranUser = res.kehadiranUser || []; setDbSettings(res.settings);
         isAgendaPengumumanLoaded = true; isSettingsLoaded = true;
         rtSnap.set('agenda_pengumuman', { agenda: dbAgenda, pengumuman: dbPengumuman, kehadiranUser: dbKehadiranUser });
         if (activePage === requestedPage) renderAgendaPengumuman();
@@ -5618,10 +5714,16 @@
         if (got === want || (want === 'wakil rt' && /wakil\s*rt|koordinator/.test(got)) || (want === 'seksi lingkungan' && /seksi\s*lingkungan/.test(got))) { hit = p; return true; }
         return false;
       });
+      if (!hit && want) (contacts || []).some(function(p) {
+        var got = norm(p.jabatan);
+        if (got.indexOf(want) >= 0 && !(want === 'ketua rt' && /wakil/.test(got))) { hit = p; return true; }
+        return false;
+      });
       return hit;
     };
     window.buildClientSignatureBlock_ = function(roles){
       roles=Array.isArray(roles)?roles:[];
+      if(!roles.length)return '';
       var contacts=window.dbKontakPengurus||dbKontakPengurus||[];
       function findPerson(role){return rtFindSignatory_(contacts,role);}
       var cells=roles.map(function(role){
@@ -5635,6 +5737,7 @@
     };
     window.buildClientSignatureBlockPlain_ = function(roles){
       roles=Array.isArray(roles)?roles:[];
+      if(!roles.length)return '';
       var contacts=window.dbKontakPengurus||dbKontakPengurus||[];
       function findPerson(role){return rtFindSignatory_(contacts,role);}
       var cells=roles.map(function(role){var person=findPerson(role),sig=person&&person.signature_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(person.signature_url))+'" referrerpolicy="no-referrer" style="display:block;width:auto;height:auto;max-width:100%;max-height:62px;margin:6px auto;object-fit:contain;">':'<div style="height:74px;"></div>';return '<div style="flex:1 1 0;min-width:0;text-align:center;vertical-align:bottom;padding:8px 5px 0;font-size:11px;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid;"><div style="font-weight:700;">'+escapeHTML(role)+'</div>'+sig+'<div style="font-weight:700;"><u>'+(person?escapeHTML(person.nama||''):'________________')+'</u></div></div>';}).join('');
@@ -5647,7 +5750,7 @@
       var o=kind==='agenda'?(dbAgenda||[]).find(function(x){return String(x.id_agenda)===String(id)}):(dbPengumuman||[]).find(function(x){return String(x.id_pengumuman)===String(id)});if(!o)return;
       var isA=kind==='agenda',title=isA?o.judul_kegiatan:o.judul,body=isA?('Dalam rangka '+(o.judul_kegiatan||'kegiatan lingkungan')+', dengan ini kami mengundang warga untuk hadir pada kegiatan berikut.\n\nHari/Tanggal: '+(o.tanggal_jam||'-')+'\nLokasi: '+(o.lokasi||'-')+'\nKategori: '+(o.kategori||'-')):(o.isi_pengumuman||''),brand=window._brand||{};
       var address='Kelurahan Sukaluyu Kecamatan Tamansari - Kabupaten Bogor',logo=brand.logo_url?'<img src="'+escapeHTML(getDirectDriveImageUrl(brand.logo_url))+'" referrerpolicy="no-referrer" style="width:72px;height:72px;object-fit:contain;margin:0 14px 0 0">':'';
-      var roles=window.RT_DOCUMENT_SIGNATORY_MATRIX[kind]||['Ketua RT','Sekretaris'];
+      var roles=getSignRoles_(kind==='agenda'?'agenda':'pengumuman');
       var signHtml=buildClientSignatureBlock_(roles);
       var bodyHtml=String(body||'').replace(/\r\n?/g,'\n').split('\n').map(function(line){return '<p>'+ (line.trim()?escapeHTML(line):'&nbsp;') +'</p>';}).join('');
       var dateText='Bogor, '+new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),w=window.open('','_blank');if(!w){Swal.fire('Popup diblokir','Izinkan popup untuk mencetak surat.','warning');return;}
@@ -6436,9 +6539,10 @@
       gasRun('getSettingsData', Auth.getToken()).then(function(res) {
         if (handleSessionExpired(res)) return;
         if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak merespons. Muat ulang halaman.');
-        dbSettings = res.settings || dbSettings;
+        setDbSettings(res.settings);
         isSettingsLoaded = true;
         updateCategoryDropdowns(); updateAsetCategoryDropdowns(); updateUmkmCategoryDropdowns();
+        try { renderSignSettings(); } catch (eSg) {}
         if (callback) callback();
       }).catch(function(err) {
         Swal.fire('Gagal', 'Gagal memuat pengaturan: ' + err.message, 'error');
@@ -6750,6 +6854,7 @@
         if (!res || !res.success) throw new Error((res && res.message) || 'Server tidak merespons. Muat ulang halaman.');
         dbKontakPengurus = res.data || [];
         renderPengurusSettingsTable();
+        try { if (document.getElementById('cardTandaTangan') && !document.querySelector('#signSettingsBody .sign-slot:focus')) renderSignSettings(); } catch (eSg2) {}
         if (cb) cb(null, dbKontakPengurus);
       }).catch(function(e) { console.error('Pengurus fetch error:', e); if (cb) cb(e); });
     };
@@ -6897,9 +7002,10 @@
         var saldoAwal = Number(cfg.saldo_awal) || 0;
         // TTD per halaman (dari menu Pengaturan > Kontak Pengurus): ringkasan & arus kas = Ketua RT, Admin, Bendahara; kegiatan = Wakil RT, Seksi Lingkungan
         var sg = res.signatures || {};
-        var sgRingkasan = sg.ringkasan || buildClientSignatureBlock_(['Ketua RT','Admin','Bendahara']);
-        var sgKegiatan = sg.kegiatan || buildClientSignatureBlock_(['Wakil RT','Seksi Lingkungan']);
-        var sgArusKas = sg.arus_kas || buildClientSignatureBlock_(['Ketua RT','Admin','Bendahara']);
+        var sgRingkasan = (sg.ringkasan != null) ? sg.ringkasan : buildClientSignatureBlock_(getSignRoles_('laporan_ringkasan'));
+        var sgPemeliharaan = (sg.pemeliharaan != null) ? sg.pemeliharaan : buildClientSignatureBlock_(getSignRoles_('laporan_pemeliharaan'));
+        var sgDokumentasi = (sg.dokumentasi != null) ? sg.dokumentasi : buildClientSignatureBlock_(getSignRoles_('laporan_dokumentasi'));
+        var sgArusKas = (sg.arus_kas != null) ? sg.arus_kas : buildClientSignatureBlock_(getSignRoles_('laporan_arus_kas'));
         var biayaFix = {};
         Object.keys(cfg.biaya_fix || {}).forEach(function(k) { var v = Number(cfg.biaya_fix[k]) || 0; if (v > 0) biayaFix[k] = v; });
         var headerHtml = buildClientPdfLetterhead_('', '', brand);
@@ -6920,7 +7026,7 @@
         var sisaDanaReal = saldoAkhirGabungan - danaDitahan;
         
         // === HALAMAN 1: Ringkasan (format Excel) ===
-        var h1 = '<div style="font-family:Arial,sans-serif;font-size:12px;color:#000;padding:20px;">' + headerHtml;
+        var h1 = '<div style="font-family:Arial,sans-serif;font-size:12px;color:#000;padding:10px 20px 0;">' + headerHtml;
         h1 += '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:15px;text-decoration:underline;">RINGKASAN KEUANGAN BULAN ' + bulan.toUpperCase() + ' ' + tahun + '</div>';
         h1 += '<table style="width:100%;border-collapse:collapse;margin-bottom:20px;font-size:12px;">';
         h1 += '<tr style="background:#f8f9fa;font-weight:bold;"><td colspan="2" style="border:1px solid #000;padding:6px;">Penerimaan Uang Kas:</td><td colspan="2" style="border:1px solid #000;padding:6px;">Pengeluaran Uang Kas:</td></tr>';
@@ -6954,7 +7060,7 @@
         h1 += '</table>' + sgRingkasan + '</div>';
         
         // === HALAMAN 2: Kegiatan Pemeliharaan ===
-        var h2 = '<div style="page-break-before:always;font-family:Arial,sans-serif;font-size:12px;color:#000;padding:20px;">' + headerHtml;
+        var h2 = '<div style="page-break-before:always;font-family:Arial,sans-serif;font-size:12px;color:#000;padding:10px 20px 0;">' + headerHtml;
         h2 += '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:15px;text-decoration:underline;">LAPORAN KEGIATAN PEMELIHARAAN LINGKUNGAN BULAN ' + bulan.toUpperCase() + ' ' + tahun + '</div>';
         h2 += '<table style="width:100%;border-collapse:collapse;font-size:11px;">';
         h2 += '<thead><tr style="background:#f8f9fa;font-weight:bold;"><th style="border:1px solid #000;padding:6px;text-align:center;width:30px;">No</th><th style="border:1px solid #000;padding:6px;text-align:left;">Tanggal</th><th style="border:1px solid #000;padding:6px;text-align:left;">Kegiatan / Keterangan</th><th style="border:1px solid #000;padding:6px;text-align:right;">Nominal</th></tr></thead><tbody>';
@@ -6963,11 +7069,11 @@
           h2 += '<tr><td style="border:1px solid #000;padding:6px;text-align:center;">' + (i+1) + '</td><td style="border:1px solid #000;padding:6px;">' + escapeHTML(x.tanggal) + '</td><td style="border:1px solid #000;padding:6px;">' + escapeHTML(x.keterangan) + '</td><td style="border:1px solid #000;padding:6px;text-align:right;">' + fmtNum(x.debit) + '</td></tr>';
         });
         h2 += '<tr style="background:#f8f9fa;font-weight:bold;"><td colspan="3" style="border:1px solid #000;padding:6px;text-align:right;">TOTAL PENGELUARAN PEMELIHARAAN</td><td style="border:1px solid #000;padding:6px;text-align:right;">' + fmtNum(res.totalPemeliharaan || 0) + '</td></tr>';
-        h2 += '</tbody></table>' + sgKegiatan + '</div>';
+        h2 += '</tbody></table>' + sgPemeliharaan + '</div>';
         
         // === HALAMAN 3: Dokumentasi Kegiatan (sumber: sheet DOKUMENTASI_KEGIATAN) ===
         var tdDok = 'border:1px solid #000;padding:6px;vertical-align:top;';
-        var h3 = '<div style="page-break-before:always;font-family:Arial,sans-serif;font-size:12px;color:#000;padding:20px;">' + headerHtml;
+        var h3 = '<div style="page-break-before:always;font-family:Arial,sans-serif;font-size:12px;color:#000;padding:10px 20px 0;">' + headerHtml;
         h3 += '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:15px;text-decoration:underline;">DOKUMENTASI KEGIATAN BULAN ' + bulan.toUpperCase() + ' ' + tahun + '</div>';
         h3 += '<table style="width:100%;border-collapse:collapse;font-size:11px;">';
         h3 += '<thead><tr style="background:#f8f9fa;font-weight:bold;"><th style="border:1px solid #000;padding:6px;text-align:center;width:30px;">No</th><th style="border:1px solid #000;padding:6px;text-align:left;width:75px;">Tanggal</th><th style="border:1px solid #000;padding:6px;text-align:left;width:85px;">Jenis</th><th style="border:1px solid #000;padding:6px;text-align:left;">Keterangan Kegiatan</th><th style="border:1px solid #000;padding:6px;text-align:center;width:190px;">Foto Dokumentasi</th></tr></thead><tbody>';
@@ -6981,16 +7087,16 @@
           var dokJenis = String(x.jenis_kegiatan || '').toLowerCase() === 'pemeliharaan' ? 'Pemeliharaan' : 'Pembangunan';
           h3 += '<tr><td style="' + tdDok + 'text-align:center;">' + (i + 1) + '</td><td style="' + tdDok + '">' + escapeHTML(x.tanggal) + '</td><td style="' + tdDok + '">' + dokJenis + '</td><td style="' + tdDok + '">' + escapeHTML(x.keterangan) + '</td><td style="' + tdDok + 'text-align:center;">' + dokFoto + '</td></tr>';
         });
-        h3 += '</tbody></table>' + sgKegiatan + '</div>';
+        h3 += '</tbody></table>' + sgDokumentasi + '</div>';
 
         // === HALAMAN 4: Rincian Arus Kas (isi sama persis dengan Cetak PDF Arus Kas bulan terpilih) ===
         var ak = res.arusKas || {};
-        var h4 = '<div style="page-break-before:always;font-family:Arial,sans-serif;font-size:12px;color:#000;padding:20px;">' + headerHtml;
+        var h4 = '<div style="page-break-before:always;font-family:Arial,sans-serif;font-size:12px;color:#000;padding:10px 20px 0;">' + headerHtml;
         h4 += '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:15px;text-decoration:underline;">RINCIAN ARUS KAS BULAN ' + bulan.toUpperCase() + ' ' + tahun + '</div>';
         h4 += (ak.summaryHtml || '') + (ak.cardsHtml || '') + (ak.tableHtml || '<p>Tidak ada data arus kas.</p>');
         h4 += sgArusKas + '</div>';
         
-        var fullHtml = '<html><head><title>Laporan Bulanan</title><style>@media print{@page{size:A4 portrait;margin:10mm} body{-webkit-print-color-adjust:exact;print-color-adjust:exact;} tr{page-break-inside:avoid;}}</style></head><body>' + h1 + h2 + h3 + h4 + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
+        var fullHtml = '<html><head><title>Laporan Bulanan</title><style>html,body{margin:0;padding:0}@media print{@page{size:A4 portrait;margin:10mm} body{-webkit-print-color-adjust:exact;print-color-adjust:exact;} tr{page-break-inside:avoid;}}</style></head><body>' + h1 + h2 + h3 + h4 + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
         
         hideFullPageLoading();
         var lm = bootstrap.Modal.getInstance(document.getElementById('laporanBulananModal'));
@@ -7710,7 +7816,7 @@
           'Setiap transaksi pembayaran tercatat ke dalam database. Kartu pembayaran ini diterbitkan melalui digital dan merupakan bukti transaksi yang sah.' +
           '<br><span style="font-size:10px;color:#555;">Ditandatangani secara elektronik pada: ' + escapeHTML(new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })) + ' &middot; Referensi: ' + escapeHTML(data.id_trx || data.referensi || '-') + '</span>' +
         '</div>' +
-        buildClientSignatureBlock_(['Ketua RT','Admin','Bendahara']) +
+        buildClientSignatureBlock_(getSignRoles_('kartu_iuran')) +
       '</div>';
 
     document.getElementById('kartuIuranPreview').innerHTML = '<div style="background:#fff;max-width:800px;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,0.1);">' + bodyHtml + '</div>';
@@ -9272,7 +9378,8 @@
     document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('rt-announcement-card')){e.preventDefault();e.target.click();}});
     // Hapus tombol aksi yang memunculkan peringatan akses terbatas untuk role non-pengelola.
     window.applyRoleUI=function(){
-      var r=role(),isManager=['Admin','Bendahara','Staff'].indexOf(r)>=0,isFinance=['Admin','Bendahara'].indexOf(r)>=0,isAdmin=r==='Admin';
+      var r=role();try{document.documentElement.setAttribute('data-rt-role',Auth.getRole()||'');}catch(e){}
+      var isManager=['Admin','Bendahara','Staff'].indexOf(r)>=0,isFinance=['Admin','Bendahara'].indexOf(r)>=0,isAdmin=r==='Admin';
       function show(id,yes){var el=document.getElementById(id);if(el)el.style.display=yes?'':'none';}
       // Pertahankan pembatasan navigasi bawaan aplikasi.
       show('navUserMgmt',['Admin','Staff'].indexOf(r)>=0);
@@ -9285,7 +9392,7 @@
       var service=document.getElementById('wargaServiceActions');if(service)service.classList.toggle('d-none',r!=='Warga');
       document.querySelectorAll('.warga-svc-btn').forEach(function(b){b.classList.toggle('d-none',r!=='Warga');});
       var lbl=document.getElementById('lblTambahWargaText');if(lbl)lbl.textContent=r==='Warga'?'Tambah Keluarga':'Tambah Warga';
-      var map={btnImportWargaCSV:isManager,btnArsipImportCsv:isAdmin,btnTambahWarga:(isManager||r==='Warga'),btnExportWargaCSV:isManager,btnTambahAset:(isManager&&r!=='Security'),btnPrintAsetPDF:(isManager&&r!=='Security'),btnExportAsetExcel:(isManager&&r!=='Security'),btnBuatAgenda:(isManager&&r!=='Security'),cardTampilProject:isAdmin,btnBuatPengumuman:isManager,btnCetakDaftarHadir:(isManager&&r!=='Security'),btnPrintUmkmPDF:isManager,btnExportUmkmExcel:isManager,btnCatatPemasukan:isManager,btnCatatPengeluaran:isFinance,btnLaporanBulanan:(isFinance&&(!window.getArusKasSumber||getArusKasSumber()!=='project')),btnIuranBroadcast:isManager,btnAddPetugas:(isAdmin||r==='Staff')};
+      var map={btnImportWargaCSV:isManager,btnArsipImportCsv:isAdmin,btnTambahWarga:(isManager||r==='Warga'),btnExportWargaCSV:isManager,btnTambahAset:(isManager&&r!=='Security'),btnPrintAsetPDF:(isManager&&r!=='Security'),btnExportAsetExcel:(isManager&&r!=='Security'),btnBuatAgenda:(isManager&&r!=='Security'),cardTampilProject:isAdmin,cardTandaTangan:isAdmin,btnBuatPengumuman:isManager,btnCetakDaftarHadir:(isManager&&r!=='Security'),btnPrintUmkmPDF:isManager,btnExportUmkmExcel:isManager,btnCatatPemasukan:isManager,btnCatatPengeluaran:isFinance,btnLaporanBulanan:(isFinance&&(!window.getArusKasSumber||getArusKasSumber()!=='project')),btnIuranBroadcast:isManager,btnAddPetugas:(isAdmin||r==='Staff')};
       var shiftMgr=document.getElementById('securityShiftManagerCard');if(shiftMgr)shiftMgr.classList.toggle('d-none',!isManager);
       document.querySelectorAll('#page-kegiatan-lingkungan button[onclick^="openDokumentasiKegiatan"]').forEach(function(b){b.classList.toggle('d-none',!isManager);});
       Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)el.classList.toggle('d-none',!map[id]);});
