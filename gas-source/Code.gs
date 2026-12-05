@@ -529,7 +529,35 @@ function publicCacheModulesForAction_(act) {
 // PERFORMA SIMPAN/UPLOAD: false = setelah simpan, cache publik hanya DIBATALKAN (tidak dibangun ulang saat itu juga).
 // Dibangun lagi oleh trigger 5 menit atau oleh pembaca pertama. Ubah ke true untuk kembali ke perilaku lama
 // (cache langsung hangat, tetapi setiap simpan menunggu pembangunan ulang data keuangan/statistik publik).
-var WARM_SYNC_AFTER_WRITE_ = false;
+var WARM_SYNC_AFTER_WRITE_ = false; // nilai BAWAAN. Bisa ditimpa tanpa edit kode lewat Script Properties (lihat fungsi di bawah).
+var WARM_SYNC_MEMO_ = null;
+/**
+ * Saklar efektif: Script Property 'WARM_SYNC_AFTER_WRITE' ('true'/'false') menang; jika belum diset, pakai konstanta di atas.
+ * HANYA memengaruhi logAction_ (pemanasan cache sesaat setelah simpan). TIDAK menyentuh trigger 5 menit
+ * (installPublicWarmCacheTrigger / warmPublicCachesScheduled_), yang tetap berjalan apa pun nilai saklar ini.
+ */
+function isWarmSyncAfterWrite_() {
+  if (WARM_SYNC_MEMO_ !== null) return WARM_SYNC_MEMO_;
+  var on = !!WARM_SYNC_AFTER_WRITE_;
+  try {
+    var p = PropertiesService.getScriptProperties().getProperty('WARM_SYNC_AFTER_WRITE');
+    if (p !== null && p !== '') on = /^(true|1|ya|on)$/i.test(String(p).trim());
+  } catch (e) {}
+  WARM_SYNC_MEMO_ = on;
+  return on;
+}
+/** Jalankan manual dari editor Apps Script: simpan jadi LAMBAT tapi cache langsung hangat (perilaku lama). */
+function aktifkanWarmSyncSetelahSimpan() { PropertiesService.getScriptProperties().setProperty('WARM_SYNC_AFTER_WRITE', 'true'); WARM_SYNC_MEMO_ = null; return cekWarmSyncSetelahSimpan(); }
+/** Jalankan manual: simpan CEPAT; cache dibangun trigger 5 menit / pengunjung pertama. */
+function matikanWarmSyncSetelahSimpan() { PropertiesService.getScriptProperties().setProperty('WARM_SYNC_AFTER_WRITE', 'false'); WARM_SYNC_MEMO_ = null; return cekWarmSyncSetelahSimpan(); }
+/** Lihat status saklar + apakah trigger 5 menit terpasang. */
+function cekWarmSyncSetelahSimpan() {
+  WARM_SYNC_MEMO_ = null;
+  var trig = ScriptApp.getProjectTriggers().filter(function(t) { return t.getHandlerFunction() === 'warmPublicCachesScheduled_'; }).length;
+  var r = { warmSyncSetelahSimpan: isWarmSyncAfterWrite_(), triggerLimaMenitTerpasang: trig > 0, jumlahTrigger: trig,
+    catatan: trig > 0 ? 'OK: trigger 5 menit aktif, tidak terpengaruh saklar.' : 'PERINGATAN: trigger 5 menit belum terpasang. Jalankan installPublicWarmCacheTrigger().' };
+  Logger.log(JSON.stringify(r)); return r;
+}
 function logAction_(username, action, detail) {
   var act = String(action || '').toUpperCase();
   if (!/^(LOGIN|ACCEPT_TERMS|SECURITY_CHECKIN|SECURITY_CHECKOUT)/.test(act)) dataVerBump_();
@@ -544,7 +572,7 @@ function logAction_(username, action, detail) {
   // PERFORMA: ACC/tolak pembayaran TIDAK memanaskan cache secara sinkron (membangun ulang data keuangan publik
   // + statistik dashboard = beberapa detik). Cache sudah dibatalkan di atas, jadi pembacaan berikutnya / trigger
   // 5-menit membangunnya kembali; data tetap benar.
-  var skipWarm = !WARM_SYNC_AFTER_WRITE_ || /^(APPROVE|REJECT)_PAYMENT/.test(act);
+  var skipWarm = !isWarmSyncAfterWrite_() || /^(APPROVE|REJECT)_PAYMENT/.test(act);
   if (modules.length && !skipWarm) { try { warmPublicCaches_('mutation:' + act, modules); } catch (eWarm) { Logger.log('Warm cache pascatransaksi gagal: ' + eWarm); } }
 }
 
