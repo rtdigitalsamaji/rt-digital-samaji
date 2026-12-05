@@ -2888,6 +2888,33 @@ function pendingReadSheet_(sheet, requiredColumns) {
   return { values: values, map: map };
 }
 
+// ==================== SAKLAR TAMPILAN PROJECT / SOSIAL ====================
+// Kunci Settings: TAMPILKAN_REKAP_PROJECT = YA | TIDAK (kosong = YA). Diatur Admin di menu Pengaturan.
+// Bila TIDAK: Rekap Iuran Project/Sosial & Arus Kas Project/Sosial disembunyikan dari semua role dan
+// endpoint backend-nya menolak/mengosongkan data. Data di sheet TIDAK diubah atau dihapus.
+var PROJECT_VIS_MEMO_ = null;
+function projectFeatureVisible_() {
+  if (PROJECT_VIS_MEMO_ !== null) return PROJECT_VIS_MEMO_;
+  var vis = true;
+  try {
+    var sh = getAppSheet_('Settings');
+    if (sh && sh.getLastRow() > 1) {
+      var m = getColumnMap_(sh), d = sh.getDataRange().getValues();
+      for (var i = 1; i < d.length; i++) {
+        if (String(d[i][m['key']] || '').trim().toUpperCase() === 'TAMPILKAN_REKAP_PROJECT') {
+          vis = !/^(TIDAK|NO|FALSE|0|SEMBUNYI|OFF)$/i.test(String(d[i][m['value']] || '').trim());
+          break;
+        }
+      }
+    }
+  } catch (e) { vis = true; }
+  PROJECT_VIS_MEMO_ = vis;
+  return vis;
+}
+function projectHiddenResponse_() {
+  return { success: false, hidden: true, message: 'Fitur Iuran/Arus Kas Project & Sosial sedang dinonaktifkan sementara oleh Admin.' };
+}
+
 function getPendingPayments(token) {
   var auth = requireRole_(token, 'Bendahara');
   if (!auth.authorized) return auth;
@@ -2908,6 +2935,7 @@ function getPendingPayments(token) {
     var groups = { BULANAN: [], PROJECT: [] };
     ['BULANAN', 'PROJECT'].forEach(function(kind) {
       var isProject = kind === 'PROJECT';
+      if (isProject && !projectFeatureVisible_()) return;
       cashViewSourceSheets_({ kind: kind }).forEach(function(sh) {
         if (sh.getLastRow() < 2) return;
         var src = pendingReadSheet_(sh, ['ID_TRX','JENIS_TRANSAKSI','STATUS_PEMBAYARAN','TANGGAL','ID_WARGA','NAMA_WARGA','BLOK_RUMAH','NO_RUMAH','STATUS_TINGGAL','KATEGORI','BULAN_IURAN','TAHUN_IURAN','BULAN','TAHUN','KETERANGAN','METODE_PEMBAYARAN','METODE','KREDIT','CREDIT','SALDO','BUKTI_PEMBAYARAN']);
@@ -5013,6 +5041,11 @@ function saveSettingsData(token, obj) {
     var m = getColumnMap_(sh);
     var d = sh.getDataRange().getValues();
     var kmSave = getKategoriMapping_();
+    if (Object.prototype.hasOwnProperty.call(obj || {}, 'TAMPILKAN_REKAP_PROJECT')) {
+      if (auth.role !== 'Admin') return { success: false, message: 'Hanya Admin yang dapat mengubah tampilan Project/Sosial.' };
+      obj.TAMPILKAN_REKAP_PROJECT = /^(TIDAK|NO|FALSE|0)$/i.test(String(obj.TAMPILKAN_REKAP_PROJECT).trim()) ? 'TIDAK' : 'YA';
+      PROJECT_VIS_MEMO_ = null;
+    }
     Object.keys(obj || {}).forEach(function(k) {
       if (/_mapping$/i.test(k)) return; // daftar bawaan mapping bersifat read-only
       if ((k === 'kategori_pemasukan' || k === 'kategori_pengeluaran') && Array.isArray(obj[k])) {
@@ -5055,7 +5088,7 @@ function getPublicSettings() {
       menu_logo_url: true, favicon_url: true,
       perumahan: true, rt_name: true, rw_name: true, kelurahan: true,
       kecamatan: true, nama_ketua: true, nama_bendahara: true,
-      kategori_surat: true
+      kategori_surat: true, tampilkan_rekap_project: true
     };
     for (var i = 1; i < data.length; i++) {
       var key = String(data[i][map['key']] || '').trim().toLowerCase();
@@ -5526,7 +5559,7 @@ function securityShiftsForAbsen_(idSecurity, now) {
   for (var j = 1; j < jd.length; j++) {
     var id = String(v2Cell_(jd[j], jm, 'ID_JADWAL', '') || '');
     if (!id || id.indexOf('__SHIFT_CONFIG__') === 0) continue;
-    if (String(v2Cell_(jd[j], jm, 'ID_SECURITY', '') || '') !== String(idSecurity)) continue;
+    if (String(v2Cell_(jd[j], jm, 'ID_SECURITY', '') || '').trim().toUpperCase() !== String(idSecurity || '').trim().toUpperCase()) continue;
     var tgl = auditDateKey_(v2Cell_(jd[j], jm, 'TANGGAL', ''));
     var isToday = tgl === todayStr, isYesterday = tgl === yesterdayStr;
     if (!isToday && !isYesterday) continue;
@@ -5548,12 +5581,64 @@ function securityShiftsForAbsen_(idSecurity, now) {
 }
 
 /**
- * Absensi mandiri Security.
+ * Menentukan ID_SECURITY milik akun Security yang sedang login.
+ * 1) ID di DATA_USER dipakai bila ada di SECURITY_PETUGAS (huruf besar/kecil & spasi diabaikan).
+ * 2) Bila kosong / tidak cocok: dicocokkan lewat nama lengkap atau username dengan kolom NAMA di
+ *    SECURITY_PETUGAS, lalu tautan diperbaiki otomatis di DATA_USER (sekali saja).
+ * Mengembalikan { id, nama, repaired, linked }.
  */
-function securityAbsenSelf(token, tipe, foto) {
+function securityResolveId_(auth) {
+  var current = String(auth.id_security || '').trim();
+  var psh = getAppSheet_('SecurityPetugas');
+  if (!psh || psh.getLastRow() < 2) return { id: current, nama: '', repaired: false, linked: !!current };
+  var pm = getColumnMap_(psh), pd = psh.getDataRange().getValues();
+  function norm(x) { return String(x || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  var wanted = current.toUpperCase();
+  var full = norm(v2Fullname_(auth.username)), uname = norm(auth.username);
+  var exact = null, loose = [];
+  for (var p = 1; p < pd.length; p++) {
+    var id = String(v2Cell_(pd[p], pm, 'ID_SECURITY', '') || '').trim();
+    if (!id) continue;
+    var nama = String(v2Cell_(pd[p], pm, 'NAMA', '') || '');
+    if (wanted && id.toUpperCase() === wanted) return { id: id, nama: nama, repaired: false, linked: true };
+    var nn = norm(nama);
+    if (!nn) continue;
+    if (nn === full || nn === uname) { if (!exact) exact = { id: id, nama: nama }; }
+    else if ((full.length >= 3 && (nn.indexOf(full) === 0 || full.indexOf(nn) === 0)) ||
+             (uname.length >= 3 && (nn.indexOf(uname) === 0 || uname.indexOf(nn) === 0))) loose.push({ id: id, nama: nama });
+  }
+  var hit = exact || (loose.length === 1 ? loose[0] : null);
+  if (!hit) return { id: current, nama: '', repaired: false, linked: false };
+  try {
+    var ush = getAppSheet_('Users');
+    if (ush) {
+      ensureUserColumns_(ush);
+      var um = getColumnMap_(ush), ud = ush.getDataRange().getValues();
+      for (var u = 1; u < ud.length; u++) {
+        if (String(ud[u][um['username']]).toLowerCase().trim() === String(auth.username).toLowerCase().trim()) {
+          ush.getRange(u + 1, um['id_security'] + 1).setValue(hit.id);
+          break;
+        }
+      }
+      publicCacheClear_(true);
+      AUTH_MEMO_ = {};
+      var al = getAppSheet_('AuditLog');
+      if (al) al.appendRow([new Date(), auth.username, 'AUTO_LINK_SECURITY', ('Akun ditautkan otomatis ke ' + hit.id + ' (' + hit.nama + ')').substring(0, 500)]);
+    }
+  } catch (eLink) { Logger.log('Auto-link ID_SECURITY gagal: ' + eLink); }
+  return { id: hit.id, nama: hit.nama, repaired: true, linked: true };
+}
+
+/**
+ * Absensi mandiri Security.
+ * idJadwal (opsional): shift yang dipilih petugas; bila kosong dipilih otomatis.
+ */
+function securityAbsenSelf(token, tipe, foto, idJadwal) {
   var auth = requireRole_(token, 'Security');
   if (!auth.authorized) return auth;
-  if (!auth.id_security) return { success: false, message: 'Akun Security belum terhubung ke ID_SECURITY. Hubungi Admin.' };
+  var secLink = securityResolveId_(auth);
+  if (!secLink.linked || !secLink.id) return { success: false, message: 'Akun Security belum terhubung ke data petugas (ID_SECURITY). Hubungi Admin.' };
+  auth.id_security = secLink.id;
   if (!foto) return { success: false, message: 'Bukti foto wajib diunggah.' };
   tipe = String(tipe || '').toLowerCase();
   if (tipe !== 'checkin' && tipe !== 'checkout') return { success: false, message: 'Tipe absen tidak valid.' };
@@ -5567,6 +5652,7 @@ function securityAbsenSelf(token, tipe, foto) {
     // Shift hari ini + shift lintas tengah malam dari kemarin (agar check-out dini hari tetap bisa).
     var jadwalHariIni = securityShiftsForAbsen_(auth.id_security, now);
     if (jadwalHariIni === null) return { success: false, message: 'Sheet SecurityJadwal tidak ditemukan.' };
+    if (idJadwal) jadwalHariIni = jadwalHariIni.filter(function (x) { return String(x.id_jadwal) === String(idJadwal); });
     if (!jadwalHariIni.length) return { success: false, message: 'Anda tidak punya jadwal hari ini.' };
 
     var absenSheet = getAppSheet_('SecurityAbsensi');
@@ -5651,23 +5737,18 @@ function securityAbsenSelf(token, tipe, foto) {
 function getSecuritySelfStatus(token) {
   var auth = requireRole_(token, 'Security');
   if (!auth.authorized) return auth;
-  if (!auth.id_security) return { success: true, data: [], message: 'Akun belum terhubung ID_SECURITY.' };
+  var secLink = securityResolveId_(auth);
+  if (!secLink.linked || !secLink.id) return { success: true, data: [], linked: false, message: 'Akun Anda belum terhubung ke data petugas Security (ID_SECURITY). Hubungi Admin untuk menautkan akun ini.' };
+  auth.id_security = secLink.id;
 
   var now = new Date();
   var todayStr = Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd');
 
   var absenSheet = getAppSheet_('SecurityAbsensi');
-  var petugasSheet = getAppSheet_('SecurityPetugas');
   var shifts = securityShiftsForAbsen_(auth.id_security, now);
   if (shifts === null) return { success: true, data: [] };
 
-  var namaPetugas = '';
-  if (petugasSheet) {
-    var pm = getColumnMap_(petugasSheet), pd = petugasSheet.getDataRange().getValues();
-    for (var p = 1; p < pd.length; p++) {
-      if (String(v2Cell_(pd[p], pm, 'ID_SECURITY', '')) === String(auth.id_security)) { namaPetugas = v2Cell_(pd[p], pm, 'NAMA', ''); break; }
-    }
-  }
+  var namaPetugas = secLink.nama || '';
 
   var absenMap = {};
   if (absenSheet && absenSheet.getLastRow() > 1) {
@@ -5704,7 +5785,7 @@ function getSecuritySelfStatus(token) {
       sudah_checkout: !!absen.jam_checkout
     });
   });
-  return { success: true, data: result, nama_petugas: namaPetugas, today: todayStr };
+  return { success: true, data: result, nama_petugas: namaPetugas, today: todayStr, linked: true };
 }
 
 function getSecurityAbsensi(token, filter) {
@@ -5886,7 +5967,7 @@ function uploadFileToDrive(token, base64Data, fileName, mimeType, type) {
     var session = validateSession_(token);
     if (!session.valid) return { success: false, message: 'Autentikasi gagal.' };
   }
-  var allowedTypes = ['Pemasukan', 'Pengeluaran', 'Aset', 'Pengaduan', 'Logo', 'Agenda', 'UMKM', 'UMKM_Foto', 'Tanda Tangan Pengurus', 'Kegiatan Lingkungan'];
+  var allowedTypes = ['Pemasukan', 'Pengeluaran', 'Aset', 'Pengaduan', 'Logo', 'Agenda', 'UMKM', 'UMKM_Foto', 'Tanda Tangan Pengurus', 'Kegiatan Lingkungan', 'Absensi Security'];
   if (allowedTypes.indexOf(type) === -1) return { success: false, message: 'Tipe folder tidak valid: ' + String(type || '-') };
 
   var safeName = String(fileName || '').replace(/[\\/\r\n\0]/g, '_').replace(/[^A-Za-z0-9._ -]/g, '_').substring(0, 100);
@@ -6631,6 +6712,7 @@ function getArusKasPdfHtml(token, filterData) {
   if (!auth.authorized) return auth;
 
   filterData = filterData || {};
+  if (String(filterData.sumber || '').toUpperCase() === 'PROJECT' && !projectFeatureVisible_()) return projectHiddenResponse_();
   if (PDF_ARUS_KAS_SEMBUNYIKAN_MUTASI_ && filterData.excludeMutasi === undefined) filterData.excludeMutasi = true;
   var p = buildArusKasPdfParts_(filterData, true);
   var signRoles = ['Ketua RT','Admin','Bendahara'];
@@ -7183,6 +7265,7 @@ function getProjectCategories_() {
 function getProjectCategories(token) {
   var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return auth;
+  if (!projectFeatureVisible_()) return projectHiddenResponse_();
   return { success: true, data: getProjectCategories_() };
 }
 
@@ -7193,6 +7276,7 @@ function getProjectCategories(token) {
 function getProjectCategoryOptions(token) {
   var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return auth;
+  if (!projectFeatureVisible_()) return projectHiddenResponse_();
   if (auth.role === 'Security') return { success: false, message: 'Role Security tidak memiliki akses kategori iuran project.' };
   try {
     var targets = getProjectTargets_();
@@ -7215,6 +7299,7 @@ function getProjectCategoryOptions(token) {
 function getProjectPaymentInfo(token) {
   var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return auth;
+  if (!projectFeatureVisible_()) return projectHiddenResponse_();
   if (auth.role === 'Security') return { success: false, message: 'Role Security tidak memiliki akses pembayaran iuran.' };
   var out = { bank: '', no: '', atas_nama: '', warning: 'Gunakan rekening khusus pembayaran iuran Project/Sosial.' };
   var sh = getAppSheet_('Settings');
@@ -7426,6 +7511,7 @@ function projectFindWarga_(idWarga) {
 function submitProjectPayment(token, form) {
   var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return auth;
+  if (!projectFeatureVisible_()) return projectHiddenResponse_();
   if (auth.role === 'Security') return { success: false, message: 'Role Security tidak memiliki akses pembayaran iuran.' };
   var lock = LockService.getScriptLock();
   var locked = false;
@@ -7509,6 +7595,7 @@ function submitProjectPayment(token, form) {
 function saveKasMasukProject(token, f) {
   var auth = requireRole_(token, 'Staff');
   if (!auth.authorized) return auth;
+  if (!projectFeatureVisible_()) return projectHiddenResponse_();
   var lock = LockService.getScriptLock();
   var locked = false;
   try {
@@ -7607,6 +7694,7 @@ function saveKasMasukProject(token, f) {
 function saveKasKeluarProject(token, f) {
   var auth = requireRole_(token, 'Bendahara');
   if (!auth.authorized) return auth;
+  if (!projectFeatureVisible_()) return projectHiddenResponse_();
   var lock = LockService.getScriptLock();
   var locked = false;
   try {
@@ -7706,6 +7794,7 @@ function projectArusKasData_(auth) {
 function getRekapProject(token, tahun) {
   var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return auth;
+  if (!projectFeatureVisible_()) return projectHiddenResponse_();
   if (auth.role === 'Security') return { success: false, message: 'Role Security tidak memiliki akses Rekap Iuran Project/Sosial.' };
   try {
     // Endpoint rekap bersifat read-only. Sinkronisasi REKAP_IURAN_PROJECT
@@ -7782,6 +7871,7 @@ function getRekapProject(token, tahun) {
 function getKartuProjectData(token, idWarga, tahun) {
   var auth = requireRole_(token, 'Warga');
   if (!auth.authorized) return auth;
+  if (!projectFeatureVisible_()) return projectHiddenResponse_();
   if (auth.role === 'Security') return { success: false, message: 'Role Security tidak memiliki akses.' };
   try {
     idWarga = auth.role === 'Warga' ? String(auth.id_warga || '') : String(idWarga || '').trim();
@@ -8950,6 +9040,7 @@ function arusKasGetData(token, sumber) {
   try {
     var kind = String(sumber || '').toUpperCase() === 'PROJECT' ? 'PROJECT' : 'BULANAN';
     var isProject = kind === 'PROJECT';
+    if (isProject && !projectFeatureVisible_()) return { success: true, hidden: true, sumber: 'PROJECT', iuran: [], keluar: [], opening: 0, kategori: [] };
     var isSecurity = auth.role === 'Security';
     var isWargaRole = auth.role === 'Warga';
     var myId = String(auth.id_warga || '');
