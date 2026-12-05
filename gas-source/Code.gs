@@ -537,7 +537,11 @@ function logAction_(username, action, detail) {
     if (sheet) sheet.appendRow([new Date(), username || 'SISTEM', action, String(detail || '').substring(0, 500)]);
   } catch (e) { Logger.log('Gagal audit log: ' + e.toString()); }
   // Refresh hanya modul terdampak setelah transaksi selesai; modul lain tetap warm.
-  if (modules.length) { try { warmPublicCaches_('mutation:' + act, modules); } catch (eWarm) { Logger.log('Warm cache pascatransaksi gagal: ' + eWarm); } }
+  // PERFORMA: ACC/tolak pembayaran TIDAK memanaskan cache secara sinkron (membangun ulang data keuangan publik
+  // + statistik dashboard = beberapa detik). Cache sudah dibatalkan di atas, jadi pembacaan berikutnya / trigger
+  // 5-menit membangunnya kembali; data tetap benar.
+  var skipWarm = /^(APPROVE|REJECT)_PAYMENT/.test(act);
+  if (modules.length && !skipWarm) { try { warmPublicCaches_('mutation:' + act, modules); } catch (eWarm) { Logger.log('Warm cache pascatransaksi gagal: ' + eWarm); } }
 }
 
 // ==================== HEADER / KOLOM DINAMIS ====================
@@ -2646,50 +2650,57 @@ function v2HasValidPaymentDate_(value) {
   return !isNaN(date.getTime());
 }
 
-function approvePayment(token, id) { return v2ApprovePayment(token, id); }
-function v2ApprovePayment(token, id) {
+function approvePayment(token, id, deferNotif) { return v2ApprovePayment(token, id, deferNotif); }
+function v2ApprovePayment(token, id, deferNotif) {
   var auth = requireRole_(token, 'Bendahara');
   if (!auth.authorized) return auth;
-  if (/^(KMP-|SM-)/.test(String(id))) return projectApprove_(auth, id); // KMP baru; SM legacy
+  if (/^(KMP-|SM-)/.test(String(id))) return projectApprove_(auth, id, deferNotif); // KMP baru; SM legacy
 
   var lock = LockService.getScriptLock();
-  var locked = false;
+  var locked = false, result = null, notifOpts = null;
   try {
-    lock.waitLock(10000); locked = true;
+    lock.waitLock(20000); locked = true;
 
-    // Cari referensi langsung ke baris fisik KAS_ALL_TUNAI/TRANSFER.
-    // Hindari membangun ulang seluruh empat buku kas hanya untuk satu persetujuan.
+    // PERFORMA: cari langsung SATU baris di KAS_ALL_TUNAI/TRANSFER (tanpa membangun ulang seluruh buku kas).
     var cfg = CASH_VIEWS_.Iuran;
-    var view = cashVirtualSheet_(cfg);
-    var m = getColumnMap_(view);
-    var refs = cashVirtualRows_(cfg);
-    var target = null;
-    for (var i = 0; i < refs.length; i++) {
-      if (String(refs[i].ID_TRX_MASUK || refs[i].ID_TRX || '') === String(id)) { target = refs[i]; break; }
-    }
+    var m = cashViewColumnMap_(cfg);
+    var target = cashFindRefById_(cfg, id);
     if (!target) throw new Error('Transaksi tidak ditemukan.');
     var status = String(target.STATUS_PEMBAYARAN || '').trim().toUpperCase();
+    var r = cfg.headers.map(function(h) { return target[h] === undefined ? '' : target[h]; });
+    if (status === 'SUDAH TERVERIFIKASI') {
+      // Idempoten: bila ACC sebelumnya sudah tersimpan tetapi respons terputus (timeout), pengulangan tetap dianggap berhasil.
+      return {
+        success: true, already: true, id_trx_masuk: id, status_pembayaran: 'SUDAH TERVERIFIKASI',
+        id_warga: v2Cell_(r, m, 'ID_WARGA', ''), bulan_iuran: v2Cell_(r, m, 'BULAN_IURAN', ''),
+        tahun_iuran: v2Cell_(r, m, 'TAHUN_IURAN', ''), kredit: v2Cell_(r, m, 'KREDIT', 0),
+        bukti_pembayaran: v2Cell_(r, m, 'BUKTI_PEMBAYARAN', '')
+      };
+    }
     if (status !== 'MENUNGGU VERIFIKASI') throw new Error('Transaksi bukan pembayaran yang menunggu verifikasi.');
 
     var physicalMap = target._map || {};
     if (physicalMap.STATUS_PEMBAYARAN === undefined) throw new Error('Kolom STATUS_PEMBAYARAN tidak ditemukan.');
+    var cells = [{ c: physicalMap.STATUS_PEMBAYARAN, v: 'SUDAH TERVERIFIKASI' }];
+    var dateFilled = false;
     // Isi tanggal verifikasi jika transaksi lama belum memiliki tanggal; tanggal yang sudah ada tidak diubah.
     if (physicalMap.TANGGAL !== undefined && !v2HasValidPaymentDate_(target.TANGGAL)) {
       target.TANGGAL = new Date();
-      target._sheet.getRange(target._row, physicalMap.TANGGAL + 1).setValue(target.TANGGAL);
+      cells.push({ c: physicalMap.TANGGAL, v: target.TANGGAL });
+      dateFilled = true;
     }
-    target._sheet.getRange(target._row, physicalMap.STATUS_PEMBAYARAN + 1).setValue('SUDAH TERVERIFIKASI');
-    target.STATUS_PEMBAYARAN = 'SUDAH TERVERIFIKASI';
     if (physicalMap.VERIFIKASI_ADMIN !== undefined) {
-      var verifierName = v2Fullname_(auth.username);
-      target._sheet.getRange(target._row, physicalMap.VERIFIKASI_ADMIN + 1).setValue(verifierName);
+      var verifierName = v2FullnameFast_(auth.username);
+      cells.push({ c: physicalMap.VERIFIKASI_ADMIN, v: verifierName });
       target.VERIFIKASI_ADMIN = verifierName;
     }
-
-    // Data transaksi untuk sinkronisasi Rekap Iuran disusun dari header virtual yang konsisten.
-    var r = cfg.headers.map(function(h) { return target[h] === undefined ? '' : target[h]; });
+    sheetWriteRowCells_(target._sheet, target._row, cells);   // 1-2 panggilan tulis, bukan 3 terpisah
+    target.STATUS_PEMBAYARAN = 'SUDAH TERVERIFIKASI';
+    r = cfg.headers.map(function(h) { return target[h] === undefined ? '' : target[h]; });
     cashInvalidate_();
-    rebuildAllCashBalances_([target._sheet.getName()]);
+    // Kolom SALDO adalah rumus yang membaca STATUS_PEMBAYARAN, jadi saldo terhitung ulang otomatis oleh Sheets.
+    // Rebuild penuh hanya perlu bila TANGGAL baru diisi (urutan baris bisa berubah).
+    if (dateFilled) rebuildAllCashBalances_([target._sheet.getName()]);
 
     if (String(v2Cell_(r, m, 'KATEGORI', '')).toUpperCase() === 'IPL') {
       var bulanVal = String(v2Cell_(r, m, 'BULAN_IURAN', ''));
@@ -2699,23 +2710,17 @@ function v2ApprovePayment(token, id) {
         v2UpdateRekapAfterApprove_(r, m);
       }
     }
-    logAction_(auth.username, 'APPROVE_PAYMENT', 'Menyetujui pembayaran ' + id);
 
-    // [v2.7] Notif ke warga: pembayaran diverifikasi
-    try {
-      var idWNotif = String(v2Cell_(r, m, 'ID_WARGA', ''));
-      var bulanNotif = String(v2Cell_(r, m, 'BULAN_IURAN', '') || '');
-      var tahunNotif = String(v2Cell_(r, m, 'TAHUN_IURAN', '') || '');
-      var nominalNotif = Number(v2Cell_(r, m, 'KREDIT', 0) || 0);
-      notifCreate_({
-        targetIdWarga: idWNotif,
-        judul: 'Pembayaran Iuran Diverifikasi',
-        pesan: 'Pembayaran ' + bulanNotif + ' ' + tahunNotif + ' sebesar Rp ' + nominalNotif.toLocaleString('id-ID') + ' telah diverifikasi.',
-        linkPage: 'ceklist-iuran'
-      });
-    } catch (eNotif) { Logger.log('Notif approve error: ' + eNotif.message); }
-
-    return {
+    var bulanNotif = String(v2Cell_(r, m, 'BULAN_IURAN', '') || '');
+    var tahunNotif = String(v2Cell_(r, m, 'TAHUN_IURAN', '') || '');
+    var nominalNotif = Number(v2Cell_(r, m, 'KREDIT', 0) || 0);
+    notifOpts = {
+      targetIdWarga: String(v2Cell_(r, m, 'ID_WARGA', '')),
+      judul: 'Pembayaran Iuran Diverifikasi',
+      pesan: 'Pembayaran ' + bulanNotif + ' ' + tahunNotif + ' sebesar Rp ' + nominalNotif.toLocaleString('id-ID') + ' telah diverifikasi.',
+      linkPage: 'ceklist-iuran'
+    };
+    result = {
       success: true,
       id_trx_masuk: id,
       status_pembayaran: 'SUDAH TERVERIFIKASI',
@@ -2730,6 +2735,15 @@ function v2ApprovePayment(token, id) {
   } finally {
     if (locked) lock.releaseLock();
   }
+
+  // Di luar kunci: tidak menahan antrean ACC lain.
+  try { logAction_(auth.username, 'APPROVE_PAYMENT', 'Menyetujui pembayaran ' + id); } catch (eLog) { Logger.log('Log approve: ' + eLog.message); }
+  // [v2.7] Notif ke warga: pembayaran diverifikasi (ditunda bila aplikasi meminta deferNotif)
+  try {
+    if (!(deferNotif && approvalNotifDefer_(id, notifOpts))) notifCreate_(notifOpts);
+    else result.notif_deferred = true;
+  } catch (eNotif) { Logger.log('Notif approve error: ' + eNotif.message); }
+  return result;
 }
 
 /**
@@ -3171,6 +3185,20 @@ function v2MarkRekapPending_(idWarga, bulan, tahun, idTrx, bukti, tglBayar, nomi
 /**
  * FIX v2.7: Tulis prefix per bulan + nominal.
  */
+// Cari baris Rekap_Iuran (id_warga + tahun) dengan membaca hanya kolom yang diperlukan.
+function rekapFindRow_(sh, m, wid, yr) {
+  var last = sh.getLastRow();
+  if (last < 2) return -1;
+  var ci = m['id_warga'], ct = m['tahun'];
+  if (ci === undefined || ct === undefined) return -1;
+  var lo = Math.min(ci, ct), hi = Math.max(ci, ct);
+  var vals = sh.getRange(2, lo + 1, last - 1, hi - lo + 1).getValues();
+  for (var i = 0; i < vals.length; i++) {
+    if (String(vals[i][ci - lo]) === wid && String(vals[i][ct - lo]) === yr) return i + 2;
+  }
+  return -1;
+}
+
 function v2UpdateRekapAfterApprove_(trxRow, trxMap) {
   var sh = getAppSheet_('Rekap_Iuran');
   if (!sh) return;
@@ -3183,11 +3211,7 @@ function v2UpdateRekapAfterApprove_(trxRow, trxMap) {
   var monthIndex = m[mon.toLowerCase()];
   if (monthIndex === undefined) return;
 
-  var d = sh.getDataRange().getValues();
-  var rowNo = -1;
-  for (var i = 1; i < d.length; i++) {
-    if (String(d[i][m['id_warga']]) === wid && String(d[i][m['tahun']]) === yr) { rowNo = i + 1; break; }
-  }
+  var rowNo = rekapFindRow_(sh, m, wid, yr);
   if (rowNo < 0) {
     var w = getAppSheet_('Warga'), wm = getColumnMap_(w), wd = w.getDataRange().getValues(), found = null;
     for (var j = 1; j < wd.length; j++) {
@@ -3203,22 +3227,17 @@ function v2UpdateRekapAfterApprove_(trxRow, trxMap) {
     sh.appendRow(newRow);
     rowNo = sh.getLastRow();
   }
-  sh.getRange(rowNo, monthIndex + 1).setValue('LUNAS');
+  var cells = [{ c: monthIndex, v: 'LUNAS' }];
   var colId = m[mon.toLowerCase() + '_id_trx_masuk'];
-  if (colId !== undefined) sh.getRange(rowNo, colId + 1).setValue(String(trxRow[trxMap['id_trx_masuk']] || ''));
+  if (colId !== undefined) cells.push({ c: colId, v: String(trxRow[trxMap['id_trx_masuk']] || '') });
   var colBukti = m[mon.toLowerCase() + '_bukti_pembayaran'];
-  if (colBukti !== undefined) sh.getRange(rowNo, colBukti + 1).setValue(String(trxRow[trxMap['bukti_pembayaran']] || ''));
+  if (colBukti !== undefined) cells.push({ c: colBukti, v: String(trxRow[trxMap['bukti_pembayaran']] || '') });
   var colTgl = m[mon.toLowerCase() + '_tanggal_pembayaran'];
-  if (colTgl !== undefined) {
-    var tgl = trxRow[trxMap['tanggal']] ? new Date(trxRow[trxMap['tanggal']]) : new Date();
-    sh.getRange(rowNo, colTgl + 1).setValue(tgl);
-  }
+  if (colTgl !== undefined) cells.push({ c: colTgl, v: trxRow[trxMap['tanggal']] ? new Date(trxRow[trxMap['tanggal']]) : new Date() });
   // FIX: Tulis nominal
   var colNominal = m[mon.toLowerCase() + '_nominal'];
-  if (colNominal !== undefined) {
-    var kredit = Number(trxRow[trxMap['kredit']] || 0);
-    sh.getRange(rowNo, colNominal + 1).setValue(kredit);
-  }
+  if (colNominal !== undefined) cells.push({ c: colNominal, v: Number(trxRow[trxMap['kredit']] || 0) });
+  sheetWriteRowCells_(sh, rowNo, cells);
 }
 
 function submitIuranPayment(token, form) {
@@ -3516,11 +3535,7 @@ function v2UpdateRekapAfterApproveMulti_(trxRow, trxMap) {
     var mon = MONTH_ALIAS_[String(b).toUpperCase()] || String(b).toUpperCase().substring(0, 3);
     m = ensureRekapMonthColumns_(sh, m, mon);
   });
-  var d = sh.getDataRange().getValues();
-  var rowNo = -1;
-  for (var i = 1; i < d.length; i++) {
-    if (String(v2Cell_(d[i], m, 'ID_WARGA', '')) === wid && String(v2Cell_(d[i], m, 'TAHUN', '')) === yr) { rowNo = i + 1; break; }
-  }
+  var rowNo = rekapFindRow_(sh, m, wid, yr);
   if (rowNo < 0) {
     var w = getAppSheet_('Warga'), wm = getColumnMap_(w), wd = w.getDataRange().getValues(), found = null;
     for (var j = 1; j < wd.length; j++) {
@@ -3540,30 +3555,24 @@ function v2UpdateRekapAfterApproveMulti_(trxRow, trxMap) {
   // Alokasi nominal persis mengikuti tarif per bulan secara berurutan.
   var nominalPerBulan = allocateIuranNominal_(wid, yr, bulanList, totalNominal);
 
+  var cellsMulti = [];
   bulanList.forEach(function(bulanSatu, idx) {
     var mon = MONTH_ALIAS_[String(bulanSatu).toUpperCase()] || String(bulanSatu).toUpperCase().substring(0, 3);
     var monKey = mon.toLowerCase();
     var colStatus = m[monKey];
     if (colStatus === undefined) return;
-
-    sh.getRange(rowNo, colStatus + 1).setValue('LUNAS');
-
+    cellsMulti.push({ c: colStatus, v: 'LUNAS' });
     var colId = m[monKey + '_id_trx_masuk'];
-    if (colId !== undefined && idTrx) sh.getRange(rowNo, colId + 1).setValue(idTrx);
-
+    if (colId !== undefined && idTrx) cellsMulti.push({ c: colId, v: idTrx });
     var colBukti = m[monKey + '_bukti_pembayaran'];
-    if (colBukti !== undefined && bukti) sh.getRange(rowNo, colBukti + 1).setValue(bukti);
-
+    if (colBukti !== undefined && bukti) cellsMulti.push({ c: colBukti, v: bukti });
     var colTgl = m[monKey + '_tanggal_pembayaran'];
-    if (colTgl !== undefined) sh.getRange(rowNo, colTgl + 1).setValue(tglBayar);
-
+    if (colTgl !== undefined) cellsMulti.push({ c: colTgl, v: tglBayar });
     // FIX: Tulis nominal
     var colNominal = m[monKey + '_nominal'];
-    if (colNominal !== undefined) {
-      var nominalBulan = nominalPerBulan[bulanSatu] || 0;
-      sh.getRange(rowNo, colNominal + 1).setValue(nominalBulan);
-    }
+    if (colNominal !== undefined) cellsMulti.push({ c: colNominal, v: nominalPerBulan[bulanSatu] || 0 });
   });
+  sheetWriteRowCells_(sh, rowNo, cellsMulti);
 }
 
 // ===== PART 2 SELESAI =====
@@ -6269,7 +6278,9 @@ function getLaporanBulananData(token, bulan, tahun) {
   var saldoAkhirCash = 0, saldoAkhirBank = 0;
   try {
     // Ikuti cashRunningBalance_ yang dipakai card Saldo Terkini (saldo terakhir Cash + Bank).
-    var saldoAkhirBooks = cashRunningBalance_('BULANAN');
+    // FIX: saldo penutup = saldo buku kas pada AKHIR bulan laporan (bukan saldo terkini hari ini),
+    // sehingga mencetak laporan bulan lalu tetap sesuai dengan tampilan aplikasi saat filter bulan tersebut.
+    var saldoAkhirBooks = cashBookBalanceAt_('BULANAN', { throughDay: Number(tahun) * 10000 + (mIdx + 1) * 100 + 31 });
     saldoAkhirCash = Number(saldoAkhirBooks.cash) || 0;
     saldoAkhirBank = Number(saldoAkhirBooks.bank) || 0;
   } catch (eSaldoAkhir) {
@@ -6521,7 +6532,14 @@ function buildArusKasPdfParts_(filterData, compact) {
     var bkKind = isProject ? 'PROJECT' : 'BULANAN';
     try {
       // Sama persis dengan card Saldo Terkini: saldo terakhir buku Cash + Bank.
-      var bkT = cashRunningBalance_(bkKind);
+      // FIX: bila filter bulan+tahun aktif, saldo terkini = saldo buku kas pada akhir bulan tersebut
+      // (sama dengan card Saldo Terkini di aplikasi saat filter bulan). Tanpa filter bulan = saldo terakhir.
+      var bkT;
+      if (filterBulan && filterTahun && monthNames.indexOf(filterBulan) >= 0) {
+        bkT = cashBookBalanceAt_(bkKind, { throughDay: parseInt(filterTahun, 10) * 10000 + (monthNames.indexOf(filterBulan) + 1) * 100 + 31 });
+      } else {
+        bkT = cashRunningBalance_(bkKind);
+      }
       saldoCash = bkT.cash; saldoBank = bkT.bank; saldoTerkiniCard = bkT.cash + bkT.bank;
     } catch (eT) { Logger.log('Saldo terkini PDF: ' + eT.message); }
   }
@@ -7471,24 +7489,28 @@ function getKartuProjectData(token, idWarga, tahun) {
 
 /** Daftar pembayaran project yang menunggu verifikasi (digabung ke getPendingPayments). */
 /** Setujui pembayaran project. Dipanggil dari v2ApprovePayment untuk ID KMP- (serta SM- legacy). */
-function projectApprove_(auth, id) {
+function projectApprove_(auth, id, deferNotif) {
   var lock = LockService.getScriptLock();
-  var locked = false;
+  var locked = false, result = null, notifOpts = null, logDetail = '';
   try {
-    lock.waitLock(15000); locked = true;
-    var refs = cashVirtualRows_(CASH_VIEWS_.KasMasukProject), ref = null;
-    for (var i = 0; i < refs.length; i++) {
-      if (String(refs[i].ID_TRX_PRJ_MASUK || '') === String(id)) { ref = refs[i]; break; }
-    }
+    lock.waitLock(20000); locked = true;
+    var ref = cashFindRefById_(CASH_VIEWS_.KasMasukProject, id);
     if (!ref) throw new Error('Transaksi tidak ditemukan.');
     var statusNow = String(ref.STATUS_PEMBAYARAN || '').trim().toUpperCase() || PROJECT_ST_OK_;
-    if (statusNow !== PROJECT_ST_MENUNGGU_) throw new Error('Transaksi bukan pembayaran yang menunggu verifikasi.');
     var pm = ref._map || {};
+    if (statusNow === PROJECT_ST_OK_ && pm.VERIFIKASI_ADMIN !== undefined) {
+      // Idempoten (lihat v2ApprovePayment): ACC ulang setelah timeout tidak dianggap gagal.
+      return { success: true, already: true, sumber: 'PROJECT', id_trx_masuk: id, status_pembayaran: PROJECT_ST_OK_,
+        id_warga: String(ref.ID_WARGA || ''), bulan_iuran: String(ref.BULAN || ''), tahun_iuran: String(ref.TAHUN || ''),
+        kategori: String(ref.KATEGORI || ''), kredit: Number(ref.CREDIT || ref.KREDIT) || 0,
+        bukti_pembayaran: String(ref.BUKTI || ref.BUKTI_PEMBAYARAN || '') };
+    }
+    if (statusNow !== PROJECT_ST_MENUNGGU_) throw new Error('Transaksi bukan pembayaran yang menunggu verifikasi.');
     if (pm.VERIFIKASI_ADMIN === undefined) throw new Error('Kolom VERIFIKASI_ADMIN tidak ditemukan.');
     ref._sheet.getRange(ref._row, pm.VERIFIKASI_ADMIN + 1).setValue(PROJECT_ST_OK_);
     ref.STATUS_PEMBAYARAN = PROJECT_ST_OK_;
     cashInvalidate_();
-    rebuildAllCashBalances_([ref._sheet.getName()]);
+    // Saldo = rumus yang membaca kolom status; terhitung ulang otomatis. Rebuild penuh tidak diperlukan (tanggal tidak berubah).
     var target = {
       id: String(ref.ID_TRX_PRJ_MASUK || id), id_warga: String(ref.ID_WARGA || ''),
       nama: String(ref.NAMA_WARGA || ''), kategori: String(ref.KATEGORI || ''),
@@ -7498,15 +7520,15 @@ function projectApprove_(auth, id) {
     };
     var after = projectSyncStatus_(target.id_warga, target.nama, target.kategori, target.tahun) || target;
     var lunas = (after.status === 'LUNAS');
-    logAction_(auth.username, 'APPROVE_PAYMENT_PROJECT', 'Menyetujui pembayaran project ' + id + ' (' + target.kategori + ') oleh ' + v2Fullname_(auth.username));
+    logDetail = 'Menyetujui pembayaran project ' + id + ' (' + target.kategori + ') oleh ' + v2FullnameFast_(auth.username);
     try {
       var tg = getProjectTargets_()[target.kategori] || 0;
       var info = target.kategori === 'DONASI' ? 'Terima kasih atas donasi Anda.'
         : (lunas ? 'Status: LUNAS.' : 'Total terbayar ' + projectFmtRp_(after.group_total || target.nominal) + (tg > 0 ? ' dari ' + projectFmtRp_(tg) + '.' : '.'));
-      notifCreate_({ targetIdWarga: target.id_warga, judul: 'Pembayaran Iuran Project/Sosial Diverifikasi',
-        pesan: 'Pembayaran ' + target.kategori + ' sebesar ' + projectFmtRp_(target.nominal) + ' telah diverifikasi. ' + info, linkPage: 'rekap-project' });
+      notifOpts = { targetIdWarga: target.id_warga, judul: 'Pembayaran Iuran Project/Sosial Diverifikasi',
+        pesan: 'Pembayaran ' + target.kategori + ' sebesar ' + projectFmtRp_(target.nominal) + ' telah diverifikasi. ' + info, linkPage: 'rekap-project' };
     } catch (eN) { Logger.log('Notif approve project: ' + eN.message); }
-    return { success: true, sumber: 'PROJECT', id_trx_masuk: id, status_pembayaran: PROJECT_ST_OK_,
+    result = { success: true, sumber: 'PROJECT', id_trx_masuk: id, status_pembayaran: PROJECT_ST_OK_,
       id_warga: target.id_warga, bulan_iuran: target.bulan, tahun_iuran: target.tahun,
       kategori: target.kategori, kredit: target.nominal, bukti_pembayaran: target.bukti, lunas: lunas };
   } catch (e) {
@@ -7514,6 +7536,14 @@ function projectApprove_(auth, id) {
   } finally {
     if (locked) lock.releaseLock();
   }
+  try { logAction_(auth.username, 'APPROVE_PAYMENT_PROJECT', logDetail); } catch (eLog) { Logger.log('Log approve project: ' + eLog.message); }
+  if (notifOpts) {
+    try {
+      if (!(deferNotif && approvalNotifDefer_(id, notifOpts))) notifCreate_(notifOpts);
+      else result.notif_deferred = true;
+    } catch (eN2) { Logger.log('Notif approve project: ' + eN2.message); }
+  }
+  return result;
 }
 
 /** Tolak pembayaran project. Dipanggil dari v2RejectPayment untuk ID KMP- (serta SM- legacy). */
@@ -8087,6 +8117,100 @@ function cashWriteVirtualRowBase_(cfg, values) {
   });
   cashInvalidate_();
   return newRow;
+}
+
+// ---------------------------------------------------------------------------
+// PERFORMA verifikasi pembayaran: cari SATU transaksi berdasarkan ID tanpa membangun ulang seluruh buku kas.
+// Hanya membaca kolom ID + baris target (bukan seluruh sheet, tabel Users, dan seluruh kolom bukti).
+// ---------------------------------------------------------------------------
+function cashViewColumnMap_(cfg) {
+  return getColumnMap_({
+    _cashView: cfg,
+    getLastColumn: function() { return cfg.headers.length; },
+    getRange: function() { return { getValues: function() { return [cfg.headers.slice()]; } }; }
+  });
+}
+function cashFindRefById_(cfg, id) {
+  var want = String(id == null ? '' : id).trim();
+  if (!want) return null;
+  var isProject = cfg.kind === 'PROJECT', sheets = cashViewSourceSheets_(cfg);
+  for (var s = 0; s < sheets.length; s++) {
+    var sh = sheets[s], lastRow = sh.getLastRow();
+    if (lastRow < 2) continue;
+    var m = cashPhysicalColumnMap_(sh);
+    if (m.ID_TRX === undefined || m.JENIS_TRANSAKSI === undefined) continue;
+    var ids = sh.getRange(2, m.ID_TRX + 1, lastRow - 1, 1).getValues();
+    for (var i = ids.length - 1; i >= 0; i--) {
+      if (String(ids[i][0] == null ? '' : ids[i][0]).trim() !== want) continue;
+      var rowNo = i + 2;
+      var d = sh.getRange(rowNo, 1, 1, sh.getLastColumn()).getValues()[0];
+      var typ = String(d[m.JENIS_TRANSAKSI] || '').toUpperCase();
+      if (cfg.type === 'MASUK' && typ !== 'MASUK' && typ !== 'PENYESUAIAN') continue;
+      if (cfg.type === 'KELUAR' && typ !== 'KELUAR') continue;
+      // Link bukti yang tersimpan sebagai teks label + hyperlink: baca URL aslinya hanya untuk baris ini.
+      ['BUKTI_PEMBAYARAN', 'BUKTI_KEGIATAN'].forEach(function(col) {
+        var ci = m[col];
+        if (ci === undefined) return;
+        var cur = d[ci];
+        if (cur === '' || cur === null || cur === undefined || cur === '-' || cashIsUrl_(cur)) return;
+        try {
+          var rng = sh.getRange(rowNo, ci + 1);
+          var url = cashExtractCellUrl_(rng.getRichTextValue(), rng.getFormula(), cur);
+          if (url) d[ci] = url;
+        } catch (eUrl) {}
+      });
+      var obj = { _sheet: sh, _row: rowNo, _map: m, ID_TRX: want };
+      cfg.headers.forEach(function(h) { var ix = m[cashCanonical_(h, cfg.kind)]; obj[h] = ix === undefined ? '' : d[ix]; });
+      if (obj.ID_TRX_MASUK !== undefined) obj.ID_TRX_MASUK = want;
+      if (obj.ID_TRX_KELUAR !== undefined) obj.ID_TRX_KELUAR = want;
+      if (obj.ID_TRX_PRJ_MASUK !== undefined) obj.ID_TRX_PRJ_MASUK = want;
+      if (obj.ID_TRX_PRJ_KELUAR !== undefined) obj.ID_TRX_PRJ_KELUAR = want;
+      if (isProject) {
+        if (obj.TANGGAL_PEMBAYARAN === undefined) obj.TANGGAL_PEMBAYARAN = d[m.TANGGAL];
+        if (obj.METODE === undefined) obj.METODE = d[m.METODE_PEMBAYARAN];
+        if (obj.BUKTI === undefined) obj.BUKTI = d[m.BUKTI_PEMBAYARAN];
+        if (cfg.type === 'MASUK' && !String(obj.STATUS_PEMBAYARAN || '').trim()) obj.STATUS_PEMBAYARAN = PROJECT_ST_OK_;
+      }
+      return obj;
+    }
+  }
+  return null;
+}
+// Tulis beberapa sel pada satu baris. Kolom yang berdampingan digabung menjadi satu panggilan setValues
+// (jauh lebih cepat daripada setValue per sel). cells = [{c: indeksKolom0, v: nilai}, ...]
+function sheetWriteRowCells_(sh, rowNo, cells) {
+  var list = (cells || []).filter(function(x) { return x && x.c !== undefined && x.c !== null; }).sort(function(a, b) { return a.c - b.c; });
+  var i = 0;
+  while (i < list.length) {
+    var j = i;
+    while (j + 1 < list.length && list[j + 1].c === list[j].c + 1) j++;
+    sh.getRange(rowNo, list[i].c + 1, 1, j - i + 1).setValues([list.slice(i, j + 1).map(function(x) { return x.v; })]);
+    i = j + 1;
+  }
+}
+// Nama lengkap user dengan cache pendek (menghindari membaca seluruh sheet Users tiap transaksi).
+function v2FullnameFast_(username) {
+  var key = 'fullname_' + String(username || '').toLowerCase();
+  try { var hit = CacheService.getScriptCache().get(key); if (hit) return hit; } catch (e0) {}
+  var name = v2Fullname_(username);
+  try { CacheService.getScriptCache().put(key, String(name || username), 600); } catch (e1) {}
+  return name;
+}
+// Notifikasi "pembayaran diverifikasi" yang ditunda: ACC langsung selesai, aplikasi lalu memanggil
+// notifyPaymentApproved() di latar belakang (kirim notifikasi + push FCM tidak lagi menahan proses ACC).
+function approvalNotifDefer_(id, opts) {
+  try { CacheService.getScriptCache().put('nvp_' + String(id), JSON.stringify(opts), 21600); return true; } catch (e) { return false; }
+}
+function notifyPaymentApproved(token, id) {
+  var auth = requireRole_(token, 'Bendahara');
+  if (!auth.authorized) return auth;
+  try {
+    var cache = CacheService.getScriptCache(), key = 'nvp_' + String(id), raw = cache.get(key);
+    if (!raw) return { success: true, skipped: true };
+    cache.remove(key);   // satu kali kirim
+    notifCreate_(JSON.parse(raw));
+    return { success: true };
+  } catch (e) { return { success: false, message: e.message || String(e) }; }
 }
 
 function cashVirtualSheet_(cfg) {

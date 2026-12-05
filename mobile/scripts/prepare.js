@@ -23,9 +23,9 @@ const config = {
   android: { allowMixedContent: false, webContentsDebuggingEnabled: false },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 2500,
+      launchShowDuration: 0,      // durasi & tampilan splash diatur MainActivity (overlay gambar layar penuh)
       launchAutoHide: true,
-      backgroundColor: '#FFFFFF',
+      backgroundColor: '#E9F6E3',
       androidScaleType: 'CENTER_INSIDE',
       showSpinner: false
     },

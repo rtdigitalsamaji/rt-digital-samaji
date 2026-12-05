@@ -56,7 +56,7 @@ jobs:
 
       - name: Ikon & splash screen dari logo
         working-directory: mobile
-        run: npx capacitor-assets generate --android --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#ffffff'
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#ffffff' --iconBackgroundColorDark '#ffffff' --splashBackgroundColor '#E9F6E3' --splashBackgroundColorDark '#E9F6E3'
 
       - name: Sync Capacitor
         working-directory: mobile

@@ -7068,19 +7068,42 @@
 
     window.approvePaymentStep1 = function() {
       if (!_approveState.id) return;
-      showFullPageLoading('Menyetujui pembayaran...');
-      gasRun('approvePayment', Auth.getToken(), _approveState.id).then(function(res) {
-        hideFullPageLoading();
-        if (handleSessionExpired(res)) return;
-        if (!res || !res.success) throw new Error((res&&res.message)||'Gagal menyetujui.');
+      var approveId = _approveState.id;
+      var applyApproved = function(res) {
         _approveState.step1 = true;
         document.getElementById('btnApproveStep1').disabled = true;
         document.getElementById('btnRejectPayment').disabled = true;
         document.getElementById('btnApproveStep3').disabled = true;
         document.getElementById('btnApproveStep2').disabled = false;
         Swal.fire('Berhasil', (res.sumber === 'PROJECT' && res.lunas ? 'Pembayaran disetujui. Iuran ' + (res.kategori || '') + ' kini LUNAS. ' : 'Pembayaran disetujui. ') + 'Silakan cetak bukti, lalu kirim ke warga lewat tombol Kirim Bukti (WA) pada kartu bukti.','success');
-        loadPendingPayments(); isCeklistIuranLoaded=false; isProjectRekapLoaded=false; fetchCeklistIuranData(); generateNotifications();
-      }).catch(function(e) { hideFullPageLoading(); Swal.fire('Gagal', e.message, 'error'); });
+        loadPendingPayments(); isCeklistIuranLoaded=false; isProjectRekapLoaded=false; fetchCeklistIuranData();
+        // Notifikasi ke warga (+ push) dikirim di latar belakang agar proses ACC tidak menunggu.
+        var afterNotif = function() { try { generateNotifications(); } catch (e) {} };
+        if (res.notif_deferred) {
+          gasRun('notifyPaymentApproved', Auth.getToken(), approveId).then(afterNotif, afterNotif);
+        } else { afterNotif(); }
+      };
+      showFullPageLoading('Menyetujui pembayaran...');
+      // deferNotif=true: server langsung selesai setelah status tersimpan (notifikasi menyusul).
+      gasRun('approvePayment', Auth.getToken(), approveId, true).then(function(res) {
+        hideFullPageLoading();
+        if (handleSessionExpired(res)) return;
+        if (!res || !res.success) throw new Error((res&&res.message)||'Gagal menyetujui.');
+        applyApproved(res);
+      }).catch(function(e) {
+        // Jika koneksi/timeout terputus, ACC bisa saja sudah tersimpan di server. Cek dulu sebelum menampilkan galat.
+        if (/Waktu tunggu|terhubung/i.test(String(e && e.message))) {
+          showFullPageLoading('Memeriksa status pembayaran...');
+          gasRun('getPendingPayments', Auth.getToken()).then(function(chk) {
+            hideFullPageLoading();
+            var still = chk && chk.success && (chk.data || []).some(function(v) { return String(v.id_trx_masuk) === String(approveId); });
+            if (chk && chk.success && !still) { applyApproved({ success: true, sumber: (_approveState.data || {}).sumber }); }
+            else { Swal.fire('Gagal', e.message, 'error'); }
+          }).catch(function() { hideFullPageLoading(); Swal.fire('Gagal', e.message, 'error'); });
+          return;
+        }
+        hideFullPageLoading(); Swal.fire('Gagal', e.message, 'error');
+      });
     };
 
     // FIX Verifikasi: Cetak Bukti — ambil data rekap TERBARU dari server (bukan cache), cetak SEMUA bulan yang sudah lunas

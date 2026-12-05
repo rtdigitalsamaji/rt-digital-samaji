@@ -26,6 +26,8 @@
 
   function init() {
     var Cap = global.Capacitor;
+    // Di dalam APK splash ditangani native; buang splash web bila sempat terpasang.
+    try { var _ws = document.getElementById('rtWebSplash'); if (_ws && _ws.parentNode) _ws.parentNode.removeChild(_ws); } catch (e) {}
     // Plugin native dipanggil lewat RTNative.call (native-core.js) -> tidak bergantung pada Capacitor.registerPlugin,
     // yang tidak selalu tersedia ketika halaman dimuat dari alamat web (server.url).
     function ntCall(method, opts) {
@@ -36,7 +38,8 @@
       appInfo: function () { return ntCall('appInfo'); },
       openExternal: function (o) { return ntCall('openExternal', o); },
       printHtml: function (o) { return ntCall('printHtml', o); },
-      pushAvailable: function () { return ntCall('pushAvailable'); }
+      pushAvailable: function () { return ntCall('pushAvailable'); },
+      hideSplash: function () { return ntCall('hideSplash'); }
     };
     // Plugin resmi Capacitor (App, SplashScreen, PushNotifications): registerPlugin atau Capacitor.Plugins
     function getPlugin(name) {
@@ -260,6 +263,12 @@
       var hide = function () { try { Splash.hide({ fadeOutDuration: 250 }); } catch (e) {} };
       if (document.readyState === 'complete') hide(); else global.addEventListener('load', hide);
     } catch (e) {}
+    // Splash layar penuh (overlay di MainActivity): sembunyikan setelah halaman siap.
+    (function () {
+      var done = false, hideNative = function () { if (done) return; done = true; try { NT.hideSplash().catch(noop); } catch (e) {} };
+      if (document.readyState === 'complete') hideNative(); else global.addEventListener('load', hideNative);
+      setTimeout(hideNative, 6500);
+    })();
 
     // ---------------------------------------------------------------- notifikasi push (FCM)
     var currentToken = null, lastReg = '', pushReady = false, PN = null;

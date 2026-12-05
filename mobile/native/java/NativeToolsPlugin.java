@@ -44,6 +44,16 @@ public class NativeToolsPlugin extends Plugin {
 
     private WebView printView; // referensi dijaga agar tidak di-garbage-collect saat dialog cetak terbuka
 
+    // ------------------------------------------------------------------ splash screen
+    @PluginMethod
+    public void hideSplash(PluginCall call) {
+        try {
+            Activity a = getActivity();
+            if (a instanceof MainActivity) ((MainActivity) a).hideSplashOverlay();
+        } catch (Throwable ignored) {}
+        call.resolve();
+    }
+
     // ------------------------------------------------------------------ tautan eksternal
     @PluginMethod
     public void openExternal(PluginCall call) {

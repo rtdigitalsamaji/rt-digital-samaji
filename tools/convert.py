@@ -28,12 +28,13 @@ def head_inject():
         "<link rel=\"icon\" type=\"image/png\" href=\"assets/icons/icon-192.png\">\n"
         "<link rel=\"apple-touch-icon\" href=\"assets/icons/icon-192.png\">\n"
         "<script src=\"config.js\"></script>\n"
+        "<script src=\"assets/web-splash.js?v=%s\"></script>\n"
         "<script src=\"assets/gas-bridge.js?v=%s\"></script>\n"
         "<script src=\"assets/native-core.js?v=%s\"></script>\n"
         "<script src=\"assets/web-pdf.js?v=%s\"></script>\n"
         "<script src=\"assets/native-shim.js?v=%s\"></script>\n"
         "<script src=\"assets/pwa.js?v=%s\"></script>\n"
-    ) % (asset_ver("assets/gas-bridge.js"), asset_ver("assets/native-core.js"),
+    ) % (asset_ver("assets/web-splash.js"), asset_ver("assets/gas-bridge.js"), asset_ver("assets/native-core.js"),
          asset_ver("assets/web-pdf.js"), asset_ver("assets/native-shim.js"),
          asset_ver("assets/pwa.js"))
 

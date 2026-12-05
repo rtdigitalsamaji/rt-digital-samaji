@@ -69,19 +69,20 @@ const valuesDir = path.join(mainDir, 'res', 'values'); fs.mkdirSync(valuesDir, {
 fs.writeFileSync(path.join(valuesDir, 'rt_colors.xml'),
   '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="rt_notification">#0D6EFD</color>\n</resources>\n');
 
-// splash screen Android 12+: pakai ikon BULAT (rt_splash_icon.png) di tema peluncuran
+// splash screen Android 12+: splash sistem hanya mengizinkan ikon kecil, jadi dibuat TRANSPARAN dengan latar hijau muda.
+// Splash sebenarnya (gambar layar penuh Graha Samaji) digambar oleh MainActivity sebagai overlay (lihat MainActivity.java).
 (function () {
   const stylesPath = path.join(valuesDir, 'styles.xml');
-  if (!fs.existsSync(stylesPath)) { console.log('PERINGATAN: styles.xml tidak ditemukan, ikon splash bulat dilewati.'); return; }
+  if (!fs.existsSync(stylesPath)) { console.log('PERINGATAN: styles.xml tidak ditemukan, tema splash dilewati.'); return; }
   let st = fs.readFileSync(stylesPath, 'utf8');
-  if (st.indexOf('rt_splash_icon') !== -1) return;
+  if (st.indexOf('rt_splash_transparent') !== -1) return;
   const re = /(<style\s+name="AppTheme\.NoActionBarLaunch"[^>]*parent="[^"]*SplashScreen[^"]*"[^>]*>)([\s\S]*?)(<\/style>)/;
-  if (!re.test(st)) { console.log('PERINGATAN: tema peluncuran bukan Theme.SplashScreen, ikon splash bulat dilewati.'); return; }
+  if (!re.test(st)) { console.log('PERINGATAN: tema peluncuran bukan Theme.SplashScreen, tema splash dilewati.'); return; }
   st = st.replace(re, (m, a, b, c) => a + b +
-    '    <item name="windowSplashScreenBackground">#FFFFFF</item>\n' +
-    '        <item name="windowSplashScreenAnimatedIcon">@drawable/rt_splash_icon</item>\n    ' + c);
+    '    <item name="windowSplashScreenBackground">#E9F6E3</item>\n' +
+    '        <item name="windowSplashScreenAnimatedIcon">@drawable/rt_splash_transparent</item>\n    ' + c);
   fs.writeFileSync(stylesPath, st);
-  console.log('Ikon splash bulat terpasang pada tema peluncuran.');
+  console.log('Tema splash (latar hijau muda + ikon transparan) terpasang pada tema peluncuran.');
 })();
 
 // 4) google-services.json (opsional, untuk push)
