@@ -32,8 +32,6 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.7.12/dist/sweetalert2.min.css" rel="stylesheet">
     <style>
-    /* Saklar tampilan Project/Sosial (Pengaturan). Data tidak dihapus, hanya disembunyikan. */
-    body.project-hidden #btnBayarProjectIntegrated,body.project-hidden #rekapIuranKategoriMode,body.project-hidden #rekapProjectIntegratedHost,body.project-hidden #filterSumberArusKasWrap{display:none !important;}
       :root {
         --primary-color: #0d6efd;
         --primary-hover: #0b5ed7;
@@ -575,7 +573,7 @@
           <div class="card border-0 shadow-sm rounded-3 mb-4">
             <div class="card-body">
               <div class="row g-3 align-items-center">
-                <div class="col-12 col-md-3 col-xl-2" id="filterSumberArusKasWrap">
+                <div class="col-12 col-md-3 col-xl-2">
                   <select class="form-select fw-semibold" id="filterSumberArusKas" onchange="onChangeSumberArusKas()" title="Pilih jenis Arus Kas">
                     <option value="bulanan" selected>Arus Kas Bulanan</option>
                     <option value="project">Arus Kas Project/Sosial</option>
@@ -1064,7 +1062,6 @@
         <!-- ==================== PAGE: SECURITY ==================== -->
         <div id="page-security" class="page-view d-none">
           <div id="securityPublicDutyCard" class="card border-0 shadow-sm rounded-3 mb-4"><div class="card-header bg-white border-0 pt-3 px-3 d-flex justify-content-between align-items-center"><h6 class="fw-bold mb-0"><i class="fa-solid fa-shield-halved text-primary me-2"></i>Security Hari Ini</h6><button type="button" class="btn btn-sm btn-outline-secondary" onclick="refreshSecurityPublicDuty()"><i class="fa-solid fa-rotate me-1"></i>Refresh</button></div><div class="card-body p-3" id="securityPublicDutyBody"><div class="text-center text-muted py-3"><span class="spinner-border spinner-border-sm me-2"></span>Memuat petugas yang sedang bertugas...</div></div></div>
-          <div id="securitySelfAbsenContainer" class="mb-4"></div>
           <div id="securityAdminTabsWrap">
           <div class="card border-0 shadow-sm rounded-3 mb-4">
             <div class="card-body p-3">
@@ -1089,6 +1086,7 @@
           </div>
           <div class="tab-content" id="securityTabContent">
             <div class="tab-pane fade show active" id="tab-security-jadwal" role="tabpanel">
+              <div id="securitySelfAbsenContainer" class="mb-3"></div>
               <div class="card border-0 shadow-sm rounded-3 mb-3" id="securityShiftManagerCard"><div class="card-body p-3"><div class="d-flex justify-content-between align-items-center gap-2 flex-wrap"><div><div class="fw-bold">Pengaturan Kode Shift</div><div class="small text-muted">Tambah kode shift dan atur jam mulai/selesai.</div></div><button type="button" class="btn btn-outline-primary btn-sm" onclick="openSecurityShiftManager()"><i class="fa-solid fa-clock me-1"></i>Kelola Shift</button></div><div id="securityShiftOptionsList" class="d-flex flex-wrap gap-2 mt-3"></div></div></div>
               <div class="card border-0 shadow-sm rounded-3">
                 <div class="card-body p-4">
@@ -1329,17 +1327,6 @@
               </div>
             </div>
             <div class="col-12">
-            <div class="card border-0 shadow-sm rounded-3 mb-4 d-none" id="cardTampilProject">
-              <div class="card-header bg-white border-0 pt-4 px-4"><h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-eye-slash text-warning me-2"></i>Tampilan Iuran &amp; Arus Kas Project/Sosial</h6><p class="text-muted small mb-0 mt-1">Sembunyikan sementara dari seluruh pengguna. Data tidak dihapus dan bisa ditampilkan lagi kapan saja.</p></div>
-              <div class="card-body px-4 pb-4">
-                <div class="form-check form-switch fs-6">
-                  <input class="form-check-input" type="checkbox" role="switch" id="settingsTampilProject" checked>
-                  <label class="form-check-label fw-semibold" for="settingsTampilProject">Tampilkan Rekap Iuran &amp; Arus Kas Project/Sosial</label>
-                </div>
-                <div class="small text-muted mt-2">Bila dimatikan: menu kategori Project/Sosial di Rekap Iuran, tombol bayar Project/Sosial, pilihan Arus Kas Project/Sosial, dan antrean verifikasi Project/Sosial tidak muncul, dan datanya ditolak oleh server.</div>
-                <div class="pt-3 border-top mt-3 text-end"><button class="btn btn-primary" type="button" onclick="saveProjectVisibility()"><i class="fa-solid fa-floppy-disk me-1"></i> Simpan</button></div>
-              </div>
-            </div>
             <div class="card border-0 shadow-sm rounded-3 mb-4">
               <div class="card-header bg-white border-0 pt-4 px-4"><h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-building-columns text-primary me-2"></i>Rekening Bendahara</h6><p class="text-muted small mb-0 mt-1">Info rekening untuk modal pembayaran warga</p></div>
               <div class="card-body px-4 pb-4"><div class="row g-3">
@@ -2046,7 +2033,6 @@
         </div>
         <form id="securityAbsenForm">
           <input type="hidden" id="sec_absen_tipe">
-          <input type="hidden" id="sec_absen_idjadwal">
           <div class="modal-body">
             <div class="mb-3">
               <label class="form-label small fw-semibold">Nama Petugas</label>
@@ -2071,7 +2057,7 @@
           </div>
           <div class="modal-footer bg-light">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" class="btn btn-primary" id="sec_absen_submit"><i class="fa-solid fa-camera me-1"></i>Kirim Absensi</button>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-camera me-1"></i>Kirim Absensi</button>
           </div>
         </form>
       </div>
@@ -3131,7 +3117,7 @@
         var denied = (pageName === 'users' && ['Admin','Staff'].indexOf(r) < 0) ||
           (pageName === 'settings' && ['Admin', 'Bendahara', 'Staff'].indexOf(r) < 0) ||
           (pageName === 'verifikasi-pembayaran' && ['Admin', 'Bendahara'].indexOf(r) < 0) ||
-          (pageName === 'warga' && ['Admin', 'Bendahara', 'Staff', 'Warga'].indexOf(r) < 0) ||
+          (pageName === 'warga' && ['Admin', 'Staff', 'Warga'].indexOf(r) < 0) ||
           (pageName === 'ceklist-iuran' && r === 'Security') ||
           (pageName === 'rekap-project' && r === 'Security') ||
           (pageName === 'arus-kas' && r === 'Security');
@@ -3481,7 +3467,7 @@
         if (!isWarga || isMyHousehold) {
           actions += '<button class="btn btn-sm btn-light border text-primary" onclick="openWargaModal(\'' + item.id_warga + '\')" title="Edit"><i class="fa-solid fa-pen"></i></button>';
         }
-        if ((!isWarga && Auth.getRole() !== 'Bendahara') || (isMyHousehold && !isMine)) {
+        if (!isWarga || (isMyHousehold && !isMine)) {
           actions += '<button class="btn btn-sm btn-light border text-danger" onclick="deleteWarga(\'' + item.id_warga + '\')" title="Hapus"><i class="fa-solid fa-trash"></i></button>';
         }
         actions += '</div>';
@@ -3811,41 +3797,8 @@
     };
 
     // ==================== ARUS KAS: JENIS (BULANAN / PROJECT-SOSIAL) ====================
-    // ==================== SAKLAR TAMPILAN PROJECT/SOSIAL ====================
-    window.isProjectVisible = function() {
-      var v = String((dbSettings && dbSettings.tampilkan_rekap_project) == null ? 'YA' : dbSettings.tampilkan_rekap_project).trim();
-      return !/^(tidak|no|false|0|sembunyi|off)$/i.test(v);
-    };
-    var _projVisApplied = null;
-    window.applyProjectVisibility = function(force) {
-      var vis = window.isProjectVisible();
-      var sw = document.getElementById('settingsTampilProject'); if (sw) sw.checked = vis;
-      if (!force && _projVisApplied === vis) return;
-      _projVisApplied = vis;
-      document.body.classList.toggle('project-hidden', !vis);
-      if (!vis) {
-        var src = document.getElementById('filterSumberArusKas');
-        if (src && src.value === 'project') { src.value = 'bulanan'; try { onChangeSumberArusKas(); } catch (e) {} }
-        var cat = document.getElementById('rekapIuranKategoriMode');
-        if (cat && cat.value !== 'bulanan') { cat.value = 'bulanan'; cat.dispatchEvent(new Event('change')); }
-      }
-    };
-    setInterval(function() { try { window.applyProjectVisibility(false); } catch (e) {} }, 1500);
-    window.saveProjectVisibility = function() {
-      var on = document.getElementById('settingsTampilProject').checked;
-      showFullPageLoading('Menyimpan pengaturan...');
-      gasRun('saveSettingsData', Auth.getToken(), { TAMPILKAN_REKAP_PROJECT: on ? 'YA' : 'TIDAK' }).then(function(res) {
-        hideFullPageLoading();
-        if (!res || !res.success) throw new Error((res && res.message) || 'Gagal menyimpan.');
-        dbSettings = dbSettings || {}; dbSettings.tampilkan_rekap_project = on ? 'YA' : 'TIDAK';
-        window.applyProjectVisibility(true);
-        Swal.fire('Berhasil', on ? 'Rekap & Arus Kas Project/Sosial ditampilkan kembali.' : 'Rekap & Arus Kas Project/Sosial disembunyikan.', 'success');
-      }).catch(function(e) { hideFullPageLoading(); Swal.fire('Gagal', e.message, 'error'); });
-    };
-
     window.getArusKasSumber = function() {
       var el = document.getElementById('filterSumberArusKas');
-      if (document.body.classList.contains('project-hidden')) return 'bulanan';
       return (el && el.value === 'project') ? 'project' : 'bulanan';
     };
     function getArusKasSource() {
@@ -4255,8 +4208,6 @@
 
     window.openIuranModal = function() {
       if (Auth.getRole() === 'Warga' || Auth.getRole() === 'Security') { Swal.fire('Akses Dibatasi', 'Hanya Staff/Bendahara/Admin yang dapat mencatat pemasukan.', 'warning'); return; }
-      var _projHidden = document.body.classList.contains('project-hidden');
-      if (_projHidden && ['Admin','Bendahara'].indexOf(Auth.getRole()) < 0) { Swal.fire('Dinonaktifkan Sementara', 'Pencatatan donasi/pemasukan Project-Sosial sedang dinonaktifkan oleh Admin.', 'info'); return; }
       document.getElementById('iuranForm').reset();
       var _nowIu = new Date();
       document.getElementById('iuran_tanggal').value = _nowIu.getFullYear() + '-' + ('0' + (_nowIu.getMonth() + 1)).slice(-2) + '-' + ('0' + _nowIu.getDate()).slice(-2);
@@ -4288,14 +4239,14 @@
       var _buildKatPemasukan = function() {
         if (!katSel) return;
         var prev = katSel.value;
-        var opts = _projHidden ? '' : '<option value="DONASI">DONASI</option>';
+        var opts = '<option value="DONASI">DONASI</option>';
         if (_bolehMutasi && getArusKasSumber() !== 'project') {
           getKategoriPemasukanBaru().forEach(function(c) { opts += '<option value="' + escapeHTML(c) + '">' + escapeHTML(c) + '</option>'; });
         }
         if (_bolehMutasi) opts += '<option value="MUTASI PINDAH DANA">MUTASI PINDAH DANA</option>';
         katSel.innerHTML = opts;
         var ada = Array.prototype.some.call(katSel.options, function(o) { return o.value === prev; });
-        katSel.value = ada ? prev : (katSel.options.length ? katSel.options[0].value : '');
+        katSel.value = ada ? prev : 'DONASI';
         katSel.disabled = !_bolehMutasi;
         _syncKatPemasukan();
       };
@@ -6047,7 +5998,6 @@
     function startSecurityPublicRefresh(){if(securityPublicRefreshTimer)clearInterval(securityPublicRefreshTimer);window.refreshSecurityPublicDuty();securityPublicRefreshTimer=setInterval(function(){if(activePage==='security')window.refreshSecurityPublicDuty();},60000);}
     window.fetchSecurityData = function() {
       startSecurityPublicRefresh();
-      renderSecuritySelfAbsen();
       if(Auth.getRole()==='Warga'){var wrap=document.getElementById('securityAdminTabsWrap');if(wrap)wrap.classList.add('d-none');return;}
       var wrap=document.getElementById('securityAdminTabsWrap');if(wrap)wrap.classList.remove('d-none');
       var requestedPage = 'security';
@@ -6094,12 +6044,12 @@
     // Ekspos eksplisit agar filter bulan/tahun Jadwal Security & Log Absensi tidak error "is not defined".
     window.renderSecurityJadwal = renderSecurityJadwal;
     window.renderSecurityAbsensi = renderSecurityAbsensi;
-    window.renderSecuritySelfAbsen = renderSecuritySelfAbsen;
 
     function renderSecurityAll() {
       renderSecurityJadwal();
       renderSecurityPetugas();
       renderSecurityAbsensi();
+      renderSecuritySelfAbsen();
     }
 
     function renderSecurityJadwal() {
@@ -6179,11 +6129,6 @@
       gasRun('getSecuritySelfStatus', Auth.getToken()).then(function(res) {
         if (!res || !res.success) { c.innerHTML = '<div class="alert alert-warning small">' + escapeHTML((res && res.message) || 'Gagal memuat status.') + '</div>'; return; }
         var rows = res.data || [];
-        window._secSelfRows = rows; window._secSelfNama = res.nama_petugas || '';
-        if (res.linked === false) {
-          c.innerHTML = '<div class="alert alert-warning small"><i class="fa-solid fa-triangle-exclamation me-1"></i>' + escapeHTML(res.message || 'Akun belum terhubung ke data petugas Security. Hubungi Admin.') + '</div>';
-          return;
-        }
         if (!rows.length) {
           c.innerHTML = '<div class="alert alert-info small"><i class="fa-solid fa-info-circle me-1"></i>Tidak ada jadwal untuk Anda hari ini.</div>';
           return;
@@ -6248,22 +6193,23 @@
 
     window.openSecurityAbsenModal = function(tipe, idJadwal) {
       document.getElementById('sec_absen_tipe').value = tipe;
-      document.getElementById('sec_absen_idjadwal').value = idJadwal || '';
       document.getElementById('securityAbsenModalTitle').innerText = tipe === 'checkin' ? 'Check-In Security' : 'Check-Out Security';
       var user = Auth.getUser() || {};
       var form = document.getElementById('securityAbsenForm');
       form.reset();
       document.getElementById('sec_absen_preview').classList.add('d-none');
-      // Isi nama & shift readonly (pakai data yang sudah dimuat; ambil ulang bila belum ada)
-      var _localToday = (function() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); })();
-      function fillAbsenInfo(rows, nama) {
-        var jadwal = (rows || []).find(function(x) { return String(x.id_jadwal) === String(idJadwal); });
-        document.getElementById('sec_absen_nama').value = nama || user.fullname || user.username || '-';
+      // Isi nama & shift readonly dari data lokal
+      gasRun('getSecuritySelfStatus', Auth.getToken()).then(function(res) {
+        var nama = (res && res.nama_petugas) || user.fullname || user.username || '-';
+        var jadwal = (res && res.data || []).find(function(x) { return String(x.id_jadwal) === String(idJadwal); });
+        document.getElementById('sec_absen_nama').value = nama;
         document.getElementById('sec_absen_shift').value = jadwal ? (jadwal.shift_code + ' (' + jadwal.jam_mulai + ' - ' + jadwal.jam_selesai + ')') : '-';
-        document.getElementById('sec_absen_tanggal').value = jadwal ? jadwal.tanggal : _localToday;
-      }
-      if ((window._secSelfRows || []).some(function(x) { return String(x.id_jadwal) === String(idJadwal); })) fillAbsenInfo(window._secSelfRows, window._secSelfNama);
-      else gasRun('getSecuritySelfStatus', Auth.getToken()).then(function(res) { fillAbsenInfo(res && res.data, res && res.nama_petugas); }).catch(function() { fillAbsenInfo([], ''); });
+        document.getElementById('sec_absen_tanggal').value = jadwal ? jadwal.tanggal : new Date().toISOString().substring(0, 10);
+      }).catch(function() {
+        document.getElementById('sec_absen_nama').value = user.fullname || user.username || '-';
+        document.getElementById('sec_absen_shift').value = '-';
+        document.getElementById('sec_absen_tanggal').value = new Date().toISOString().substring(0, 10);
+      });
       // Preview foto
       var fileInput = document.getElementById('sec_absen_foto');
       fileInput.onchange = function(e) {
@@ -6283,22 +6229,17 @@
       var tipe = document.getElementById('sec_absen_tipe').value;
       var fileInput = document.getElementById('sec_absen_foto');
       if (!fileInput.files || !fileInput.files.length) { Swal.fire('Peringatan', 'Upload bukti foto wajib.', 'warning'); return; }
-      var idJadwal = document.getElementById('sec_absen_idjadwal').value || '';
-      var btn = document.getElementById('sec_absen_submit'); if (btn) btn.disabled = true;
       showFullPageLoading('Memproses absensi...');
-      uploadFileInput(fileInput, 'Absensi Security').then(function(url) {
-        return gasRun('securityAbsenSelf', Auth.getToken(), tipe, url, idJadwal);
+      uploadFileInput(fileInput, 'Aset').then(function(url) {
+        return gasRun('securityAbsenSelf', Auth.getToken(), tipe, url);
       }).then(function(res) {
-        hideFullPageLoading(); if (btn) btn.disabled = false;
+        hideFullPageLoading();
         if (!res || !res.success) throw new Error((res && res.message) || 'Gagal.');
-        var m = bootstrap.Modal.getInstance(document.getElementById('securityAbsenModal')); if (m) m.hide();
-        Swal.fire('Berhasil', (tipe === 'checkin' ? 'Check-in' : 'Check-out') + ' tercatat pukul ' + (res.jam || '-') + '.', 'success');
-        window._secSelfRows = null;
-        renderSecuritySelfAbsen();
-        if (typeof window.refreshSecurityPublicDuty === 'function') window.refreshSecurityPublicDuty();
-        if (typeof window.renderMenuUtamaRoleCard === 'function') window.renderMenuUtamaRoleCard();
+        bootstrap.Modal.getInstance(document.getElementById('securityAbsenModal')).hide();
+        Swal.fire('Berhasil', 'Absensi ' + tipe + ' tercatat pukul ' + (res.jam || '-') + '.', 'success');
         isSecurityLoaded = false;
-      }).catch(function(e) { hideFullPageLoading(); if (btn) btn.disabled = false; Swal.fire('Gagal', e.message, 'error'); });
+        if (activePage === 'security') fetchSecurityData();
+      }).catch(function(e) { hideFullPageLoading(); Swal.fire('Gagal', e.message, 'error'); });
     };
 
     window.deleteSecurityPetugas = function(id) {
@@ -9296,7 +9237,7 @@
       var service=document.getElementById('wargaServiceActions');if(service)service.classList.toggle('d-none',r!=='Warga');
       document.querySelectorAll('.warga-svc-btn').forEach(function(b){b.classList.toggle('d-none',r!=='Warga');});
       var lbl=document.getElementById('lblTambahWargaText');if(lbl)lbl.textContent=r==='Warga'?'Tambah Keluarga':'Tambah Warga';
-      var map={btnImportWargaCSV:isManager,btnArsipImportCsv:isAdmin,btnTambahWarga:(isManager||r==='Warga'),btnExportWargaCSV:isManager,btnTambahAset:(isManager&&r!=='Security'),btnPrintAsetPDF:(isManager&&r!=='Security'),btnExportAsetExcel:(isManager&&r!=='Security'),btnBuatAgenda:(isManager&&r!=='Security'),cardTampilProject:isAdmin,btnBuatPengumuman:isManager,btnCetakDaftarHadir:(isManager&&r!=='Security'),btnPrintUmkmPDF:isManager,btnExportUmkmExcel:isManager,btnCatatPemasukan:isManager,btnCatatPengeluaran:isFinance,btnLaporanBulanan:(isFinance&&(!window.getArusKasSumber||getArusKasSumber()!=='project')),btnIuranBroadcast:isManager,btnAddPetugas:(isAdmin||r==='Staff')};
+      var map={btnImportWargaCSV:isManager,btnArsipImportCsv:isAdmin,btnTambahWarga:(isManager||r==='Warga'),btnExportWargaCSV:isManager,btnTambahAset:(isManager&&r!=='Security'),btnPrintAsetPDF:(isManager&&r!=='Security'),btnExportAsetExcel:(isManager&&r!=='Security'),btnBuatAgenda:(isManager&&r!=='Security'),btnBuatPengumuman:isManager,btnCetakDaftarHadir:(isManager&&r!=='Security'),btnPrintUmkmPDF:isManager,btnExportUmkmExcel:isManager,btnCatatPemasukan:isManager,btnCatatPengeluaran:isFinance,btnLaporanBulanan:(isFinance&&(!window.getArusKasSumber||getArusKasSumber()!=='project')),btnIuranBroadcast:isManager,btnAddPetugas:(isAdmin||r==='Staff')};
       var shiftMgr=document.getElementById('securityShiftManagerCard');if(shiftMgr)shiftMgr.classList.toggle('d-none',!isManager);
       document.querySelectorAll('#page-kegiatan-lingkungan button[onclick^="openDokumentasiKegiatan"]').forEach(function(b){b.classList.toggle('d-none',!isManager);});
       Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)el.classList.toggle('d-none',!map[id]);});
