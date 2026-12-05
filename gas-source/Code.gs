@@ -2531,7 +2531,9 @@ function deleteWarga(token, id_warga) {
 function v2SaveKasKeluar(token, f) {
   var auth = requireRole_(token, 'Bendahara');
   if (!auth.authorized) return auth;
+  var lock = LockService.getScriptLock(), locked = false;
   try {
+    lock.waitLock(15000); locked = true;
     var sh = getAppSheet_('Kas_Keluar'), m = getColumnMap_(sh);
     var row = new Array(sh.getLastColumn()).fill('');
     var id = 'KK-' + Utilities.getUuid().slice(0, 8).toUpperCase();
@@ -2544,7 +2546,7 @@ function v2SaveKasKeluar(token, f) {
       ID_TRX_KELUAR: id,
       USERNAME: auth.username,
       FULLNAME: v2Fullname_(auth.username),
-      TANGGAL: f.tanggal ? new Date(f.tanggal) : new Date(),
+      TANGGAL: f.tanggal ? cashStampTanggal_(f.tanggal) : new Date(),
       KATEGORI: f.kategori || '',
       KETERANGAN: f.keterangan || '',
       METODE_PEMBAYARAN: f.metode_pembayaran || '',
@@ -2554,13 +2556,26 @@ function v2SaveKasKeluar(token, f) {
       BUKTI_KEGIATAN: f.bukti_kegiatan || ''
     };
     if (!vals.KATEGORI || vals.DEBIT <= 0) throw new Error('Kategori dan nominal pengeluaran wajib diisi.');
+    var isMutasi = cashIsMutasiPindahDana_(vals.KATEGORI, vals.CODE);
+    if (isMutasi && !cashMutasiMetode_(vals.METODE_PEMBAYARAN)) throw new Error('Metode pembayaran mutasi pindah dana harus Tunai atau Transfer.');
     Object.keys(vals).forEach(function(k) { v2Set_(row, m, k, vals[k]); });
     sh.appendRow(row);
+    // Mutasi pindah dana: otomatis catat pemasukan pasangan di buku metode sebaliknya.
+    if (isMutasi) {
+      try {
+        cashMutasiTulisPasangan_('BULANAN', 'KELUAR', { id: id, tanggal: vals.TANGGAL, kategori: vals.KATEGORI, keterangan: vals.KETERANGAN, metode: vals.METODE_PEMBAYARAN, nominal: vals.DEBIT, username: auth.username, bukti: vals.BUKTI_PEMBAYARAN });
+      } catch (eP) {
+        cashMutasiHapusById_('BULANAN', id, false);
+        throw new Error('Pasangan pemasukan mutasi gagal dicatat, transaksi dibatalkan: ' + (eP.message || eP));
+      }
+    }
     rebuildAllCashBalances_();
-    logAction_(auth.username, 'CREATE_KAS_KELUAR', 'Mencatat pengeluaran ' + id);
+    logAction_(auth.username, 'CREATE_KAS_KELUAR', 'Mencatat pengeluaran ' + id + (isMutasi ? ' (+ pasangan ' + cashMutasiPairId_(id) + ')' : ''));
     return { success: true, id_trx_keluar: id };
   } catch (e) {
     return { success: false, message: e.message };
+  } finally {
+    if (locked) lock.releaseLock();
   }
 }
 
@@ -2611,6 +2626,11 @@ function hapusTransaksiArusKas(token, buku, idTrx) {
     found.sh.deleteRow(found.row);
     cashInvalidate_();
     rebuildAllCashBalances_([found.sh.getName()]);
+    // Mutasi pindah dana: hapus juga baris pasangannya di buku metode sebaliknya (ID sumber / ID sumber + '-MT').
+    if (cashIsMutasiPindahDana_(found.rec.kategori, '')) {
+      try { cashMutasiHapusById_(buku, /-MT$/.test(idTrx) ? idTrx.replace(/-MT$/, '') : cashMutasiPairId_(idTrx), true); }
+      catch (eMt) { Logger.log('Hapus pasangan mutasi: ' + eMt.message); }
+    }
     if (found.typ === 'MASUK') {
       try {
         if (buku === 'BULANAN') arusKasClearRekapBulanan_(found.rec.id_warga, found.rec.tahun, idTrx);
@@ -2634,10 +2654,8 @@ function hapusTransaksiArusKas(token, buku, idTrx) {
 function v2NormalizePaymentDate_(value) {
   if (value instanceof Date && !isNaN(value.getTime())) return value;
   var raw = String(value || '').trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    var parts = raw.split('-').map(Number), localDate = new Date(parts[0], parts[1] - 1, parts[2]);
-    if (!isNaN(localDate.getTime())) return localDate;
-  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return cashStampTanggal_(raw); // tanggal pilihan + jam saat input
+
   if (raw) {
     var parsed = new Date(raw);
     if (!isNaN(parsed.getTime())) return parsed;
@@ -6163,6 +6181,186 @@ function cashIsMutasiPindahDana_(kategori, code) {
   return String(code === undefined || code === null ? '' : code).trim() === '33' && k.indexOf('MUTASI') >= 0;
 }
 
+// ---------------------------------------------------------------------------
+// PASANGAN OTOMATIS MUTASI PINDAH DANA
+// Setiap transaksi kategori MUTASI PINDAH DANA (Tunai <-> Transfer) kini selalu tercatat
+// BERPASANGAN: baris sumber di buku metode yang dipilih + baris lawan di buku metode sebaliknya
+// (pengeluaran Tunai => pemasukan Transfer, dst). Berlaku untuk Arus Kas Bulanan & Project.
+// Baris lawan memakai ID = ID sumber + '-MT' sehingga penghapusan salah satu ikut menghapus pasangannya.
+// ---------------------------------------------------------------------------
+/**
+ * Stempel waktu transaksi. Input tanggal dari form hanya "yyyy-MM-dd" (tanpa jam), sehingga transaksi pada hari yang sama
+ * tidak bisa diurutkan. Fungsi ini menggabungkan tanggal pilihan dengan JAM SAAT INPUT (zona waktu spreadsheet),
+ * sehingga urutan di sheet, tabel aplikasi, dan PDF mengikuti waktu pencatatan. Nilai yang sudah memuat jam dibiarkan.
+ */
+function cashStampTanggal_(value) {
+  var tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), now = new Date();
+  var hms = Utilities.formatDate(now, tz, 'HH:mm:ss');
+  var raw = value instanceof Date ? '' : String(value || '').trim();
+  if (value instanceof Date && !isNaN(value.getTime())) {
+    // Date murni tengah malam (zona spreadsheet) atau 00:00 UTC (hasil new Date('yyyy-MM-dd')) dianggap tanpa jam.
+    var hm = Utilities.formatDate(value, tz, 'HH:mm:ss');
+    var utc = Utilities.formatDate(value, 'UTC', 'HH:mm:ss');
+    if (hm !== '00:00:00' && utc !== '00:00:00') return value;
+    return Utilities.parseDate(Utilities.formatDate(value, hm === '00:00:00' ? tz : 'UTC', 'yyyy-MM-dd') + ' ' + hms, tz, 'yyyy-MM-dd HH:mm:ss');
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return Utilities.parseDate(raw + ' ' + hms, tz, 'yyyy-MM-dd HH:mm:ss');
+  if (raw) { var p = new Date(raw); if (!isNaN(p.getTime())) return cashStampTanggal_(p); }
+  return now;
+}
+function cashMutasiMetode_(v) {
+  var s = String(v || '').trim().toUpperCase();
+  if (s === 'TUNAI' || s === 'CASH') return 'TUNAI';
+  if (s === 'TRANSFER' || s === 'BANK') return 'TRANSFER';
+  return '';
+}
+function cashMutasiLabel_(m) { return m === 'TUNAI' ? 'Tunai' : 'Transfer'; }
+function cashMutasiPairId_(id) { return String(id) + '-MT'; }
+
+/** Tulis baris lawan. arah = arah baris SUMBER ('KELUAR' | 'MASUK'). d = {id, tanggal(Date), kategori, keterangan, metode, nominal, username, fullname, bukti, bukti_kegiatan}. */
+function cashMutasiTulisPasangan_(kind, arah, d) {
+  var asal = cashMutasiMetode_(d.metode);
+  if (!asal) throw new Error('Metode pembayaran mutasi pindah dana harus Tunai atau Transfer.');
+  var lawan = asal === 'TUNAI' ? 'TRANSFER' : 'TUNAI';
+  var pid = cashMutasiPairId_(d.id);
+  var tgl = d.tanggal instanceof Date && !isNaN(d.tanggal.getTime()) ? d.tanggal : new Date();
+  var ket = 'Mutasi pindah dana dari ' + (arah === 'KELUAR' ? cashMutasiLabel_(asal) + ' ke ' + cashMutasiLabel_(lawan) : cashMutasiLabel_(lawan) + ' ke ' + cashMutasiLabel_(asal));
+  if (d.keterangan) ket += ' - ' + d.keterangan;
+  var metodeLawan = cashMutasiLabel_(lawan);
+  var kat = d.kategori || 'MUTASI PINDAH DANA';
+  var bulan = CASH_MONTHS_ID_[tgl.getMonth()], tahun = String(tgl.getFullYear());
+  var cfg, vals;
+  if (arah === 'KELUAR') {            // sumber = pengeluaran -> pasangan = pemasukan di metode lawan
+    var codeIn = kind === 'PROJECT' ? getProjectCode_(kat, 'Pemasukan') : (getMappingKodeTransaksi_('Pemasukan')[String(kat).toUpperCase()] || '');
+    if (kind === 'BULANAN') {
+      cfg = CASH_VIEWS_.Iuran;
+      vals = { ID_TRX_MASUK: pid, USERNAME: d.username, ID_WARGA: '', NAMA_WARGA: 'MUTASI PINDAH DANA', STATUS_TINGGAL: '-', BLOK_RUMAH: '-', NO_RUMAH: '-',
+        TANGGAL: tgl, KATEGORI: kat, BULAN_IURAN: bulan, TAHUN_IURAN: tahun, KETERANGAN: ket, METODE_PEMBAYARAN: metodeLawan,
+        KREDIT: d.nominal, CODE: codeIn || 33, BUKTI_PEMBAYARAN: d.bukti || '', STATUS_PEMBAYARAN: 'SUDAH TERVERIFIKASI' };
+    } else {
+      cfg = CASH_VIEWS_.KasMasukProject;
+      vals = { ID_TRX_PRJ_MASUK: pid, USERNAME: d.username, ID_WARGA: '', NAMA_WARGA: 'MUTASI PINDAH DANA', STATUS_TINGGAL: '-', BLOK_RUMAH: '-', NO_RUMAH: '-',
+        TAHUN: tahun, BULAN: bulan, TANGGAL_PEMBAYARAN: tgl, KATEGORI: kat, KETERANGAN: ket, CREDIT: d.nominal, METODE: metodeLawan,
+        CODE: codeIn || 33, BUKTI: d.bukti || '', VERIFIKASI_ADMIN: PROJECT_ST_OK_, STATUS_PEMBAYARAN: PROJECT_ST_OK_ };
+    }
+  } else {                            // sumber = pemasukan -> pasangan = pengeluaran di metode lawan
+    var codeOut = kind === 'PROJECT' ? getProjectCode_(kat, 'Pengeluaran') : (getMappingKodeTransaksi_('Pengeluaran')[String(kat).toUpperCase()] || '');
+    if (kind === 'BULANAN') {
+      cfg = CASH_VIEWS_.Kas_Keluar;
+      vals = { ID_TRX_KELUAR: pid, USERNAME: d.username, TANGGAL: tgl, KATEGORI: kat, KETERANGAN: ket, METODE_PEMBAYARAN: metodeLawan,
+        DEBIT: d.nominal, CODE: codeOut || 33, BUKTI_PEMBAYARAN: d.bukti || '', BUKTI_KEGIATAN: d.bukti_kegiatan || '', STATUS_PEMBAYARAN: 'SUDAH TERVERIFIKASI' };
+    } else {
+      cfg = CASH_VIEWS_.KasKeluarProject;
+      vals = { ID_TRX_PRJ_KELUAR: pid, USERNAME: d.username, TANGGAL: tgl, KATEGORI: kat, KETERANGAN: ket, QTY: 1, METODE_PEMBAYARAN: metodeLawan,
+        DEBIT: d.nominal, CODE: codeOut || 33, BUKTI_PEMBAYARAN: d.bukti || '', BUKTI_KEGIATAN: d.bukti_kegiatan || '' };
+    }
+  }
+  cashWriteVirtualRow_(cfg, vals);
+  return pid;
+}
+
+/** Hapus baris (berdasarkan ID_TRX) dari buku Tunai/Transfer. onlyMutasi=true: hanya bila kategorinya mutasi pindah dana. */
+function cashMutasiHapusById_(kind, id, onlyMutasi) {
+  id = String(id || '').trim(); if (!id) return 0;
+  var touched = [], n = 0;
+  cashViewSourceSheets_({ kind: kind }).forEach(function(sh) {
+    if (sh.getLastRow() < 2) return;
+    var d = sh.getDataRange().getValues(), m = cashPhysicalColumnMap_(sh), hit = false;
+    for (var r = d.length - 1; r >= 1; r--) {
+      if (String(d[r][m.ID_TRX] || '').trim() !== id) continue;
+      if (onlyMutasi && !cashIsMutasiPindahDana_(m.KATEGORI === undefined ? '' : d[r][m.KATEGORI], m.CODE === undefined ? '' : d[r][m.CODE])) continue;
+      sh.deleteRow(r + 1); hit = true; n++;
+    }
+    if (hit) touched.push(sh.getName());
+  });
+  if (n) { cashInvalidate_(); rebuildAllCashBalances_(touched); }
+  return n;
+}
+
+/**
+ * UTILITAS EDITOR (jalankan manual dari editor Apps Script, bukan dari aplikasi).
+ * Mencari transaksi MUTASI PINDAH DANA lama yang belum punya pasangan di metode sebaliknya
+ * (sama tanggal & nominal, jenis berlawanan). cekPasanganMutasiLama() hanya MELAPORKAN (lihat Execution log);
+ * lengkapiPasanganMutasiLama() membuat baris pasangan yang kurang. Transaksi yang sudah berpasangan tidak disentuh.
+ */
+function cekPasanganMutasiLama() { return mutasiLamaProses_(false); }
+function lengkapiPasanganMutasiLama() { return mutasiLamaProses_(true); }
+function mutasiLamaProses_(apply) {
+  var tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), report = [], dibuat = 0;
+  ['BULANAN', 'PROJECT'].forEach(function(kind) {
+    var rows = [], ids = {};
+    cashViewSourceSheets_({ kind: kind }).forEach(function(sh) {
+      if (sh.getLastRow() < 2) return;
+      var d = sh.getDataRange().getValues(), m = cashPhysicalColumnMap_(sh);
+      for (var r = 1; r < d.length; r++) {
+        var id = String(d[r][m.ID_TRX] || '').trim(); if (!id) continue;
+        ids[id] = true;
+        var typ = String(d[r][m.JENIS_TRANSAKSI] || '').toUpperCase();
+        if (typ !== 'MASUK' && typ !== 'KELUAR') continue;
+        if (!cashIsMutasiPindahDana_(m.KATEGORI === undefined ? '' : d[r][m.KATEGORI], m.CODE === undefined ? '' : d[r][m.CODE])) continue;
+        var met = cashMutasiMetode_(d[r][m.METODE_PEMBAYARAN]), tg = new Date(d[r][m.TANGGAL]);
+        if (!met || isNaN(tg.getTime())) { report.push(kind + ' ' + id + ': metode/tanggal tidak valid, dilewati'); continue; }
+        rows.push({ id: id, typ: typ, met: met, tgl: tg, key: Utilities.formatDate(tg, tz, 'yyyy-MM-dd'), nom: Number(typ === 'MASUK' ? d[r][m.KREDIT] : d[r][m.DEBIT]) || 0,
+          kat: String(d[r][m.KATEGORI] || 'MUTASI PINDAH DANA'), ket: m.KETERANGAN === undefined ? '' : String(d[r][m.KETERANGAN] || ''),
+          bukti: m.BUKTI_PEMBAYARAN === undefined ? '' : String(d[r][m.BUKTI_PEMBAYARAN] || ''), user: m.USERNAME === undefined ? '' : String(d[r][m.USERNAME] || ''), used: false });
+      }
+    });
+    var byId = {}; rows.forEach(function(x) { byId[x.id] = x; });
+    rows.forEach(function(x) {   // pasangan hasil fitur baru (ID-MT) sudah lengkap
+      if (/-MT$/.test(x.id) && byId[x.id.replace(/-MT$/, '')]) { x.used = true; byId[x.id.replace(/-MT$/, '')].used = true; }
+      if (ids[x.id + '-MT']) x.used = true;
+    });
+    rows.forEach(function(x) {   // pasangan manual: lawan jenis, lawan metode, tanggal & nominal sama
+      if (x.used) return;
+      for (var i = 0; i < rows.length; i++) {
+        var y = rows[i];
+        if (y.used || y === x || y.typ === x.typ || y.met === x.met || y.key !== x.key || y.nom !== x.nom) continue;
+        x.used = true; y.used = true; return;
+      }
+    });
+    rows.forEach(function(x) {
+      if (x.used || x.nom <= 0) return;
+      report.push(kind + ' ' + x.typ + ' ' + x.id + ' ' + x.key + ' ' + cashMutasiLabel_(x.met) + ' Rp' + x.nom + ' : pasangan ' + (apply ? 'DIBUAT' : 'BELUM ADA'));
+      if (apply) {
+        cashMutasiTulisPasangan_(kind, x.typ, { id: x.id, tanggal: x.tgl, kategori: x.kat, keterangan: x.ket, metode: x.met, nominal: x.nom, username: x.user || 'SISTEM', bukti: x.bukti });
+        dibuat++;
+      }
+    });
+  });
+  if (apply && dibuat) rebuildAllCashBalances_();
+  Logger.log((apply ? 'Pasangan dibuat: ' + dibuat : 'Hanya cek (tidak ada perubahan)') + '\n' + (report.join('\n') || 'Semua mutasi sudah berpasangan.'));
+  return { success: true, dibuat: dibuat, laporan: report };
+}
+
+/** Pemasukan manual BULANAN berkategori MUTASI PINDAH DANA (+ pasangan pengeluaran di metode lawan). Dipanggil dari saveKasMasukProject (f.sumber === 'bulanan'). */
+function cashMutasiSimpanMasukBulanan_(auth, f) {
+  var nominal = Number(String(f.kredit || f.nominal || '').replace(/[^0-9]/g, ''));
+  if (!(nominal > 0)) throw new Error('Nominal mutasi pindah dana wajib diisi.');
+  if (!f.bukti_pembayaran && !f.bukti) throw new Error('Bukti pembayaran wajib diunggah.');
+  var metode = cashMutasiMetode_(f.metode_pembayaran);
+  if (!metode) throw new Error('Metode pembayaran mutasi pindah dana harus Tunai atau Transfer.');
+  var tgl = f.tanggal ? cashStampTanggal_(f.tanggal) : new Date(); if (isNaN(tgl.getTime())) tgl = new Date();
+  var kat = 'MUTASI PINDAH DANA', bukti = f.bukti_pembayaran || f.bukti || '';
+  var id = 'KM-' + Utilities.getUuid().slice(0, 8).toUpperCase();
+  var ketUser = sanitizeInput_(f.keterangan || '', 500);
+  var lawan = metode === 'TUNAI' ? 'TRANSFER' : 'TUNAI';
+  var vals = { ID_TRX_MASUK: id, USERNAME: auth.username, ID_WARGA: '', NAMA_WARGA: 'MUTASI PINDAH DANA', STATUS_TINGGAL: '-', BLOK_RUMAH: '-', NO_RUMAH: '-',
+    TANGGAL: tgl, KATEGORI: kat, BULAN_IURAN: CASH_MONTHS_ID_[tgl.getMonth()], TAHUN_IURAN: String(tgl.getFullYear()),
+    KETERANGAN: 'Mutasi pindah dana dari ' + cashMutasiLabel_(lawan) + ' ke ' + cashMutasiLabel_(metode) + (ketUser ? ' - ' + ketUser : ''),
+    METODE_PEMBAYARAN: cashMutasiLabel_(metode), KREDIT: nominal, CODE: getMappingKodeTransaksi_('Pemasukan')[kat] || 33,
+    BUKTI_PEMBAYARAN: bukti, STATUS_PEMBAYARAN: 'SUDAH TERVERIFIKASI' };
+  cashWriteVirtualRow_(CASH_VIEWS_.Iuran, vals);
+  try {
+    cashMutasiTulisPasangan_('BULANAN', 'MASUK', { id: id, tanggal: tgl, kategori: kat, keterangan: ketUser, metode: metode, nominal: nominal, username: auth.username, bukti: bukti });
+  } catch (eP) {
+    cashMutasiHapusById_('BULANAN', id, false);
+    throw new Error('Pasangan pengeluaran mutasi gagal dicatat, transaksi dibatalkan: ' + (eP.message || eP));
+  }
+  rebuildAllCashBalances_();
+  logAction_(auth.username, 'CREATE_MUTASI_MASUK_BULANAN', 'Mutasi pindah dana ' + id + ' (+ pasangan ' + cashMutasiPairId_(id) + ')');
+  return { success: true, id_trx_masuk: id, id_pasangan: cashMutasiPairId_(id) };
+}
+
 // ==================== LAPORAN BULANAN ====================
 
 /**
@@ -6410,7 +6608,7 @@ function buildArusKasPdfParts_(filterData, compact) {
       if (r.verifikasi !== PROJECT_ST_OK_) return;
       allCombined.push({
         mutasi: excludeMutasi && cashIsMutasiPindahDana_(r.kategori, ''),
-        id: r.id, tanggal: r.tanggal, kategori: r.kategori || 'Project',
+        id: r.id, tanggal: r.tanggal, ts: r.ts || 0, kategori: r.kategori || 'Project',
         keterangan: (r.nama || 'N/A') + ' (' + r.kategori + ')', deskripsi: '-', tipe: 'Pemasukan',
         kredit: r.nominal, debit: 0, metode: r.metode || '-', bukti: r.bukti || ''
       });
@@ -6419,7 +6617,7 @@ function buildArusKasPdfParts_(filterData, compact) {
     pk.forEach(function(k) {
       allCombined.push({
         mutasi: excludeMutasi && cashIsMutasiPindahDana_(k.kategori, ''),
-        id: k.id_keluar, tanggal: k.tanggal_keluar, kategori: k.kategori || 'Lain-lain', keterangan: k.keperluan || '',
+        id: k.id_keluar, tanggal: k.tanggal_keluar, ts: k.ts || 0, kategori: k.kategori || 'Lain-lain', keterangan: k.keperluan || '',
         deskripsi: k.keperluan || '-', tipe: 'Pengeluaran', kredit: 0, debit: k.jumlah,
         metode: k.metode || '-', bukti: k.bukti || ''
       });
@@ -6453,7 +6651,7 @@ function buildArusKasPdfParts_(filterData, compact) {
       metode: rawKas[j][mapK['metode_pembayaran']] || '-', bukti: rawKas[j][mapK['bukti_pembayaran']] || ''
     });
   }
-  allCombined.sort(function(a, b) { return new Date(a.tanggal).getTime() - new Date(b.tanggal).getTime(); });
+  allCombined.sort(function(a, b) { return (new Date(a.tanggal).getTime() - new Date(b.tanggal).getTime()) || ((a.ts || 0) - (b.ts || 0)); });
 
   var now = new Date();
   var filterBulan = (filterData && filterData.bulan) || '';
@@ -6881,6 +7079,7 @@ function projectNormKategori_(v) {
   if (k === 'PEMBANGUNAN') k = 'PEMBANGUNAN LINGKUNGAN';
   if (k === 'EVENT AGUSTUS' || k === 'AGUSTUS') k = '17 AGUSTUS';
   if (k === 'EVENT MAULID' || k === 'MAULID') k = 'MAULID NABI';
+  if (cashIsMutasiPindahDana_(k, '')) return 'MUTASI PINDAH DANA'; // mutasi antar metode: selalu valid di Project
   var cats = PROJECT_KATEGORI_.slice();
   try { cats = cats.concat(getProjectCategories_().map(function(x) { return x.nama; })); } catch (e) {}
   if (k === 'PEMBANGUNAN LINGKUNGAN') return k; // kompatibilitas transaksi historis
@@ -7255,19 +7454,31 @@ function saveKasMasukProject(token, f) {
     f = f || {};
     lock.waitLock(15000); locked = true;
     var kategori = projectNormKategori_(f.kategori) || 'DONASI';
+    var isMutasi = cashIsMutasiPindahDana_(kategori, '');
+    if (isMutasi) {
+      // Mutasi pindah dana hanya boleh dicatat Bendahara/Admin (langsung terverifikasi, berpasangan otomatis).
+      var authMt = requireRole_(token, 'Bendahara');
+      if (!authMt.authorized) throw new Error('Hanya Bendahara/Admin yang dapat mencatat mutasi pindah dana.');
+      if (String(f.sumber || '').toLowerCase() === 'bulanan') {
+        var resB = cashMutasiSimpanMasukBulanan_(auth, f);
+        resB.id_trx_prj_masuk = resB.id_trx_masuk;
+        return resB;
+      }
+    }
     var nominal = Number(String(f.kredit || f.nominal || '').replace(/[^0-9]/g, ''));
     if (!(nominal > 0)) throw new Error('Kategori dan nominal wajib diisi.');
     if (!f.bukti_pembayaran && !f.bukti) throw new Error('Bukti pembayaran wajib diunggah.');
+    if (isMutasi && !cashMutasiMetode_(f.metode_pembayaran)) throw new Error('Metode pembayaran mutasi pindah dana harus Tunai atau Transfer.');
 
     var warga = null;
-    if (f.id_warga && String(f.id_warga) !== 'EXTERNAL') {
+    if (!isMutasi && f.id_warga && String(f.id_warga) !== 'EXTERNAL') {
       warga = projectFindWarga_(f.id_warga);
       if (!warga) throw new Error('Data warga tidak ditemukan.');
     }
-    var namaPembayar = warga ? warga.nama : sanitizeInput_(f.nama_pembayar || '', 120);
+    var namaPembayar = isMutasi ? 'MUTASI PINDAH DANA' : (warga ? warga.nama : sanitizeInput_(f.nama_pembayar || '', 120));
     if (!namaPembayar) throw new Error('Nama pembayar wajib diisi.');
 
-    var tgl = f.tanggal ? new Date(f.tanggal) : new Date();
+    var tgl = f.tanggal ? cashStampTanggal_(f.tanggal) : new Date();
     if (isNaN(tgl.getTime())) tgl = new Date();
     var parts = projectDateParts_(tgl);
     var bulan = String(f.bulan_iuran || f.bulan || '').trim() || parts.bulan;
@@ -7290,14 +7501,28 @@ function saveKasMasukProject(token, f) {
       KREDIT: nominal,
       BUKTI: f.bukti_pembayaran || f.bukti || '',
       STATUS_PEMBAYARAN: kategori === 'DONASI' ? '-' : 'BELUM LUNAS',
-      VERIFIKASI_ADMIN: (auth.role === 'Staff' ? 'MENUNGGU VERIFIKASI' : PROJECT_ST_OK_),
+      VERIFIKASI_ADMIN: ((auth.role === 'Staff' && !isMutasi) ? 'MENUNGGU VERIFIKASI' : PROJECT_ST_OK_),
       METODE: f.metode_pembayaran || '',
       CODE: getProjectCode_(kategori, 'Pemasukan')
     };
+    if (isMutasi) {
+      var ketMt = sanitizeInput_(f.keterangan || '', 500), mtAsal = cashMutasiMetode_(f.metode_pembayaran), mtLawan = mtAsal === 'TUNAI' ? 'TRANSFER' : 'TUNAI';
+      vals.KETERANGAN = 'Mutasi pindah dana dari ' + cashMutasiLabel_(mtLawan) + ' ke ' + cashMutasiLabel_(mtAsal) + (ketMt ? ' - ' + ketMt : '');
+      vals.STATUS_PEMBAYARAN = PROJECT_ST_OK_;
+      vals.CODE = vals.CODE || 33;
+    }
     // Tulis langsung ke view fisik gabungan agar CREDIT selalu dipetakan ke kolom KREDIT.
     cashWriteVirtualRow_(CASH_VIEWS_.KasMasukProject, vals);
+    if (isMutasi) {
+      try {
+        cashMutasiTulisPasangan_('PROJECT', 'MASUK', { id: id, tanggal: tgl, kategori: kategori, keterangan: sanitizeInput_(f.keterangan || '', 500), metode: f.metode_pembayaran, nominal: nominal, username: auth.username, bukti: f.bukti_pembayaran || f.bukti || '' });
+      } catch (eP) {
+        cashMutasiHapusById_('PROJECT', id, false);
+        throw new Error('Pasangan pengeluaran mutasi gagal dicatat, transaksi dibatalkan: ' + (eP.message || eP));
+      }
+    }
     rebuildAllCashBalances_();
-    if (kategori !== 'DONASI') {
+    if (kategori !== 'DONASI' && !isMutasi) {
       projectSyncRekapRow_(vals);
       if (warga) projectSyncStatus_(warga.id_warga, namaPembayar, kategori, tahun);
     }
@@ -7330,7 +7555,7 @@ function saveKasKeluarProject(token, f) {
     var sh = getProjectSheet_('keluar'), m = getColumnMap_(sh);
     var row = new Array(sh.getLastColumn()).fill('');
     var id = 'KKP-' + Utilities.getUuid().slice(0, 8).toUpperCase();
-    var tgl = f.tanggal ? new Date(f.tanggal) : new Date();
+    var tgl = f.tanggal ? cashStampTanggal_(f.tanggal) : new Date();
     if (isNaN(tgl.getTime())) tgl = new Date();
     var vals = {
       ID_TRX_PRJ_KELUAR: id,
@@ -7347,10 +7572,21 @@ function saveKasKeluarProject(token, f) {
       BUKTI_KEGIATAN: f.bukti_kegiatan || ''
     };
     if (!vals.KETERANGAN) throw new Error('Keterangan wajib diisi.');
+    var isMutasiP = cashIsMutasiPindahDana_(kategori, vals.CODE);
+    if (isMutasiP && !cashMutasiMetode_(vals.METODE_PEMBAYARAN)) throw new Error('Metode pembayaran mutasi pindah dana harus Tunai atau Transfer.');
     Object.keys(vals).forEach(function(k) { v2Set_(row, m, k, vals[k]); });
     sh.appendRow(row);
+    // Mutasi pindah dana: otomatis catat pemasukan pasangan di buku Project metode sebaliknya.
+    if (isMutasiP) {
+      try {
+        cashMutasiTulisPasangan_('PROJECT', 'KELUAR', { id: id, tanggal: tgl, kategori: kategori, keterangan: vals.KETERANGAN, metode: vals.METODE_PEMBAYARAN, nominal: debit, username: auth.username, bukti: vals.BUKTI_PEMBAYARAN });
+      } catch (eP) {
+        cashMutasiHapusById_('PROJECT', id, false);
+        throw new Error('Pasangan pemasukan mutasi gagal dicatat, transaksi dibatalkan: ' + (eP.message || eP));
+      }
+    }
     rebuildAllCashBalances_();
-    logAction_(auth.username, 'CREATE_KAS_KELUAR_PROJECT', 'Mencatat pengeluaran project ' + id + ' (' + kategori + ')');
+    logAction_(auth.username, 'CREATE_KAS_KELUAR_PROJECT', 'Mencatat pengeluaran project ' + id + ' (' + kategori + ')' + (isMutasiP ? ' + pasangan ' + cashMutasiPairId_(id) : ''));
     return { success: true, id_trx_prj_keluar: id, id_trx_keluar: id };
   } catch (e) {
     return { success: false, message: e.message || String(e) };
@@ -7371,7 +7607,7 @@ function projectArusKasData_(auth) {
       if (!own && r.verifikasi !== PROJECT_ST_OK_) return;
       out.masuk.push({
         id_iuran: r.id, id_warga: r.id_warga, nama_warga: r.nama, bulan: r.bulan, tahun: r.tahun,
-        jumlah: Number(r.nominal) || 0, saldo: Number(r.saldo) || 0, tanggal_bayar: r.tanggal,
+        jumlah: Number(r.nominal) || 0, saldo: Number(r.saldo) || 0, tanggal_bayar: r.tanggal, ts: r.ts || 0,
         petugas_penerima: r.verifier_name || '', kategori: r.kategori, metode: r.metode,
         bukti: own ? r.bukti : '', status_pembayaran: r.verifikasi, keterangan: ''
       });
@@ -7383,6 +7619,7 @@ function projectArusKasData_(auth) {
         jumlah: Number(r.jumlah) || 0,
         saldo: Number(r.saldo) || 0,
         tanggal_keluar: safeDateFormat_(r.tanggal),
+        ts: (r.tanggal instanceof Date ? r.tanggal.getTime() : new Date(r.tanggal).getTime()) || 0,
         petugas: String(r.fullname || r.username || ''),
         kategori: projectNormKategori_(r.kategori) || String(r.kategori || ''),
         metode: String(r.metode || ''),
@@ -8746,8 +8983,9 @@ function arusKasBuildRaw_(kind) {
     // Urutan sama dengan view gabungan lama: tanggal naik, lalu urutan baris.
     var byDate = function(a, b) { return (a._t - b._t) || (a._r - b._r); };
     iuran.sort(byDate); keluar.sort(byDate);
-    iuran.forEach(function(x) { delete x._t; delete x._r; });
-    keluar.forEach(function(x) { delete x._t; delete x._r; });
+    // ts = waktu transaksi lengkap (ms) agar tabel aplikasi bisa mengurutkan transaksi pada hari yang sama.
+    iuran.forEach(function(x) { x.ts = x._t; delete x._t; delete x._r; });
+    keluar.forEach(function(x) { x.ts = x._t; delete x._t; delete x._r; });
 
     // Nama warga hanya dibaca bila ada baris tanpa NAMA_WARGA.
     if (needNames) {

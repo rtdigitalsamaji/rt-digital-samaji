@@ -19,7 +19,7 @@
 <script src="config.js"></script>
 <script src="assets/gas-bridge.js?v=2e1cee68"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
-<script src="assets/web-pdf.js?v=03e72a21"></script>
+<script src="assets/web-pdf.js?v=7a27e676"></script>
 <script src="assets/native-shim.js?v=07c959d6"></script>
 <script src="assets/pwa.js?v=dd2f484c"></script>
 
@@ -3966,7 +3966,7 @@
           tanggal: item.tanggal_bayar, bulan: mo, tahun: yr, 
           kategori: item.kategori || 'Iuran Bulanan', metode: item.metode || '', 
           bukti: item.bukti || '', bukti_kegiatan: '', status: item.status_pembayaran || '',
-          seq: item.seq, book: item.book, saldoSheet: item.saldo 
+          seq: item.seq, book: item.book, saldoSheet: item.saldo, ts: item.ts 
         });
       });
       src.keluar.forEach(function(item) {
@@ -3978,7 +3978,7 @@
           tanggal: item.tanggal_keluar, bulan: mo, tahun: yr, 
           kategori: item.kategori || 'Lain-lain', metode: item.metode || '', 
           bukti: item.bukti || '', bukti_kegiatan: item.bukti_kegiatan || '', status: '',
-          seq: item.seq, book: item.book, saldoSheet: item.saldo 
+          seq: item.seq, book: item.book, saldoSheet: item.saldo, ts: item.ts 
         });
       });
 
@@ -4041,7 +4041,7 @@
       });
 
       // Sort DESC (tanggal terbaru di atas)
-      filtered.sort(function(a, b) { var ao=a.tipe==='Saldo Awal',bo=b.tipe==='Saldo Awal';if(ao!==bo)return ao?-1:1;var c=String(b.tanggal||'').localeCompare(String(a.tanggal||''));return c||(window.kasRowSeq(b)-window.kasRowSeq(a)); });
+      filtered.sort(function(a, b) { var ao=a.tipe==='Saldo Awal',bo=b.tipe==='Saldo Awal';if(ao!==bo)return ao?-1:1;var c=String(b.tanggal||'').localeCompare(String(a.tanggal||''));if(c)return c;var tb=Number(b.ts)||0,ta=Number(a.ts)||0;if(tb!==ta)return tb-ta;return window.kasRowSeq(b)-window.kasRowSeq(a); });
       
       // FIX: Hitung running balance dari saldo awal (bukan dari filtered)
       // Saldo Awal = total semua transaksi SEBELUM periode filter
@@ -4205,9 +4205,23 @@
       if (ext) ext.classList.remove('d-none');
       var extInput = document.getElementById('iuran_warga_eksternal');
       if (extInput) extInput.setAttribute('required', 'required');
-      // Dikunci: Pembayaran Eksternal + kategori DONASI (otomatis masuk Arus Kas Project/Sosial)
+      // Pilihan: DONASI (pihak luar, masuk Arus Kas Project/Sosial) atau MUTASI PINDAH DANA (Tunai <-> Transfer, buku sesuai menu Arus Kas yang aktif).
       var katSel = document.getElementById('iuran_kategori');
-      if (katSel) { katSel.innerHTML = '<option value="DONASI">DONASI</option>'; katSel.value = 'DONASI'; katSel.disabled = true; }
+      var _bolehMutasi = ['Admin','Bendahara'].indexOf(Auth.getRole()) >= 0;
+      var _syncKatPemasukan = function() {
+        var isMt = katSel && katSel.value === 'MUTASI PINDAH DANA';
+        var extC = document.getElementById('iuran_warga_eksternal_container');
+        var extI = document.getElementById('iuran_warga_eksternal');
+        if (extC) extC.classList.toggle('d-none', !!isMt);
+        if (extI) { if (isMt) extI.removeAttribute('required'); else extI.setAttribute('required', 'required'); }
+        var t = document.getElementById('iuranModalTitle');
+        if (t) t.innerText = isMt ? 'Catat Mutasi Pindah Dana (Pemasukan)' : 'Catat Pemasukan Kas (Donasi / Pihak Luar)';
+      };
+      if (katSel) {
+        katSel.innerHTML = '<option value="DONASI">DONASI</option>' + (_bolehMutasi ? '<option value="MUTASI PINDAH DANA">MUTASI PINDAH DANA</option>' : '');
+        katSel.value = 'DONASI'; katSel.disabled = !_bolehMutasi;
+        katSel.onchange = _syncKatPemasukan;
+      }
       var ttl = document.getElementById('iuranModalTitle'); if (ttl) ttl.innerText = 'Catat Pemasukan Kas (Donasi / Pihak Luar)';
       new bootstrap.Modal(document.getElementById('iuranModal')).show();
     };
@@ -4219,7 +4233,9 @@
       var isP = getArusKasSumber() === 'project';
       var katK = document.getElementById('keluar_kategori');
       if (isP) {
-        if (katK) katK.innerHTML = '<option value="">-- Pilih Kategori --</option>' + PROJECT_KATEGORI.map(function(c) { return '<option value="' + escapeHTML(c) + '">' + escapeHTML(c) + '</option>'; }).join('');
+        var _katProj = PROJECT_KATEGORI.slice();
+        if (!_katProj.some(function(c) { return /mutasi\s*pindah\s*dana/i.test(String(c)); })) _katProj.push('MUTASI PINDAH DANA');
+        if (katK) katK.innerHTML = '<option value="">-- Pilih Kategori --</option>' + _katProj.map(function(c) { return '<option value="' + escapeHTML(c) + '">' + escapeHTML(c) + '</option>'; }).join('');
       } else {
         updateCategoryDropdowns();
         // FIX: bila daftar kategori belum termuat (mis. di APK / koneksi lambat), ambil dari server saat modal dibuka.
@@ -8147,20 +8163,23 @@
         return; 
       }
       
+      var _katIuran = (document.getElementById('iuran_kategori') || {}).value === 'MUTASI PINDAH DANA' ? 'MUTASI PINDAH DANA' : 'DONASI';
+      var _isMutasiIn = _katIuran === 'MUTASI PINDAH DANA';
       var payload = {
         bulan_iuran: document.getElementById('iuran_bulan').value,
         tahun_iuran: document.getElementById('iuran_tahun').value,
-        kategori: 'DONASI',
-        nama_pembayar: externalName,
+        kategori: _katIuran,
+        nama_pembayar: _isMutasiIn ? 'MUTASI PINDAH DANA' : externalName,
         id_warga: 'EXTERNAL',
         kredit: amount,
         tanggal: document.getElementById('iuran_tanggal').value,
         metode_pembayaran: document.getElementById('iuran_metode').value,
-        keterangan: (externalName ? 'Pembayar eksternal: ' + externalName + '. ' : '') + (document.getElementById('iuran_keterangan').value || ''),
+        keterangan: _isMutasiIn ? (document.getElementById('iuran_keterangan').value || '') : ((externalName ? 'Pembayar eksternal: ' + externalName + '. ' : '') + (document.getElementById('iuran_keterangan').value || '')),
+        sumber: _isMutasiIn ? getArusKasSumber() : 'project',
         bukti_pembayaran: '',
         autoVerify: true
       };
-      if (!externalName) { 
+      if (!_isMutasiIn && !externalName) { 
         Swal.fire('Peringatan', 'Nama pembayar wajib diisi.', 'warning'); 
         return; 
       }
@@ -8179,11 +8198,11 @@
         if (!res || !res.success) throw new Error(res && res.message || 'Gagal.');
         bootstrap.Modal.getInstance(document.getElementById('iuranModal')).hide();
         document.getElementById('iuranForm').reset();
-        var _sd = document.getElementById('filterSumberArusKas'); if (_sd) _sd.value = 'project';
+        var _sd = document.getElementById('filterSumberArusKas'); if (_sd && !_isMutasiIn) _sd.value = 'project';
         var _kf = document.getElementById('filterKategoriArusKas'); if (_kf) _kf.value = '';
         fetchArusKasData(); 
         fetchDashboardData(true);
-        Swal.fire('Berhasil', 'Donasi dicatat dan terverifikasi di Arus Kas Project/Sosial.', 'success');
+        Swal.fire('Berhasil', _isMutasiIn ? 'Mutasi pindah dana dicatat. Pasangan pengeluaran di metode lawan dibuat otomatis.' : 'Donasi dicatat dan terverifikasi di Arus Kas Project/Sosial.', 'success');
       }).catch(function(e) { 
         Swal.close(); 
         Swal.fire('Gagal', e.message, 'error'); 
