@@ -3808,9 +3808,9 @@
     var _projVisApplied = null;
     window.applyProjectVisibility = function(force) {
       var vis = window.isProjectVisible();
-      var sw = document.getElementById('settingsTampilProject'); if (sw) sw.checked = vis;
       if (!force && _projVisApplied === vis) return;
       _projVisApplied = vis;
+      var sw = document.getElementById('settingsTampilProject'); if (sw) sw.checked = vis;
       document.body.classList.toggle('project-hidden', !vis);
       if (!vis) {
         var src = document.getElementById('filterSumberArusKas');
