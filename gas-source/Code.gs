@@ -6169,7 +6169,8 @@ function cashIsMutasiPindahDana_(kategori, code) {
  * Data untuk Laporan Bulanan (3 halaman):
  * - Halaman 1: Ringkasan Pemasukan & Pengeluaran (format Excel)
  * - Halaman 2: Kegiatan Pemeliharaan (filter by mapping kode PEMELIHARAAN/PEMBANGUNAN/INSTALASI AIR)
- * - Halaman 3: Rincian Arus Kas
+ * - Halaman 3: Dokumentasi Kegiatan (sheet DOKUMENTASI_KEGIATAN)
+ * - Halaman 4: Rincian Arus Kas
  */
 function getLaporanBulananData(token, bulan, tahun) {
   var auth = requireRole_(token, 'Warga');
@@ -6235,7 +6236,6 @@ function getLaporanBulananData(token, bulan, tahun) {
         tanggal: safeDateFormat_(rawKas[j][mapK['tanggal']]),
         kategori: katK,
         keterangan: rawKas[j][mapK['keterangan']] || '',
-        bukti_kegiatan: driveToLh3Url_(rawKas[j][mapK['bukti_kegiatan']] || ''),
         debit: amtK
       });
     }
@@ -6248,6 +6248,15 @@ function getLaporanBulananData(token, bulan, tahun) {
   var totalPemeliharaan = 0;
   kegiatanPemeliharaan.forEach(function(x) { totalPemeliharaan += x.debit; });
   
+  // Halaman 3: Dokumentasi Kegiatan bulan terpilih dari sheet DOKUMENTASI_KEGIATAN (urut tanggal naik)
+  var dokumentasiKegiatan = [];
+  try {
+    var dokRes = dokumentasiKegiatanRows_(null, ('0' + (mIdx + 1)).slice(-2), String(tahun));
+    dokumentasiKegiatan = (dokRes.data || []).map(function(x) {
+      return { tanggal: x.tanggal, jenis_kegiatan: x.jenis_kegiatan, keterangan: x.keterangan, foto_url: driveToLh3Url_(x.foto_url || '') };
+    }).sort(function(a, b) { return String(a.tanggal).localeCompare(String(b.tanggal)); });
+  } catch (eDok) { Logger.log('Dokumentasi laporan bulanan: ' + eDok.message); }
+
   // Pengaturan Laporan
   var pengaturanLaporan = { saldo_awal: 0, dana_ditahan: 0, biaya_fix: {} };
   var psh = getAppSheet_('PengaturanLaporan');
@@ -6302,10 +6311,11 @@ function getLaporanBulananData(token, bulan, tahun) {
     saldo_bank: saldoAkhirBank,
     kegiatanPemeliharaan: kegiatanPemeliharaan.sort(function(a, b) { return String(a.tanggal).localeCompare(String(b.tanggal)); }),
     totalPemeliharaan: totalPemeliharaan,
+    dokumentasiKegiatan: dokumentasiKegiatan,
     pengaturan_laporan: pengaturanLaporan,
     // [FIX] Logo header laporan (URL gambar langsung) + identitas dari Pengaturan
     brand: (function() { var b = getPdfHeaderHtml(); b.logo_url = driveToLh3Url_(b.logo_url); return b; })(),
-    // [FIX] Halaman 3: isi persis sama dengan Cetak PDF Arus Kas (bulan & tahun terpilih)
+    // [FIX] Halaman 4: isi persis sama dengan Cetak PDF Arus Kas (bulan & tahun terpilih)
     arusKas: buildArusKasPdfParts_({ bulan: bulan, tahun: String(tahun), excludeMutasi: true }, true),
     // [FIX TTD] Tanda tangan per halaman Laporan Bulanan, diambil dari KONTAK_PENGURUS:
     // Ringkasan & Arus Kas = Ketua RT, Admin, Bendahara; Kegiatan Pemeliharaan/Pembangunan = Wakil RT, Seksi Lingkungan.

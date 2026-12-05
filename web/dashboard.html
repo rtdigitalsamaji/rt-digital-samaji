@@ -9,7 +9,7 @@
 <script src="assets/web-splash.js?v=fa2ca46c"></script>
 <script src="assets/gas-bridge.js?v=2e1cee68"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
-<script src="assets/web-pdf.js?v=7a27e676"></script>
+<script src="assets/web-pdf.js?v=03e72a21"></script>
 <script src="assets/native-shim.js?v=8a81810a"></script>
 <script src="assets/pwa.js?v=dd2f484c"></script>
 
@@ -19,7 +19,7 @@
 <script src="config.js"></script>
 <script src="assets/gas-bridge.js?v=2e1cee68"></script>
 <script src="assets/native-core.js?v=8b0bbf83"></script>
-<script src="assets/web-pdf.js?v=7a27e676"></script>
+<script src="assets/web-pdf.js?v=03e72a21"></script>
 <script src="assets/native-shim.js?v=07c959d6"></script>
 <script src="assets/pwa.js?v=dd2f484c"></script>
 
@@ -6767,7 +6767,7 @@
     };
 
     /**
-     * [BARU] Generate PDF Laporan Bulanan (3 halaman).
+     * [BARU] Generate PDF Laporan Bulanan (4 halaman).
      */
     window.generateLaporanBulanan = function() {
       if (window._lapBulananBusy) return;
@@ -6782,7 +6782,7 @@
       gasRun('getLaporanBulananData', Auth.getToken(), bulan, tahun).then(function(res) {
         if (!res || !res.success) throw new Error((res && res.message) || 'Gagal generate laporan.');
         
-        // Buat HTML 3 halaman
+        // Buat HTML 4 halaman
         // [FIX] Identitas & logo dari backend (URL Drive sudah diubah ke URL gambar langsung); cadangan: brand di halaman
         var brand = res.brand || window._brand || { perumahan:'', rt_name:'', kelurahan:'', kecamatan:'', nama_ketua:'', nama_bendahara:'' };
         var logoUrl = getDirectDriveImageUrl(brand.logo_url || (window._brand && window._brand.logo_url) || '');
@@ -6797,7 +6797,7 @@
         var sgArusKas = sg.arus_kas || buildClientSignatureBlock_(['Ketua RT','Admin','Bendahara']);
         var biayaFix = {};
         Object.keys(cfg.biaya_fix || {}).forEach(function(k) { var v = Number(cfg.biaya_fix[k]) || 0; if (v > 0) biayaFix[k] = v; });
-        var headerHtml = buildClientPdfLetterhead_('LAPORAN BULANAN KEUANGAN RT/RW', '', brand);
+        var headerHtml = buildClientPdfLetterhead_('', '', brand);
         
         var fmtNum = function(num) { return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
         // Angka minus pada Ringkasan Keuangan ditampilkan merah.
@@ -6852,24 +6852,40 @@
         var h2 = '<div style="page-break-before:always;font-family:Arial,sans-serif;font-size:12px;color:#000;padding:20px;">' + headerHtml;
         h2 += '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:15px;text-decoration:underline;">LAPORAN KEGIATAN PEMELIHARAAN LINGKUNGAN BULAN ' + bulan.toUpperCase() + ' ' + tahun + '</div>';
         h2 += '<table style="width:100%;border-collapse:collapse;font-size:11px;">';
-        h2 += '<thead><tr style="background:#f8f9fa;font-weight:bold;"><th style="border:1px solid #000;padding:6px;text-align:center;width:30px;">No</th><th style="border:1px solid #000;padding:6px;text-align:left;">Tanggal</th><th style="border:1px solid #000;padding:6px;text-align:left;">Kegiatan / Keterangan</th><th style="border:1px solid #000;padding:6px;text-align:right;">Nominal</th><th style="border:1px solid #000;padding:6px;text-align:center;">Foto Bukti</th></tr></thead><tbody>';
+        h2 += '<thead><tr style="background:#f8f9fa;font-weight:bold;"><th style="border:1px solid #000;padding:6px;text-align:center;width:30px;">No</th><th style="border:1px solid #000;padding:6px;text-align:left;">Tanggal</th><th style="border:1px solid #000;padding:6px;text-align:left;">Kegiatan / Keterangan</th><th style="border:1px solid #000;padding:6px;text-align:right;">Nominal</th></tr></thead><tbody>';
         var kegiatan = res.kegiatanPemeliharaan || [];
         kegiatan.forEach(function(x, i) {
-          var fotoUrl = getDirectDriveImageUrl(x.bukti_kegiatan || '');
-          var fotoHtml = fotoUrl ? '<img src="' + fotoUrl + '" referrerpolicy="no-referrer" style="max-height:200px;max-width:250px;object-fit:contain;border-radius:4px;">' : '-';
-          h2 += '<tr><td style="border:1px solid #000;padding:6px;text-align:center;">' + (i+1) + '</td><td style="border:1px solid #000;padding:6px;">' + escapeHTML(x.tanggal) + '</td><td style="border:1px solid #000;padding:6px;">' + escapeHTML(x.keterangan) + '</td><td style="border:1px solid #000;padding:6px;text-align:right;">' + fmtNum(x.debit) + '</td><td style="border:1px solid #000;padding:6px;text-align:center;">' + fotoHtml + '</td></tr>';
+          h2 += '<tr><td style="border:1px solid #000;padding:6px;text-align:center;">' + (i+1) + '</td><td style="border:1px solid #000;padding:6px;">' + escapeHTML(x.tanggal) + '</td><td style="border:1px solid #000;padding:6px;">' + escapeHTML(x.keterangan) + '</td><td style="border:1px solid #000;padding:6px;text-align:right;">' + fmtNum(x.debit) + '</td></tr>';
         });
-        h2 += '<tr style="background:#f8f9fa;font-weight:bold;"><td colspan="3" style="border:1px solid #000;padding:6px;text-align:right;">TOTAL PENGELUARAN PEMELIHARAAN</td><td style="border:1px solid #000;padding:6px;text-align:right;">' + fmtNum(res.totalPemeliharaan || 0) + '</td><td style="border:1px solid #000;padding:6px;"></td></tr>';
+        h2 += '<tr style="background:#f8f9fa;font-weight:bold;"><td colspan="3" style="border:1px solid #000;padding:6px;text-align:right;">TOTAL PENGELUARAN PEMELIHARAAN</td><td style="border:1px solid #000;padding:6px;text-align:right;">' + fmtNum(res.totalPemeliharaan || 0) + '</td></tr>';
         h2 += '</tbody></table>' + sgKegiatan + '</div>';
         
-        // === HALAMAN 3: Rincian Arus Kas (isi sama persis dengan Cetak PDF Arus Kas bulan terpilih) ===
-        var ak = res.arusKas || {};
+        // === HALAMAN 3: Dokumentasi Kegiatan (sumber: sheet DOKUMENTASI_KEGIATAN) ===
+        var tdDok = 'border:1px solid #000;padding:6px;vertical-align:top;';
         var h3 = '<div style="page-break-before:always;font-family:Arial,sans-serif;font-size:12px;color:#000;padding:20px;">' + headerHtml;
-        h3 += '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:15px;text-decoration:underline;">RINCIAN ARUS KAS BULAN ' + bulan.toUpperCase() + ' ' + tahun + '</div>';
-        h3 += (ak.summaryHtml || '') + (ak.cardsHtml || '') + (ak.tableHtml || '<p>Tidak ada data arus kas.</p>');
-        h3 += sgArusKas + '</div>';
+        h3 += '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:15px;text-decoration:underline;">DOKUMENTASI KEGIATAN BULAN ' + bulan.toUpperCase() + ' ' + tahun + '</div>';
+        h3 += '<table style="width:100%;border-collapse:collapse;font-size:11px;">';
+        h3 += '<thead><tr style="background:#f8f9fa;font-weight:bold;"><th style="border:1px solid #000;padding:6px;text-align:center;width:30px;">No</th><th style="border:1px solid #000;padding:6px;text-align:left;width:75px;">Tanggal</th><th style="border:1px solid #000;padding:6px;text-align:left;width:85px;">Jenis</th><th style="border:1px solid #000;padding:6px;text-align:left;">Keterangan Kegiatan</th><th style="border:1px solid #000;padding:6px;text-align:center;width:190px;">Foto Dokumentasi</th></tr></thead><tbody>';
+        var dokumentasi = res.dokumentasiKegiatan || [];
+        if (!dokumentasi.length) {
+          h3 += '<tr><td colspan="5" style="border:1px solid #000;padding:12px;text-align:center;color:#555;">Belum ada dokumentasi kegiatan pada bulan ini.</td></tr>';
+        }
+        dokumentasi.forEach(function(x, i) {
+          var dokUrl = getDirectDriveImageUrl(x.foto_url || '');
+          var dokFoto = dokUrl ? '<img src="' + dokUrl + '" referrerpolicy="no-referrer" style="max-height:150px;max-width:180px;object-fit:contain;border-radius:4px;">' : '-';
+          var dokJenis = String(x.jenis_kegiatan || '').toLowerCase() === 'pemeliharaan' ? 'Pemeliharaan' : 'Pembangunan';
+          h3 += '<tr><td style="' + tdDok + 'text-align:center;">' + (i + 1) + '</td><td style="' + tdDok + '">' + escapeHTML(x.tanggal) + '</td><td style="' + tdDok + '">' + dokJenis + '</td><td style="' + tdDok + '">' + escapeHTML(x.keterangan) + '</td><td style="' + tdDok + 'text-align:center;">' + dokFoto + '</td></tr>';
+        });
+        h3 += '</tbody></table>' + sgKegiatan + '</div>';
+
+        // === HALAMAN 4: Rincian Arus Kas (isi sama persis dengan Cetak PDF Arus Kas bulan terpilih) ===
+        var ak = res.arusKas || {};
+        var h4 = '<div style="page-break-before:always;font-family:Arial,sans-serif;font-size:12px;color:#000;padding:20px;">' + headerHtml;
+        h4 += '<div style="text-align:center;font-weight:bold;font-size:14px;margin-bottom:15px;text-decoration:underline;">RINCIAN ARUS KAS BULAN ' + bulan.toUpperCase() + ' ' + tahun + '</div>';
+        h4 += (ak.summaryHtml || '') + (ak.cardsHtml || '') + (ak.tableHtml || '<p>Tidak ada data arus kas.</p>');
+        h4 += sgArusKas + '</div>';
         
-        var fullHtml = '<html><head><title>Laporan Bulanan</title><style>@media print{@page{size:A4 portrait;margin:10mm} body{-webkit-print-color-adjust:exact;print-color-adjust:exact;} tr{page-break-inside:avoid;}}</style></head><body>' + h1 + h2 + h3 + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
+        var fullHtml = '<html><head><title>Laporan Bulanan</title><style>@media print{@page{size:A4 portrait;margin:10mm} body{-webkit-print-color-adjust:exact;print-color-adjust:exact;} tr{page-break-inside:avoid;}}</style></head><body>' + h1 + h2 + h3 + h4 + '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
         
         hideFullPageLoading();
         var lm = bootstrap.Modal.getInstance(document.getElementById('laporanBulananModal'));
