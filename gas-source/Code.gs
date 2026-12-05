@@ -6333,6 +6333,67 @@ function mutasiLamaProses_(apply) {
 }
 
 /** Pemasukan manual BULANAN berkategori MUTASI PINDAH DANA (+ pasangan pengeluaran di metode lawan). Dipanggil dari saveKasMasukProject (f.sumber === 'bulanan'). */
+/**
+ * Daftar kategori pemasukan "lainnya" yang boleh dicatat lewat tombol Catat Pemasukan (buku Bulanan):
+ * semua kategori pemasukan dari Mapping Kode + kategori tambahan di Pengaturan,
+ * KECUALI yang dicatat lewat alur lain (IPL, AIR, DONASI, mutasi pindah dana, kategori Project).
+ */
+function cashKategoriPemasukanLainnya_() {
+  var obj = { kategori_pemasukan: [] };
+  try {
+    var sh = getAppSheet_('Settings');
+    if (sh && sh.getLastRow() > 1) {
+      var m = getColumnMap_(sh), d = sh.getDataRange().getValues();
+      for (var i = 1; i < d.length; i++) {
+        if (String(d[i][m['key']] || '').trim().toLowerCase() === 'kategori_pemasukan') {
+          var arr = parseKategoriValue_(d[i][m['value']]);
+          if (arr !== null) obj.kategori_pemasukan = arr;
+        }
+      }
+    }
+  } catch (e) { /* lanjut dengan mapping saja */ }
+  applyKategoriMapping_(obj);
+  var skip = { 'IPL': 1, 'AIR': 1, 'DONASI': 1, 'THR': 1, 'EVENT AGUSTUS': 1, 'EVENT MAULID': 1, 'AGUSTUS': 1, 'MAULID': 1,
+    'MAULID NABI': 1, '17 AGUSTUS': 1, 'PEMBANGUNAN': 1, 'PEMBANGUNAN LINGKUNGAN': 1 };
+  PROJECT_KATEGORI_.forEach(function(n) { skip[String(n).toUpperCase()] = 1; });
+  try { getProjectCategories_().forEach(function(x) { skip[String(x.nama || '').toUpperCase()] = 1; }); } catch (e2) {}
+  var seen = {}, out = [];
+  obj.kategori_pemasukan.forEach(function(n) {
+    var t = String(n || '').trim(), k = t.toUpperCase();
+    if (!t || skip[k] || seen[k] || cashIsMutasiPindahDana_(t, '')) return;
+    seen[k] = true; out.push(t);
+  });
+  return out;
+}
+
+/** Catat pemasukan kategori mapping/pengaturan (mis. BUNGA BANK) ke buku Bulanan. Dipanggil dari saveKasMasukProject (lock sudah dipegang). */
+function cashSimpanMasukBulananKategori_(auth, f) {
+  var req = String(f.kategori || '').trim(), kat = '';
+  cashKategoriPemasukanLainnya_().forEach(function(n) { if (!kat && n.toUpperCase() === req.toUpperCase()) kat = n; });
+  if (!kat) throw new Error('Kategori pemasukan "' + req + '" tidak terdaftar di Pengaturan, atau dicatat lewat menu lain (IPL/Air lewat tombol Bayar di Rekap Iuran).');
+  var nominal = Number(String(f.kredit || f.nominal || '').replace(/[^0-9]/g, ''));
+  if (!(nominal > 0)) throw new Error('Nominal pemasukan wajib diisi.');
+  var bukti = f.bukti_pembayaran || f.bukti || '';
+  if (!bukti) throw new Error('Bukti pembayaran wajib diunggah.');
+  var metode = cashMutasiMetode_(f.metode_pembayaran);
+  if (!metode) throw new Error('Metode pembayaran harus Tunai atau Transfer.');
+  var tgl = f.tanggal ? cashStampTanggal_(f.tanggal) : new Date(); if (isNaN(tgl.getTime())) tgl = new Date();
+  var id = 'KM-' + Utilities.getUuid().slice(0, 8).toUpperCase();
+  var sumberDana = sanitizeInput_(f.nama_pembayar || '', 120) || kat;
+  var vals = { ID_TRX_MASUK: id, USERNAME: auth.username, ID_WARGA: '', NAMA_WARGA: sumberDana, STATUS_TINGGAL: '-', BLOK_RUMAH: '-', NO_RUMAH: '-',
+    TANGGAL: tgl, KATEGORI: kat,
+    BULAN_IURAN: String(f.bulan_iuran || f.bulan || '').trim() || CASH_MONTHS_ID_[tgl.getMonth()],
+    TAHUN_IURAN: String(f.tahun_iuran || f.tahun || '').trim() || String(tgl.getFullYear()),
+    KETERANGAN: sanitizeInput_(f.keterangan || '', 500),
+    METODE_PEMBAYARAN: cashMutasiLabel_(metode), KREDIT: nominal,
+    CODE: getMappingKodeTransaksi_('Pemasukan')[kat.toUpperCase()] || '',
+    BUKTI_PEMBAYARAN: bukti, STATUS_PEMBAYARAN: 'SUDAH TERVERIFIKASI' };
+  cashWriteVirtualRow_(CASH_VIEWS_.Iuran, vals);
+  rebuildAllCashBalances_();
+  logAction_(auth.username, 'CREATE_KAS_MASUK_BULANAN', 'Mencatat pemasukan ' + kat + ' ' + id);
+  return { success: true, id_trx_masuk: id, id_trx_prj_masuk: id };
+}
+
 function cashMutasiSimpanMasukBulanan_(auth, f) {
   var nominal = Number(String(f.kredit || f.nominal || '').replace(/[^0-9]/g, ''));
   if (!(nominal > 0)) throw new Error('Nominal mutasi pindah dana wajib diisi.');
@@ -7453,6 +7514,13 @@ function saveKasMasukProject(token, f) {
   try {
     f = f || {};
     lock.waitLock(15000); locked = true;
+    // Kategori pemasukan tambahan dari Mapping Kode / Pengaturan (mis. BUNGA BANK) dicatat ke buku Bulanan.
+    var reqKat = String(f.kategori || '').trim();
+    if (String(f.sumber || '').toLowerCase() === 'bulanan' && reqKat && reqKat.toUpperCase() !== 'DONASI' && !cashIsMutasiPindahDana_(reqKat, '')) {
+      var authKat = requireRole_(token, 'Bendahara');
+      if (!authKat.authorized) throw new Error('Hanya Bendahara/Admin yang dapat mencatat pemasukan kategori ini.');
+      return cashSimpanMasukBulananKategori_(authKat, f);
+    }
     var kategori = projectNormKategori_(f.kategori) || 'DONASI';
     var isMutasi = cashIsMutasiPindahDana_(kategori, '');
     if (isMutasi) {
